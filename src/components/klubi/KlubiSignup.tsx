@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, Gift, Users } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
-import { saveToken, savedToken, signup } from "@/lib/loyalty";
+import { recover, saveToken, savedToken, signup } from "@/lib/loyalty";
 
 const text = {
   sq: {
@@ -22,6 +22,17 @@ const text = {
     fine: "Karta vlen 6 muaj nga vula e parë. Nëse nuk plotësohet brenda kësaj kohe, nis një kartë e re. Vula jepet për rezervime nga €100 / CHF 100. Voucheri përdoret për rezervimin e radhës.",
     have: "Ke tashmë një kartë?",
     open: "Hap kartën time",
+    loginLink: "Hyr me email dhe telefon",
+    signupLink: "Regjistrohu si anëtar i ri",
+    loginTitle: "Hyr në kartën tënde",
+    loginHelp: "Shkruaj emailin dhe numrin e telefonit me të cilët u regjistrove.",
+    loginSubmit: "Hap kartën",
+    loginErrors: {
+      not_found: "Nuk e gjetëm kartën. Kontrollo emailin dhe numrin e telefonit, ose na shkruaj në WhatsApp.",
+      rate_limited: "Shumë përpjekje. Provo përsëri pas pak ose na shkruaj në WhatsApp.",
+      offline: "Nuk u lidh me serverin. Provo përsëri.",
+      unknown: "Diçka shkoi keq. Provo përsëri.",
+    },
     first: "Emri",
     last: "Mbiemri",
     email: "Email",
@@ -34,7 +45,7 @@ const text = {
     errors: {
       invalid_input: "Plotëso emrin, mbiemrin dhe numrin e telefonit.",
       invalid_email: "Email-i nuk duket i saktë.",
-      email_exists: "Ky email është tashmë i regjistruar. Na shkruaj në WhatsApp nëse e ke humbur lidhjen e kartës.",
+      email_exists: "Ky email është tashmë i regjistruar. Hyr me email dhe telefon për të hapur kartën.",
       rate_limited: "Shumë përpjekje. Provo përsëri pas pak ose na shkruaj në WhatsApp.",
       offline: "Shërbimi nuk është i lidhur tani. Provo përsëri pak më vonë.",
       unknown: "Diçka shkoi keq. Provo përsëri.",
@@ -54,6 +65,17 @@ const text = {
     fine: "A card is valid for 6 months from its first stamp. If it is not full by then, a new card starts. A stamp is given for bookings from €100 / CHF 100. The voucher is used on your next booking.",
     have: "Already have a card?",
     open: "Open my card",
+    loginLink: "Log in with email and phone",
+    signupLink: "Sign up as a new member",
+    loginTitle: "Open your card",
+    loginHelp: "Enter the email and phone number you signed up with.",
+    loginSubmit: "Open my card",
+    loginErrors: {
+      not_found: "We could not find your card. Check your email and phone number, or message us on WhatsApp.",
+      rate_limited: "Too many attempts. Try again in a little while or message us on WhatsApp.",
+      offline: "Could not reach the server. Please try again.",
+      unknown: "Something went wrong. Please try again.",
+    },
     first: "First name",
     last: "Last name",
     email: "Email",
@@ -66,7 +88,7 @@ const text = {
     errors: {
       invalid_input: "Please fill in your first name, last name and phone number.",
       invalid_email: "That email does not look right.",
-      email_exists: "This email is already registered. Message us on WhatsApp if you lost your card link.",
+      email_exists: "This email is already registered. Log in with your email and phone to open your card.",
       rate_limited: "Too many attempts. Try again in a little while or message us on WhatsApp.",
       offline: "The service is not connected right now. Please try again in a moment.",
       unknown: "Something went wrong. Please try again.",
@@ -87,6 +109,9 @@ export default function KlubiSignup() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<keyof typeof text.sq.errors | "">("");
   const [hasCard, setHasCard] = useState(false);
+  const [mode, setMode] = useState<"signup" | "login">("signup");
+  const [login, setLogin] = useState({ email: "", phone: "" });
+  const [loginError, setLoginError] = useState<keyof typeof text.sq.loginErrors | "">("");
 
   useEffect(() => {
     // An invite link looks like /klubi?ref=ABC12345. Read it on the device (not on the server).
@@ -110,6 +135,21 @@ export default function KlubiSignup() {
       return;
     }
     setError(result.error);
+    setBusy(false);
+  }
+
+  async function submitLogin(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setLoginError("");
+    const result = await recover(login.email, login.phone);
+    if (result.ok) {
+      saveToken(result.token);
+      router.push(`/klubi/card#${result.token}`);
+      return;
+    }
+    setLoginError(result.error);
     setBusy(false);
   }
 
@@ -147,7 +187,7 @@ export default function KlubiSignup() {
           )}
         </div>
 
-        <div className="order-1 lg:hidden">
+        <div className={`order-1 lg:hidden ${mode === "login" ? "hidden" : ""}`}>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-red-500">{t.eyebrow}</p>
           <h1 className="mt-2 text-[28px] font-extrabold leading-[1.1]">{t.quick}</h1>
           {hasCard && (
@@ -163,59 +203,104 @@ export default function KlubiSignup() {
           )}
         </div>
 
-        <form
-          onSubmit={submit}
-          className="order-1 space-y-4 rounded-3xl border border-white/10 bg-neutral-950 p-4 sm:p-7 lg:order-2"
-          noValidate
-        >
-          <div className="grid grid-cols-2 gap-3 sm:gap-4">
-            <div>
-              <label htmlFor="k-first" className={labelCls}>{t.first}</label>
-              <input id="k-first" maxLength={60} className={input} autoComplete="given-name" value={form.first} onChange={set("first")} required />
-            </div>
-            <div>
-              <label htmlFor="k-last" className={labelCls}>{t.last}</label>
-              <input id="k-last" maxLength={60} className={input} autoComplete="family-name" value={form.last} onChange={set("last")} required />
-            </div>
-          </div>
-          <div>
-            <label htmlFor="k-email" className={labelCls}>{t.email}</label>
-            <input id="k-email" maxLength={254} type="email" inputMode="email" className={input} autoComplete="email" value={form.email} onChange={set("email")} required />
-          </div>
-          <div>
-            <label htmlFor="k-phone" className={labelCls}>{t.phone}</label>
-            <input id="k-phone" maxLength={30} type="tel" inputMode="tel" className={input} autoComplete="tel" placeholder="+383 49 000 000" value={form.phone} onChange={set("phone")} required />
-            <p className="mt-1.5 text-xs text-gray-500">{t.phoneHint}</p>
-          </div>
-          <div>
-            <label htmlFor="k-ref" className={labelCls}>{t.invite}</label>
-            <input id="k-ref" maxLength={40} className={`${input} uppercase`} autoCapitalize="characters" value={form.ref} onChange={set("ref")} />
-          </div>
-
-          <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-gray-300">
-            <input
-              type="checkbox"
-              checked={consent}
-              onChange={(e) => setConsent(e.target.checked)}
-              className="mt-1 h-5 w-5 shrink-0 accent-red-600"
-            />
-            <span>{t.consent}</span>
-          </label>
-
-          {error && (
-            <p role="alert" className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
-              {t.errors[error]}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={busy}
-            className="press flex min-h-[52px] w-full items-center justify-center rounded-full bg-red-600 px-6 text-base font-bold text-white transition hover:bg-red-700 disabled:opacity-60"
+        {mode === "login" ? (
+          <form
+            onSubmit={submitLogin}
+            className="order-1 space-y-4 rounded-3xl border border-white/10 bg-neutral-950 p-4 sm:p-7 lg:order-2"
+            noValidate
           >
-            {busy ? t.busy : t.submit}
-          </button>
-        </form>
+            <h2 className="text-2xl font-extrabold">{t.loginTitle}</h2>
+            <p className="text-sm text-gray-400">{t.loginHelp}</p>
+            <div>
+              <label htmlFor="l-email" className={labelCls}>{t.email}</label>
+              <input id="l-email" maxLength={254} type="email" inputMode="email" className={input} autoComplete="email" value={login.email} onChange={(e) => setLogin((l) => ({ ...l, email: e.target.value }))} required />
+            </div>
+            <div>
+              <label htmlFor="l-phone" className={labelCls}>{t.phone}</label>
+              <input id="l-phone" maxLength={30} type="tel" inputMode="tel" className={input} autoComplete="tel" placeholder="+383 49 000 000" value={login.phone} onChange={(e) => setLogin((l) => ({ ...l, phone: e.target.value }))} required />
+            </div>
+            {loginError && (
+              <p role="alert" className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+                {t.loginErrors[loginError]}
+              </p>
+            )}
+            <button
+              type="submit"
+              disabled={busy}
+              className="press flex min-h-[52px] w-full items-center justify-center rounded-full bg-red-600 px-6 text-base font-bold text-white transition hover:bg-red-700 disabled:opacity-60"
+            >
+              {busy ? t.busy : t.loginSubmit}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode("signup")}
+              className="block w-full min-h-[44px] text-center text-sm font-semibold text-gray-300 underline decoration-red-500 underline-offset-4"
+            >
+              {t.signupLink}
+            </button>
+          </form>
+        ) : (
+        <form
+            onSubmit={submit}
+            className="order-1 space-y-4 rounded-3xl border border-white/10 bg-neutral-950 p-4 sm:p-7 lg:order-2"
+            noValidate
+          >
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
+              <div>
+                <label htmlFor="k-first" className={labelCls}>{t.first}</label>
+                <input id="k-first" maxLength={60} className={input} autoComplete="given-name" value={form.first} onChange={set("first")} required />
+              </div>
+              <div>
+                <label htmlFor="k-last" className={labelCls}>{t.last}</label>
+                <input id="k-last" maxLength={60} className={input} autoComplete="family-name" value={form.last} onChange={set("last")} required />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="k-email" className={labelCls}>{t.email}</label>
+              <input id="k-email" maxLength={254} type="email" inputMode="email" className={input} autoComplete="email" value={form.email} onChange={set("email")} required />
+            </div>
+            <div>
+              <label htmlFor="k-phone" className={labelCls}>{t.phone}</label>
+              <input id="k-phone" maxLength={30} type="tel" inputMode="tel" className={input} autoComplete="tel" placeholder="+383 49 000 000" value={form.phone} onChange={set("phone")} required />
+              <p className="mt-1.5 text-xs text-gray-500">{t.phoneHint}</p>
+            </div>
+            <div>
+              <label htmlFor="k-ref" className={labelCls}>{t.invite}</label>
+              <input id="k-ref" maxLength={40} className={`${input} uppercase`} autoCapitalize="characters" value={form.ref} onChange={set("ref")} />
+            </div>
+  
+            <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-gray-300">
+              <input
+                type="checkbox"
+                checked={consent}
+                onChange={(e) => setConsent(e.target.checked)}
+                className="mt-1 h-5 w-5 shrink-0 accent-red-600"
+              />
+              <span>{t.consent}</span>
+            </label>
+  
+            {error && (
+              <p role="alert" className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+                {t.errors[error]}
+              </p>
+            )}
+  
+            <button
+              type="submit"
+              disabled={busy}
+              className="press flex min-h-[52px] w-full items-center justify-center rounded-full bg-red-600 px-6 text-base font-bold text-white transition hover:bg-red-700 disabled:opacity-60"
+            >
+              {busy ? t.busy : t.submit}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode("login")}
+              className="block w-full min-h-[44px] text-center text-sm font-semibold text-gray-300 underline decoration-red-500 underline-offset-4"
+            >
+              {t.have} {t.loginLink}
+            </button>
+          </form>
+        )}
         <p className="order-3 text-[11px] leading-relaxed text-gray-500 lg:col-span-2">{t.fine}</p>
       </div>
     </section>

@@ -85,6 +85,24 @@ export async function signup(input: SignupInput): Promise<SignupResult> {
   return { ok: true, token: row.card_token, code: row.member_code };
 }
 
+export type RecoverResult =
+  | { ok: true; token: string }
+  | { ok: false; error: "not_found" | "rate_limited" | "offline" | "unknown" };
+
+// Opens a card again on a new phone: the e-mail and the phone number must both match.
+export async function recover(email: string, phone: string): Promise<RecoverResult> {
+  const sb = getSupabase();
+  if (!sb) return { ok: false, error: "offline" };
+  const { data, error } = await sb.rpc("loyalty_recover", { p_email: email, p_phone: phone });
+  if (error) {
+    if ((error.message ?? "").includes("rate_limited")) return { ok: false, error: "rate_limited" };
+    return { ok: false, error: "unknown" };
+  }
+  const row = data as { card_token: string } | null;
+  if (!row?.card_token) return { ok: false, error: "not_found" };
+  return { ok: true, token: row.card_token };
+}
+
 // null = no such card, undefined = could not reach the database.
 export async function loadCard(token: string): Promise<Card | null | undefined> {
   const sb = getSupabase();

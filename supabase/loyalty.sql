@@ -390,3 +390,8 @@ revoke all on function public.loyalty_after_stamp(uuid) from public, anon, authe
 revoke all on function public.loyalty_progress_all() from public, anon;
 grant execute on function public.loyalty_progress_all() to authenticated;
 grant execute on function public.loyalty_get_card(text) to anon, authenticated;
+
+-- 9. Log in again on a new phone (already applied: migration "loyalty_recover_card").
+-- E-mail + phone (last 8 digits) must both match. A wrong guess returns null and counts toward
+-- the limit of 8 tries per hour per address (see supabase/security.sql for rl_check).
+-- create or replace function public.loyalty_recover(p_email text, p_phone text) ... (see the migration)
