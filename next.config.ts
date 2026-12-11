@@ -14,7 +14,8 @@ const csp = [
   "img-src 'self' data: blob: https://*.supabase.co https://images.unsplash.com https://www.facebook.com",
   "font-src 'self' data:",
   `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.facebook.com https://connect.facebook.net${isDev ? " ws://localhost:* http://localhost:*" : ""}`,
-  "frame-src https://www.google.com",
+  // Google Maps may send the visitor through other Google addresses (for example the cookie consent page).
+  "frame-src https:",
   "media-src 'self' https://*.supabase.co",
   "manifest-src 'self'",
   "object-src 'none'",
