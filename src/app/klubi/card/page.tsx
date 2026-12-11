@@ -3,12 +3,12 @@ import KlubiCard from "@/components/klubi/KlubiCard";
 
 // Each card has its own secret link, so these pages stay out of Google.
 export const metadata: Metadata = {
-  title: "Karta ime | Klubi Kushtrimi",
+  title: "Kushtrimi NM",
   robots: { index: false, follow: false, nocache: true },
   // So the card can live on the phone's home screen like an app.
   manifest: "/klubi-card.webmanifest",
   icons: { apple: "/apple-touch-icon.png" },
-  appleWebApp: { capable: true, title: "Klubi", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "Kushtrimi NM", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {

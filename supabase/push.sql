@@ -1,0 +1,19 @@
+-- Notifications and admin tools for Klubi Kushtrimi (already applied to the project: migration
+-- "push_notifications_and_admin_tools"). Kept here as a record.
+--
+-- push_subscriptions : one row per phone that turned notifications on (RLS: only the admin can read)
+-- push_log           : makes sure an automatic reminder is sent once per card
+-- loyalty_push_subscribe / loyalty_push_unsubscribe : used by the card page (proved by the card token)
+-- loyalty_admin_delete_member : admin only, removes a member with their stamps and vouchers
+-- push_config()      : returns the sending key + the reminder secret from the vault, service role only
+--
+-- The sender is the Edge Function in supabase/functions/send-push. The private sending key and the
+-- reminder secret are in the database vault (names: vapid_private, push_cron_secret), never in the code.
+-- The daily reminder runs at 08:00 UTC with pg_cron:
+--   select cron.schedule('klubi-daily-reminders', '0 8 * * *', $job$
+--     select net.http_post(
+--       url := 'https://zwpgqcdlrjhjtahnsyhw.supabase.co/functions/v1/send-push',
+--       headers := jsonb_build_object('Content-Type','application/json',
+--         'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'push_cron_secret')),
+--       body := '{}'::jsonb);
+--   $job$);

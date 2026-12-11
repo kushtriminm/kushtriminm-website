@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { Check, Gift, Search, Ticket, UserPlus } from "lucide-react";
+import { Check, Gift, Pencil, Search, Ticket, Trash2, UserPlus } from "lucide-react";
 import { btnGhost, btnLine, btnRed, card, field, label } from "./ui";
+import PushPanel, { MemberNotify, sendPush, type PushResult } from "./PushPanel";
 
 type Rules = {
   stamps_required: number;
@@ -67,18 +68,20 @@ export default function LoyaltyPanel({ sb }: { sb: SupabaseClient }) {
   const [stamps, setStamps] = useState<Stamp[]>([]);
   const [vouchers, setVouchers] = useState<Voucher[]>([]);
   const [progress, setProgress] = useState<Record<string, Progress>>({});
+  const [devices, setDevices] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const [r, m, s, v, pr] = await Promise.all([
+    const [r, m, s, v, pr, pd] = await Promise.all([
       sb.from("loyalty_settings").select("*").eq("id", 1).maybeSingle(),
       sb.from("loyalty_members").select("*").order("created_at", { ascending: false }).limit(2000),
       sb.from("loyalty_stamps").select("*").order("created_at", { ascending: false }).limit(10000),
       sb.from("loyalty_vouchers").select("*").order("issued_at", { ascending: false }).limit(2000),
       sb.rpc("loyalty_progress_all"),
+      sb.from("push_subscriptions").select("member_id").limit(10000),
     ]);
     if (r.error || m.error || s.error || v.error || pr.error) {
       setLoadError("Could not load the club data. Has supabase/loyalty.sql been run?");
@@ -89,6 +92,9 @@ export default function LoyaltyPanel({ sb }: { sb: SupabaseClient }) {
       setStamps((s.data ?? []) as Stamp[]);
       setVouchers((v.data ?? []) as Voucher[]);
       setProgress(Object.fromEntries(((pr.data ?? []) as Progress[]).map((x) => [x.member_id, x])));
+      const count: Record<string, number> = {};
+      for (const row of (pd.data ?? []) as { member_id: string }[]) count[row.member_id] = (count[row.member_id] ?? 0) + 1;
+      setDevices(count);
     }
     setLoading(false);
   }, [sb]);
@@ -145,10 +151,13 @@ export default function LoyaltyPanel({ sb }: { sb: SupabaseClient }) {
           <Stat value={members.length} name="Members" />
           <Stat value={stamps.length} name="Stamps" />
           <Stat value={open} name="Open vouchers" />
+          <Stat value={Object.keys(devices).length} name="Notifications on" />
         </div>
       </div>
 
       <RedeemBox sb={sb} rules={rules} onDone={load} />
+
+      <PushPanel sb={sb} members={Object.keys(devices).length} />
 
       <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
         <div className="space-y-3">
@@ -221,7 +230,12 @@ export default function LoyaltyPanel({ sb }: { sb: SupabaseClient }) {
               stamps={stamps.filter((s) => s.member_id === selected.id)}
               vouchers={vouchers.filter((v) => v.member_id === selected.id)}
               referrals={referralCount.get(selected.id) ?? 0}
+              devices={devices[selected.id] ?? 0}
               onChanged={load}
+              onDeleted={() => {
+                setSelectedId(null);
+                load();
+              }}
             />
           ) : (
             <div className={`${card} flex min-h-[220px] flex-col items-center justify-center gap-3 text-center text-sm text-gray-400`}>
@@ -301,7 +315,9 @@ function MemberView({
   progress,
   vouchers,
   referrals,
+  devices,
   onChanged,
+  onDeleted,
 }: {
   sb: SupabaseClient;
   rules: Rules;
@@ -311,7 +327,9 @@ function MemberView({
   progress: Progress | undefined;
   vouchers: Voucher[];
   referrals: number;
+  devices: number;
   onChanged: () => void;
+  onDeleted: () => void;
 }) {
   const [bookingRef, setBookingRef] = useState("");
   const [amount, setAmount] = useState("");
@@ -319,6 +337,16 @@ function MemberView({
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [edit, setEdit] = useState({
+    first_name: member.first_name,
+    last_name: member.last_name,
+    phone: member.phone,
+    email: member.email,
+  });
+  const [confirmStamp, setConfirmStamp] = useState<string | null>(null);
+  const [confirmVoucher, setConfirmVoucher] = useState<string | null>(null);
+  const [confirmMember, setConfirmMember] = useState(false);
 
   const total = stamps.length;
   const inCard = progress?.in_card ?? 0;
@@ -347,13 +375,82 @@ function MemberView({
     });
     if (error) setMessage({ ok: false, text: explain(error, rules) });
     else {
-      setMessage({ ok: true, text: "Stamp added." });
       setBookingRef("");
       setAmount("");
       setNote("");
+      // Tell the member's phone (only if they turned notifications on).
+      let text = "Stamp added.";
+      if (devices > 0) {
+        const sent = await sendPush<PushResult>(sb, { action: "stamp", member_id: member.id });
+        text = sent && sent.sent > 0 ? `Stamp added. Notification sent to ${sent.sent} phone${sent.sent === 1 ? "" : "s"}.` : "Stamp added. The notification did not go through.";
+      }
+      setMessage({ ok: true, text });
       onChanged();
     }
     setBusy(false);
+  }
+
+  async function deleteStamp(id: string) {
+    setBusy(true);
+    setMessage(null);
+    const { error } = await sb.from("loyalty_stamps").delete().eq("id", id);
+    if (error) setMessage({ ok: false, text: "Could not delete the stamp. Try again." });
+    else {
+      setMessage({ ok: true, text: "Stamp deleted." });
+      onChanged();
+    }
+    setConfirmStamp(null);
+    setBusy(false);
+  }
+
+  async function deleteVoucher(id: string) {
+    setBusy(true);
+    setMessage(null);
+    const { error } = await sb.from("loyalty_vouchers").delete().eq("id", id);
+    if (error) setMessage({ ok: false, text: "Could not delete the voucher. Try again." });
+    else {
+      setMessage({ ok: true, text: "Voucher deleted." });
+      onChanged();
+    }
+    setConfirmVoucher(null);
+    setBusy(false);
+  }
+
+  async function saveEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    const clean = {
+      first_name: edit.first_name.trim().slice(0, 60),
+      last_name: edit.last_name.trim().slice(0, 60),
+      phone: edit.phone.trim().slice(0, 30),
+      email: edit.email.trim().toLowerCase().slice(0, 254),
+    };
+    if (!clean.first_name || !clean.last_name || clean.phone.replace(/\D/g, "").length < 6 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(clean.email)) {
+      setMessage({ ok: false, text: "Check the name, phone and email." });
+      return;
+    }
+    setBusy(true);
+    setMessage(null);
+    const { error } = await sb.from("loyalty_members").update(clean).eq("id", member.id);
+    if (error) {
+      setMessage({ ok: false, text: error.code === "23505" ? "Another member already uses this email." : "Could not save. Try again." });
+    } else {
+      setMessage({ ok: true, text: "Details saved." });
+      setEditing(false);
+      onChanged();
+    }
+    setBusy(false);
+  }
+
+  async function deleteMember() {
+    setBusy(true);
+    setMessage(null);
+    const { error } = await sb.rpc("loyalty_admin_delete_member", { p_member: member.id });
+    if (error) {
+      setMessage({ ok: false, text: "Could not delete this member. Try again." });
+      setConfirmMember(false);
+      setBusy(false);
+    } else onDeleted();
   }
 
   async function redeem(code: string) {
@@ -370,6 +467,16 @@ function MemberView({
 
   return (
     <div className="space-y-5">
+      {message && (
+        <p
+          role="status"
+          className={`rounded-xl border px-4 py-3 text-sm font-semibold ${
+            message.ok ? "border-green-500/40 bg-green-500/10 text-green-300" : "border-red-500/40 bg-red-500/10 text-red-300"
+          }`}
+        >
+          {message.text}
+        </p>
+      )}
       <div className={card}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -413,7 +520,40 @@ function MemberView({
           <Row name="Card valid until">
             {progress?.expires_at && inCard > 0 ? date(progress.expires_at) : "starts with the next stamp"}
           </Row>
+          <Row name="Notifications">{devices > 0 ? `On (${devices} phone${devices === 1 ? "" : "s"})` : "Off"}</Row>
         </dl>
+
+        {!editing ? (
+          <button type="button" className={`${btnGhost} mt-4`} onClick={() => setEditing(true)}>
+            <Pencil size={14} aria-hidden="true" /> Edit name, phone or email
+          </button>
+        ) : (
+          <form onSubmit={saveEdit} className="mt-5 space-y-3 border-t border-white/10 pt-5">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="e-fn" className={label}>First name</label>
+                <input id="e-fn" maxLength={60} className={field} value={edit.first_name} onChange={(e) => setEdit({ ...edit, first_name: e.target.value })} />
+              </div>
+              <div>
+                <label htmlFor="e-ln" className={label}>Last name</label>
+                <input id="e-ln" maxLength={60} className={field} value={edit.last_name} onChange={(e) => setEdit({ ...edit, last_name: e.target.value })} />
+              </div>
+              <div>
+                <label htmlFor="e-ph" className={label}>Phone</label>
+                <input id="e-ph" maxLength={30} inputMode="tel" className={field} value={edit.phone} onChange={(e) => setEdit({ ...edit, phone: e.target.value })} />
+              </div>
+              <div>
+                <label htmlFor="e-em" className={label}>Email</label>
+                <input id="e-em" maxLength={254} inputMode="email" className={field} value={edit.email} onChange={(e) => setEdit({ ...edit, email: e.target.value })} />
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button type="submit" className={btnRed} disabled={busy}>Save</button>
+              <button type="button" className={btnLine} disabled={busy} onClick={() => setEditing(false)}>Cancel</button>
+            </div>
+            <p className="text-xs text-gray-500">The member logs in again with this email and phone, so keep them correct.</p>
+          </form>
+        )}
       </div>
 
       <form onSubmit={addStamp} className={`${card} space-y-4`}>
@@ -462,11 +602,6 @@ function MemberView({
         <button type="submit" className={btnRed} disabled={busy}>
           <Check size={16} aria-hidden="true" /> Add stamp
         </button>
-        {message && (
-          <p role="status" className={`text-sm ${message.ok ? "text-green-400" : "text-red-300"}`}>
-            {message.text}
-          </p>
-        )}
       </form>
 
       {vouchers.length > 0 && (
@@ -484,14 +619,32 @@ function MemberView({
                     {v.expires_at ? ` · expires ${date(v.expires_at)}` : ""}
                   </p>
                 </div>
-                {v.used_at ? (
-                  <span className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-                    Used {date(v.used_at)}
-                  </span>
-                ) : (
-                  <button type="button" className={btnGhost} disabled={busy} onClick={() => redeem(v.code)}>
-                    Mark as used
+                <div className="flex flex-wrap items-center gap-1">
+                  {v.used_at ? (
+                    <span className="text-xs font-semibold uppercase tracking-wider text-gray-400">
+                      Used {date(v.used_at)}
+                    </span>
+                  ) : (
+                    <button type="button" className={btnGhost} disabled={busy} onClick={() => redeem(v.code)}>
+                      Mark as used
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className={btnGhost}
+                    disabled={busy}
+                    aria-label={`Delete voucher ${v.code}`}
+                    onClick={() => setConfirmVoucher(v.id)}
+                  >
+                    <Trash2 size={15} aria-hidden="true" />
                   </button>
+                </div>
+                {confirmVoucher === v.id && (
+                  <div className="flex w-full flex-wrap items-center gap-2 rounded-xl border border-red-500/40 bg-red-500/10 p-3">
+                    <p className="text-sm font-semibold">Delete voucher {v.code}?</p>
+                    <button type="button" className={btnRed} disabled={busy} onClick={() => deleteVoucher(v.id)}>Delete</button>
+                    <button type="button" className={btnLine} disabled={busy} onClick={() => setConfirmVoucher(null)}>Keep</button>
+                  </div>
                 )}
               </li>
             ))}
@@ -506,7 +659,7 @@ function MemberView({
         ) : (
           <ul className="mt-3 divide-y divide-white/10">
             {stamps.map((s) => (
-              <li key={s.id} className="flex items-start justify-between gap-3 py-3 text-sm">
+              <li key={s.id} className="flex flex-wrap items-start justify-between gap-3 py-3 text-sm">
                 <div>
                   <p className="font-semibold">
                     {s.kind === "referral"
@@ -519,17 +672,64 @@ function MemberView({
                   </p>
                   {s.note && <p className="text-xs text-gray-400">{s.note}</p>}
                 </div>
-                <div className="shrink-0 text-right">
-                  {s.amount != null && (
-                    <p className="font-semibold">
-                      {s.amount} {s.currency}
-                    </p>
-                  )}
-                  <p className="text-xs text-gray-400">{date(s.created_at)}</p>
+                <div className="flex shrink-0 items-start gap-1">
+                  <div className="text-right">
+                    {s.amount != null && (
+                      <p className="font-semibold">
+                        {s.amount} {s.currency}
+                      </p>
+                    )}
+                    <p className="text-xs text-gray-400">{date(s.created_at)}</p>
+                  </div>
+                  <button
+                    type="button"
+                    className={btnGhost}
+                    disabled={busy}
+                    aria-label="Delete this stamp"
+                    onClick={() => setConfirmStamp(s.id)}
+                  >
+                    <Trash2 size={15} aria-hidden="true" />
+                  </button>
                 </div>
+                {confirmStamp === s.id && (
+                  <div className="flex w-full flex-wrap items-center gap-2 rounded-xl border border-red-500/40 bg-red-500/10 p-3">
+                    <p className="text-sm font-semibold">Delete this stamp? The card goes back one stamp.</p>
+                    <button type="button" className={btnRed} disabled={busy} onClick={() => deleteStamp(s.id)}>Delete</button>
+                    <button type="button" className={btnLine} disabled={busy} onClick={() => setConfirmStamp(null)}>Keep</button>
+                  </div>
+                )}
               </li>
             ))}
           </ul>
+        )}
+      </div>
+
+      <MemberNotify sb={sb} memberId={member.id} devices={devices} />
+
+      <div className={`${card} border-red-500/30`}>
+        <h4 className="text-sm font-extrabold uppercase tracking-wider text-red-400">Delete member</h4>
+        {!confirmMember ? (
+          <>
+            <p className="mt-2 text-sm text-gray-400">Removes this person with all their stamps and vouchers.</p>
+            <button type="button" className={`${btnLine} mt-3`} disabled={busy} onClick={() => setConfirmMember(true)}>
+              <Trash2 size={16} aria-hidden="true" /> Delete {member.first_name} {member.last_name}
+            </button>
+          </>
+        ) : (
+          <div className="mt-3 space-y-3 rounded-xl border border-red-500/40 bg-red-500/10 p-3">
+            <p className="text-sm font-semibold">
+              Delete {member.first_name} {member.last_name}, {total} stamp{total === 1 ? "" : "s"} and {vouchers.length} voucher
+              {vouchers.length === 1 ? "" : "s"}? This cannot be undone.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={btnRed} disabled={busy} onClick={deleteMember}>
+                {busy ? "Deleting…" : "Yes, delete for good"}
+              </button>
+              <button type="button" className={btnLine} disabled={busy} onClick={() => setConfirmMember(false)}>
+                Cancel
+              </button>
+            </div>
+          </div>
         )}
       </div>
     </div>

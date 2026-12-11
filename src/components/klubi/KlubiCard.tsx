@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
-import { Check, Copy, Gift, Plane, Share, SquarePlus, Users } from "lucide-react";
+import { Bell, Check, Copy, Gift, Plane, Share, SquarePlus, Users } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import { useLang } from "@/components/LanguageProvider";
 import { loadCard, money, saveToken, savedToken, type Card } from "@/lib/loyalty";
+import { disablePush, enablePush, pushState, refreshPush, type PushState } from "@/lib/push";
 
 const text = {
   sq: {
@@ -42,8 +43,8 @@ const text = {
     notFound: "Nuk e gjetëm këtë kartë.",
     notFoundHelp: "Kontrollo lidhjen që të kemi dërguar ose na shkruaj në WhatsApp.",
     offline: "Karta nuk u hap. Provo përsëri pak më vonë.",
-    noToken: "Hap kartën nga lidhja që morët pas regjistrimit, ose regjistrohu.",
-    join: "Regjistrohu në klub",
+    noToken: "Hyr me emailin dhe telefonin me të cilët u regjistrove, ose regjistrohu.",
+    join: "Hyr ose regjistrohu",
     validUntil: "Karta vlen deri më",
     fine: (months: number) => `Karta vlen ${months} muaj nga vula e parë. Nëse nuk plotësohet brenda kësaj kohe, nis një kartë e re (vulat e vjetra mbeten në historik). Vula jepet për rezervime të paguara nga €100 / CHF 100. Voucheri përdoret për rezervimin e radhës dhe kontrollohet në zyrë.`,
     keepTitle: "Ruaje kartën në telefon",
@@ -51,6 +52,15 @@ const text = {
     keepButton: "Shto në ekranin kryesor",
     keepIos: "Në iPhone: prek Share (katrori me shigjetë) në Safari, pastaj “Add to Home Screen”.",
     keepAndroid: "Në Android: prek menunë e Chrome (tre pikat), pastaj “Add to Home screen”.",
+    notifTitle: "Njoftimet",
+    notifText: "Merr një njoftim kur të shtohet një vulë, kur karta të skadojë dhe kur kemi një ofertë për ty.",
+    notifButton: "Aktivizo njoftimet",
+    notifOn: "Njoftimet janë aktive",
+    notifOff: "Çaktivizo",
+    notifDenied: "Njoftimet janë bllokuar në këtë telefon. Lejoji te Settings, te Kushtrimi NM, pastaj kthehu këtu.",
+    notifIos: "Në iPhone njoftimet punojnë kur karta është në ekranin kryesor. Shtoje më poshtë, hape nga ikona, pastaj kthehu këtu dhe aktivizo njoftimet.",
+    notifNone: "Ky shfletues nuk i mbështet njoftimet. Provo me Chrome ose Safari.",
+    notifFail: "Nuk u aktivizua. Provo përsëri.",
   },
   en: {
     hello: "Welcome",
@@ -83,8 +93,8 @@ const text = {
     notFound: "We could not find this card.",
     notFoundHelp: "Check the link we sent you, or message us on WhatsApp.",
     offline: "The card did not open. Please try again in a moment.",
-    noToken: "Open your card from the link you got after signing up, or join the club.",
-    join: "Join the club",
+    noToken: "Log in with the email and phone you signed up with, or join the club.",
+    join: "Log in or join",
     validUntil: "Card valid until",
     fine: (months: number) => `A card is valid for ${months} months from its first stamp. If it is not full by then, a new card starts (old stamps stay in your history). A stamp is given for paid bookings from €100 / CHF 100. The voucher is used on your next booking and checked at the office.`,
     keepTitle: "Keep your card on your phone",
@@ -92,6 +102,15 @@ const text = {
     keepButton: "Add to home screen",
     keepIos: "On iPhone: tap Share (the square with an arrow) in Safari, then “Add to Home Screen”.",
     keepAndroid: "On Android: tap the Chrome menu (three dots), then “Add to Home screen”.",
+    notifTitle: "Notifications",
+    notifText: "Get a notification when a stamp is added, when your card is about to expire and when we have an offer for you.",
+    notifButton: "Turn on notifications",
+    notifOn: "Notifications are on",
+    notifOff: "Turn off",
+    notifDenied: "Notifications are blocked on this phone. Allow them in Settings, under Kushtrimi NM, then come back here.",
+    notifIos: "On iPhone, notifications work when the card is on your home screen. Add it below, open it from the icon, then come back here and turn them on.",
+    notifNone: "This browser does not support notifications. Try Chrome or Safari.",
+    notifFail: "Could not turn them on. Please try again.",
   },
 };
 
@@ -114,6 +133,10 @@ export default function KlubiCard() {
   const [installEvent, setInstallEvent] = useState<InstallEvent | null>(null);
   const [standalone, setStandalone] = useState(false);
   const [ios, setIos] = useState(false);
+  const [token, setToken] = useState("");
+  const [push, setPush] = useState<PushState | "checking">("checking");
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushFailed, setPushFailed] = useState(false);
 
   useEffect(() => {
     // Is the card already on the home screen? And can the browser offer to add it?
@@ -144,14 +167,21 @@ export default function KlubiCard() {
       else if (result === null) setState("missing");
       else {
         saveToken(token);
+        setToken(token);
         setCard(result);
         setState("ready");
+        pushState().then(setPush);
       }
     });
     return () => {
       alive = false;
     };
   }, []);
+
+  // Keeps the language of the notifications in step with the language of the card.
+  useEffect(() => {
+    if (push === "on" && token) refreshPush(token, lang);
+  }, [push, token, lang]);
 
   if (state !== "ready" || !card) {
     return (
@@ -184,6 +214,21 @@ export default function KlubiCard() {
   const inviteUrl = `${origin}/klubi?ref=${card.referral_code}`;
   const nextBooking = required + 1;
   const hasExtra = card.stamps_total > required;
+
+  async function turnOn() {
+    setPushBusy(true);
+    setPushFailed(false);
+    const next = await enablePush(token, lang);
+    setPush(next);
+    setPushFailed(next === "off");
+    setPushBusy(false);
+  }
+
+  async function turnOff() {
+    setPushBusy(true);
+    setPush(await disablePush(token));
+    setPushBusy(false);
+  }
 
   async function copyLink() {
     try {
@@ -345,6 +390,51 @@ export default function KlubiCard() {
 
       {card.card_valid_months && (
         <p className="mt-8 text-[11px] leading-relaxed text-gray-500">{t.fine(card.card_valid_months)}</p>
+      )}
+
+      {push !== "checking" && (
+        <div className="mt-8 rounded-3xl border border-white/10 bg-neutral-900 p-5">
+          <h2 className="flex items-center gap-2 text-base font-extrabold">
+            <Bell size={18} className="text-red-500" aria-hidden="true" /> {t.notifTitle}
+          </h2>
+          <p className="mt-1 text-sm text-gray-400">{t.notifText}</p>
+          {push === "unsupported" && (
+            <p className="mt-4 text-sm leading-relaxed text-gray-300">{ios && !standalone ? t.notifIos : t.notifNone}</p>
+          )}
+          {push === "denied" && <p className="mt-4 text-sm leading-relaxed text-gray-300">{t.notifDenied}</p>}
+          {push === "on" && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <p className="flex items-center gap-2 text-sm font-bold text-green-400">
+                <Check size={16} aria-hidden="true" /> {t.notifOn}
+              </p>
+              <button
+                type="button"
+                onClick={turnOff}
+                disabled={pushBusy}
+                className="min-h-[40px] rounded-full border border-white/25 px-4 text-sm font-semibold text-gray-300 disabled:opacity-60"
+              >
+                {t.notifOff}
+              </button>
+            </div>
+          )}
+          {push === "off" && (
+            <>
+              <button
+                type="button"
+                onClick={turnOn}
+                disabled={pushBusy}
+                className="press mt-4 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-red-600 text-sm font-extrabold text-white hover:bg-red-700 disabled:opacity-60"
+              >
+                <Bell size={18} aria-hidden="true" /> {t.notifButton}
+              </button>
+              {pushFailed && (
+                <p role="alert" className="mt-3 text-sm text-red-300">
+                  {t.notifFail}
+                </p>
+              )}
+            </>
+          )}
+        </div>
       )}
 
       {!standalone && (
