@@ -11,8 +11,8 @@ import LivePricing from "@/components/LivePricing";
 import { loadLiveHotels, pricingFrom } from "@/lib/live";
 import { customHotelsFrom } from "@/data/all-hotels";
 import { ChristmasProvider } from "@/components/christmas/ChristmasProvider";
-import Snow from "@/components/christmas/Snow";
 import { isChristmasSeason, kosovoToday } from "@/lib/season";
+import { montserrat } from "@/lib/fonts";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://kushtriminm.com"),
@@ -64,8 +64,8 @@ export default async function RootLayout({
   const christmas = isChristmasSeason(kosovoToday());
 
   return (
-    <html lang="en">
-      <body className="overflow-x-clip bg-black text-white antialiased">
+    <html lang="en" className={montserrat.variable}>
+      <body className="overflow-x-clip bg-black font-sans text-white antialiased">
         <Script id="meta-pixel" strategy="afterInteractive">
           {`
             !function(f,b,e,v,n,t,s)
@@ -102,9 +102,6 @@ export default async function RootLayout({
 
             <WhatsAppButton />
             <FaqAssistant />
-
-            {/* A few snowflakes over every page (the hero has its own, thicker snow) */}
-            <Snow variant="page" />
           </LivePricing>
         </LanguageProvider>
         </ChristmasProvider>

@@ -49,50 +49,73 @@ export default function AboutView() {
 
   return (
     <>
-      {/* Soft glows, free to fade out (not clipped by a section) */}
-      <div className="pointer-events-none absolute left-1/2 top-16 h-96 w-[36rem] -translate-x-1/2 rounded-full bg-red-600/20 blur-3xl" />
-      <div className="pointer-events-none absolute left-1/2 top-[34rem] h-96 w-[30rem] -translate-x-1/2 rounded-full bg-red-600/10 blur-3xl" />
+      <section className="px-5 pb-10 pt-24 sm:pb-12 sm:pt-36">
+        <div className="mx-auto max-w-7xl lg:grid lg:grid-cols-[5fr_7fr] lg:gap-20">
+          {/* The heading. On a computer it stays in view next to the story. */}
+          <div className="lg:sticky lg:top-32 lg:self-start">
+            <p className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.25em] text-red-500">
+              <span aria-hidden="true" className="h-px w-8 bg-red-500" />
+              {t.eyebrow}
+            </p>
+            <h1 className="mt-3 text-balance text-[26px] font-extrabold uppercase leading-[1.05] tracking-tight sm:mt-4 sm:text-5xl lg:text-6xl">
+              {t.title1} <span className="text-red-500">{t.title2}</span>
+            </h1>
+            <div aria-hidden="true" className="mt-5 h-px bg-gradient-to-r from-white/25 via-white/10 to-transparent sm:mt-10 lg:hidden" />
 
-      {/* Heading */}
-      <section className="relative px-5 pb-10 pt-36 text-center sm:pb-14 sm:pt-44">
-        <div className="mx-auto max-w-3xl">
-          <p className="text-sm font-bold uppercase text-red-500">{t.eyebrow}</p>
-          <h1 className="mt-3 text-balance text-2xl font-bold uppercase leading-[1.25] tracking-wide sm:text-4xl">
-            {t.title1}
-            <br />
-            <span className="text-red-500">{t.title2}</span>
-          </h1>
-        </div>
-      </section>
-
-      {/* Optional team photo */}
-      {teamPhoto && (
-        <section className="relative px-5 pb-10">
-          <div className="relative mx-auto aspect-[16/9] max-w-3xl overflow-hidden rounded-3xl border border-white/10">
-            <Image
-              src={teamPhoto}
-              alt={t.teamAlt}
-              fill
-              sizes="(min-width: 768px) 768px, 100vw"
-              className="object-cover"
-            />
+            {/* Computer only: the thank you and the buttons sit under the heading */}
+            <div className="mt-12 hidden lg:block">
+              <p className="flex items-start gap-4 text-lg font-bold uppercase leading-snug tracking-wide text-white">
+                <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-600">
+                  <Heart size={18} aria-hidden="true" />
+                </span>
+                {t.thanks}
+              </p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <a
+                  href="https://wa.me/38349833888"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-red-600 px-8 py-3 font-bold transition hover:bg-red-700"
+                >
+                  <MessageCircle size={18} />
+                  {t.whatsapp}
+                </a>
+                <Link
+                  href="/destinations"
+                  className="flex min-h-[48px] items-center justify-center rounded-full border border-white/30 px-8 py-3 font-bold transition hover:bg-white hover:text-black"
+                >
+                  {t.destinations}
+                </Link>
+              </div>
+            </div>
           </div>
-        </section>
-      )}
 
-      {/* Story card */}
-      <section className="relative px-5 pb-12 sm:pb-16">
-        <div className="relative mx-auto max-w-2xl overflow-hidden rounded-3xl border border-white/10 bg-neutral-900/60 px-6 py-10 shadow-[0_0_60px_rgba(220,38,38,0.12)] sm:px-12 sm:py-14">
-          <Quote
-            className="absolute right-5 top-5 text-red-500/15"
-            size={72}
-            aria-hidden="true"
-          />
+          <div className="mt-6 lg:mt-2">
+            {teamPhoto && (
+              <div className="relative mb-8 aspect-[16/9] overflow-hidden rounded-3xl border border-white/10">
+                <Image
+                  src={teamPhoto}
+                  alt={t.teamAlt}
+                  fill
+                  sizes="(min-width: 1024px) 700px, 100vw"
+                  className="object-cover"
+                />
+              </div>
+            )}
 
-          <div className="relative space-y-6 text-base leading-8 text-gray-400 sm:text-lg sm:leading-9">
-            {t.story.map((paragraph) => (
-              <LightUp key={paragraph}>{paragraph}</LightUp>
-            ))}
+            <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-neutral-900/60 px-6 py-10 sm:px-12 sm:py-14 lg:overflow-visible lg:rounded-none lg:border-0 lg:border-l lg:border-white/15 lg:bg-transparent lg:px-0 lg:py-1 lg:pl-14">
+              <Quote
+                className="absolute right-5 top-5 text-red-500/15 lg:hidden"
+                size={72}
+                aria-hidden="true"
+              />
+
+              <div className="relative space-y-6 text-base leading-8 text-gray-400 sm:text-lg sm:leading-9 lg:space-y-8 lg:text-xl lg:leading-10">
+                {t.story.map((paragraph) => (
+                  <LightUp key={paragraph}>{paragraph}</LightUp>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -101,9 +124,9 @@ export default function AboutView() {
       <WhyChooseUs />
 
       {/* Thank you */}
-      <section className="relative px-5 pb-12 text-center sm:pb-16">
+      <section className="relative px-5 pb-12 text-center sm:pb-16 lg:hidden">
         <div className="mx-auto max-w-xl">
-          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-600 shadow-[0_0_30px_rgba(220,38,38,0.5)]">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-600">
             <Heart size={22} aria-hidden="true" />
           </span>
           <p className="mt-6 text-balance text-xl font-bold uppercase leading-snug tracking-wide text-white sm:text-2xl">
@@ -113,7 +136,7 @@ export default function AboutView() {
       </section>
 
       {/* Buttons */}
-      <section className="relative px-5 pb-24 text-center sm:pb-32">
+      <section className="relative px-5 pb-24 text-center sm:pb-32 lg:hidden">
         <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
           <a
             href="https://wa.me/38349833888"

@@ -12,8 +12,8 @@
   --color-background:var(--background);
   --color-foreground:var(--foreground);
 
-  --font-sans:var(--font-geist-sans);
-  --font-mono:var(--font-geist-mono);
+  --font-sans:var(--font-montserrat), system-ui, sans-serif;
+  --font-mono:ui-monospace, SFMono-Regular, Menlo, monospace;
 
 }
 
@@ -21,6 +21,11 @@
 
 html {
   scroll-behavior:smooth;
+  scroll-padding-top:5.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior:auto; }
 }
 
 
@@ -29,7 +34,8 @@ body {
 
   background:#000;
   color:white;
-  font-family:Arial, Helvetica, sans-serif;
+  font-family:var(--font-montserrat), system-ui, sans-serif;
+  text-rendering:optimizeLegibility;
   overflow-x:hidden;
 
 }
@@ -319,4 +325,30 @@ body:has(dialog[open]) {
   .wave-slide, .palm-sway { animation: none; }
   .snowflake { display: none; }
   .snow-glint { animation: none; }
+}
+
+
+/* Small, quiet polish */
+::selection { background: rgba(220, 38, 38, 0.45); color: #fff; }
+
+/* In the base layer, so a component can switch it off with outline-none.
+   Text boxes show focus with their own border, so they get no outline. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid #ef4444;
+    outline-offset: 3px;
+  }
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: none;
+  }
+}
+
+/* A soft press on buttons and links that opt in with .press */
+.press { transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s, color 0.2s, border-color 0.2s; }
+.press:hover { transform: translateY(-1px); }
+.press:active { transform: translateY(0) scale(0.97); }
+@media (prefers-reduced-motion: reduce) {
+  .press, .press:hover, .press:active { transition: none; transform: none; }
 }

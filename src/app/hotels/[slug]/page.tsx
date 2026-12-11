@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Check, MapPin, MessageCircle, Star } from "lucide-react";
 import { allHotels, fileHotels } from "@/data/all-hotels";
+import { facilityEn } from "@/data/hotels-abroad";
 import { boardLabels } from "@/data/hotel-pricing";
 import { fromPrice } from "@/lib/booking";
 import { declaredBoards, hotelPhotos } from "@/lib/hotel-info";
@@ -40,7 +41,7 @@ export default async function HotelPage({ params }: Props) {
   if (!hotel) notFound();
   const live = content[hotel.slug];
   const aboutSq = live?.description_sq || live?.description_en || hotel.description;
-  const aboutEn = live?.description_en || live?.description_sq || hotel.description;
+  const aboutEn = live?.description_en || hotel.descriptionEn || live?.description_sq || hotel.description;
 
   const photos = hotelPhotos(hotel.slug, hotel.image, hotel.gallery);
   const boards = declaredBoards(hotel.slug);
@@ -149,7 +150,9 @@ export default async function HotelPage({ params }: Props) {
                   {hotel.facilities.map((item) => (
                     <li key={item} className="flex gap-2 text-gray-300">
                       <Check size={16} className="mt-1 shrink-0 text-red-500" />
-                      <span className="min-w-0 break-words">{item}</span>
+                      <span className="min-w-0 break-words">
+                        <Tr sq={item} en={facilityEn[item] ?? item} />
+                      </span>
                     </li>
                   ))}
                 </ul>

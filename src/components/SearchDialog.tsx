@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Search, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { ArrowUpRight, BedDouble, Compass, Gift, Plane, Search, X } from "lucide-react";
 import { allHotels } from "@/data/all-hotels";
 import { busTours } from "@/data/bus-tours";
 import { offers, perPerson } from "@/data/offers";
@@ -15,32 +17,43 @@ const labels = {
     placeholder: "Kërko faqe, hotel ose ofertë...",
     close: "Mbyll kërkimin",
     none: "Asnjë rezultat për",
-    hint: "Provo: Paris, Stamboll, avion, autobus, Rixos, kontakt",
     page: "Faqe",
     hotel: "Hotel",
     offer: "Ofertë",
+    club: "Klubi",
+    groups: { club: "Klubi Kushtrimi", page: "Faqe", offer: "Udhëtime", hotel: "Hotele" },
     from: "nga",
+    suggestions: ["Klubi", "Stamboll", "Paris", "Hotele", "Kontakt"],
+    esc: "Esc për të mbyllur",
   },
   en: {
     title: "Search the site",
     placeholder: "Search pages, hotels or offers...",
     close: "Close search",
     none: "No results for",
-    hint: "Try: Paris, Istanbul, plane, bus, Rixos, contact",
     page: "Page",
     hotel: "Hotel",
     offer: "Offer",
+    club: "Club",
+    groups: { club: "Kushtrimi Club", page: "Pages", offer: "Trips", hotel: "Hotels" },
     from: "from",
+    suggestions: ["Club", "Istanbul", "Paris", "Hotels", "Contact"],
+    esc: "Esc to close",
   },
 };
 
 // Pages that can be found. Add a line here for a new page.
-const pages = [
+// Lines with club: true are shown first, under "Klubi Kushtrimi".
+const pages: { href: string; sq: string; en: string; words: string; club?: boolean }[] = [
+  { href: "/klubi", sq: "Regjistrohu në Klubi Kushtrimi", en: "Join Kushtrimi Club", club: true, words: "klubi klub club besnikeri loyalty karte karta card vula vulat stamps voucher zbritje discount regjistrohu join sign up anetar member" },
+  { href: "/klubi/card", sq: "Karta ime e besnikërisë", en: "My loyalty card", club: true, words: "karta ime karte besnikerie my card loyalty vula stamps voucher klubi club" },
   { href: "/offers", sq: "Ofertat", en: "Offers", words: "oferta udhetime guide guided tours autobus avion bus plane fluturim" },
   { href: "/destinations", sq: "Destinacionet", en: "Destinations", words: "destinacione udhetime vende destinations countries trips" },
   { href: "/destinations/antalya", sq: "Antalya, Turqi", en: "Antalya, Turkey", words: "turqi turkey antalya belek pushime plazh holidays beach" },
   { href: "/destinations/egypt", sq: "Hurghada, Egjipt", en: "Hurghada, Egypt", words: "egjipt egypt hurghada hurgada" },
   { href: "/destinations/greece", sq: "Greqi", en: "Greece", words: "greqi greece ishuj islands" },
+  { href: "/destinations/dubai", sq: "Dubai, Emiratet", en: "Dubai, UAE", words: "dubai emirates emiratet abu dhabi uae" },
+  { href: "/destinations/italy", sq: "Itali", en: "Italy", words: "itali italy italia rome rim milano milan napoli sicili puglia" },
   { href: "/hotels", sq: "Hotelet", en: "Hotels", words: "hotele hotels shqiperi albania" },
   { href: "/book", sq: "Rezervo", en: "Book", words: "rezervo kerko oferte booking reserve request" },
   { href: "/about", sq: "Rreth nesh", en: "About us", words: "rreth nesh about agjencia agency" },
@@ -56,7 +69,7 @@ const regionWords: Record<string, string> = {
 };
 
 type Item = {
-  type: "page" | "offer" | "hotel";
+  type: "club" | "page" | "offer" | "hotel";
   title: string;
   sub: string;
   href: string;
@@ -73,9 +86,9 @@ function buildItems(lang: Lang): Item[] {
   const today = new Date().toISOString().slice(0, 10);
 
   const pageItems: Item[] = pages.map((p) => ({
-    type: "page",
+    type: p.club ? "club" : "page",
     title: lang === "en" ? p.en : p.sq,
-    sub: p.href,
+    sub: "",
     href: p.href,
     haystack: norm(`${p.sq} ${p.en} ${p.words}`),
   }));
@@ -139,7 +152,10 @@ export default function SearchDialog({
 }) {
   const { lang } = useLang();
   const t = labels[lang];
+  const router = useRouter();
+  const reduce = useReducedMotion();
   const [query, setQuery] = useState("");
+  const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const items = useMemo(() => (open ? buildItems(lang) : []), [open, lang]);
 
@@ -154,98 +170,198 @@ export default function SearchDialog({
     };
   }, [open]);
 
-  if (!open) return null;
-
-  function close() {
-    setQuery("");
-    onClose();
-  }
-
   const terms = norm(query).split(/\s+/).filter(Boolean);
   const matches =
     terms.length === 0
-      ? items.filter((item) => item.type === "page")
+      ? items.filter((item) => item.type === "page" || item.type === "club")
       : items.filter((item) => terms.every((term) => item.haystack.includes(term)));
 
-  const shown = [
-    ...matches.filter((item) => item.type === "page"),
-    ...matches.filter((item) => item.type === "offer").slice(0, 10),
-    ...matches.filter((item) => item.type === "hotel").slice(0, 8),
-  ];
+  // Results in groups: the club first, then pages, trips and hotels.
+  const groups = [
+    { id: "club" as const, list: matches.filter((item) => item.type === "club") },
+    { id: "page" as const, list: matches.filter((item) => item.type === "page") },
+    { id: "offer" as const, list: matches.filter((item) => item.type === "offer").slice(0, 10) },
+    { id: "hotel" as const, list: matches.filter((item) => item.type === "hotel").slice(0, 8) },
+  ].filter((g) => g.list.length > 0);
+  const flat = groups.flatMap((g) => g.list);
+
+  useEffect(() => {
+    document.getElementById(`search-item-${active}`)?.scrollIntoView({ block: "nearest" });
+  }, [active]);
+
+  function close() {
+    setQuery("");
+    setActive(0);
+    onClose();
+  }
+
+  function go(item: Item) {
+    if (item.slug) {
+      // If we are already on the Offers page, this opens the offer straight away.
+      window.dispatchEvent(new CustomEvent("open-offer", { detail: item.slug }));
+    }
+    router.push(item.href);
+    close();
+  }
+
+  function onKeyDown(e: React.KeyboardEvent) {
+    if (e.key === "Escape") close();
+    else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActive((i) => (flat.length ? (i + 1) % flat.length : 0));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActive((i) => (flat.length ? (i - 1 + flat.length) % flat.length : 0));
+    } else if (e.key === "Enter" && flat[active]) {
+      e.preventDefault();
+      go(flat[active]);
+    }
+  }
+
+  const icons = { club: Gift, page: Compass, offer: Plane, hotel: BedDouble };
+  let index = -1;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={t.title}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") close();
-      }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) close();
-      }}
-      className="fixed inset-0 z-[60] bg-black/80 px-4 pt-20 backdrop-blur-sm sm:pt-28"
-    >
-      <div className="mx-auto max-w-xl overflow-hidden rounded-2xl border border-white/10 bg-neutral-900 shadow-2xl">
-        <div className="flex items-center gap-3 border-b border-white/10 px-4">
-          <Search size={18} className="shrink-0 text-red-500" />
-          <input
-            ref={inputRef}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t.placeholder}
-            aria-label={t.title}
-            autoComplete="off"
-            className="min-h-[56px] w-full bg-transparent text-base text-white outline-none placeholder:text-gray-500"
-          />
-          <button
-            type="button"
-            aria-label={t.close}
-            onClick={close}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-gray-400 transition hover:bg-white/10 hover:text-white"
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          key="search"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t.title}
+          onKeyDown={onKeyDown}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) close();
+          }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: reduce ? 0 : 0.18 }}
+          className="fixed inset-0 z-[60] bg-black/70 px-3 pt-3 backdrop-blur-md sm:px-4 sm:pt-24"
+        >
+          <motion.div
+            initial={{ opacity: 0, y: reduce ? 0 : -14, scale: reduce ? 1 : 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: reduce ? 0 : -8 }}
+            transition={{ duration: reduce ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
+            className="mx-auto flex max-h-[calc(100svh-1.5rem)] max-w-2xl flex-col overflow-hidden rounded-3xl border border-white/15 bg-neutral-950/85 shadow-[0_24px_80px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl sm:max-h-[min(640px,calc(100svh-8rem))]"
           >
-            <X size={18} />
-          </button>
-        </div>
+            <div className="flex items-center gap-3 px-5">
+              <Search size={20} className="shrink-0 text-gray-400" aria-hidden="true" />
+              <input
+                ref={inputRef}
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setActive(0);
+                }}
+                placeholder={t.placeholder}
+                aria-label={t.title}
+                role="combobox"
+                aria-expanded="true"
+                aria-controls="search-results"
+                aria-activedescendant={flat.length ? `search-item-${active}` : undefined}
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
+                enterKeyHint="go"
+                className="min-h-[64px] w-full bg-transparent text-lg text-white outline-none focus:outline-none focus-visible:outline-none placeholder:text-gray-500"
+              />
+              <button
+                type="button"
+                aria-label={t.close}
+                onClick={close}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-gray-300 transition hover:bg-white/20 hover:text-white"
+              >
+                <X size={18} />
+              </button>
+            </div>
 
-        <div className="max-h-[60svh] overflow-y-auto p-2">
-          {shown.length === 0 ? (
-            <p className="px-3 py-6 text-center text-sm text-gray-400">
-              {t.none} &ldquo;{query}&rdquo;
-            </p>
-          ) : (
-            <ul>
-              {shown.map((item) => (
-                <li key={`${item.type}-${item.href}-${item.title}`}>
-                  <Link
-                    href={item.href}
+            {!query && (
+              <div className="flex flex-wrap gap-2 px-5 pb-4">
+                {t.suggestions.map((word) => (
+                  <button
+                    key={word}
+                    type="button"
                     onClick={() => {
-                      if (item.slug) {
-                        // If we are already on the Offers page, this opens the offer straight away.
-                        window.dispatchEvent(new CustomEvent("open-offer", { detail: item.slug }));
-                      }
-                      close();
+                      setQuery(word);
+                      setActive(0);
+                      inputRef.current?.focus();
                     }}
-                    className="flex min-h-[52px] items-center justify-between gap-3 rounded-xl px-3 py-2 outline-none transition hover:bg-white/5 focus:bg-white/10"
+                    className="rounded-full border border-white/15 px-3.5 py-1.5 text-sm text-gray-300 transition hover:border-white/40 hover:text-white"
                   >
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-bold text-white">
-                        {item.title}
-                      </span>
-                      <span className="block truncate text-xs text-gray-400">{item.sub}</span>
-                    </span>
-                    <span className="shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-gray-300">
-                      {t[item.type]}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+                    {word}
+                  </button>
+                ))}
+              </div>
+            )}
 
-        {!query && <p className="border-t border-white/10 px-4 py-3 text-xs text-gray-500">{t.hint}</p>}
-      </div>
-    </div>
+            <div id="search-results" role="listbox" className="min-h-0 flex-1 overflow-y-auto border-t border-white/10 p-2 pb-3">
+              {flat.length === 0 ? (
+                <p className="px-3 py-8 text-center text-sm text-gray-400">
+                  {t.none} &ldquo;{query}&rdquo;
+                </p>
+              ) : (
+                groups.map((group) => (
+                  <div key={group.id} className="mb-1">
+                    <p className="px-3 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-gray-500">
+                      {t.groups[group.id]}
+                    </p>
+                    <ul>
+                      {group.list.map((item) => {
+                        index += 1;
+                        const i = index;
+                        const Icon = icons[item.type];
+                        const on = i === active;
+                        return (
+                          <li
+                            key={`${item.type}-${item.href}-${item.title}`}
+                            id={`search-item-${i}`}
+                            role="option"
+                            aria-selected={on}
+                          >
+                            <Link
+                              href={item.href}
+                              tabIndex={-1}
+                              onMouseMove={() => setActive(i)}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                go(item);
+                              }}
+                              className={`flex min-h-[56px] items-center gap-3.5 rounded-2xl px-3 py-2 outline-none transition ${
+                                on ? "bg-white/10" : ""
+                              }`}
+                            >
+                              <span
+                                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+                                  item.type === "club" ? "bg-red-600 text-white" : "bg-white/10 text-gray-300"
+                                }`}
+                              >
+                                <Icon size={18} aria-hidden="true" />
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-[15px] font-semibold text-white">{item.title}</span>
+                                {item.sub && <span className="block truncate text-xs text-gray-400">{item.sub}</span>}
+                              </span>
+                              <ArrowUpRight
+                                size={16}
+                                aria-hidden="true"
+                                className={`shrink-0 transition ${on ? "text-white" : "text-transparent"}`}
+                              />
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <p className="hidden border-t border-white/10 px-5 py-2.5 text-xs text-gray-500 sm:block">{t.esc}</p>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

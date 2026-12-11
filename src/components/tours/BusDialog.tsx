@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { busTours } from "@/data/bus-tours";
 import type { Lang } from "@/components/LanguageProvider";
-import { dayMonth, euro, fullDate, useToday, whatsappLink } from "./shared";
+import { niceDate, euro, fullDate, useToday, whatsappLink } from "./shared";
 import { useModalDialog } from "./useModalDialog";
 
 type Tab = "program" | "includes" | "info";
@@ -203,7 +203,7 @@ export default function BusDialog({
                       : "border-white/10 bg-black/60 text-gray-200 hover:border-red-500/50"
                   }`}
                 >
-                  <span className="text-sm font-extrabold">{dayMonth(d.start)}</span>
+                  <span className="text-sm font-extrabold">{niceDate(d.start, lang)}</span>
                   <span className="opacity-80">{euro(d.price ?? tour.price)}</span>
                 </button>
               );

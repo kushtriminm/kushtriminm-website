@@ -1,3 +1,5 @@
+import Tilt from "@/components/ui/Tilt";
+
 const offers = [
   {
     destination: "Antalya",
@@ -48,7 +50,7 @@ export default function FeaturedOffers() {
 
           {offers.map((offer) => (
 
-            <div
+            <Tilt
               key={offer.destination}
               className="group overflow-hidden rounded-3xl border border-white/10 bg-white/5 backdrop-blur-md shadow-xl transition-all duration-500 hover:-translate-y-3 hover:border-red-500/40 hover:shadow-[0_25px_80px_rgba(220,38,38,0.25)]"
             >
@@ -124,7 +126,7 @@ export default function FeaturedOffers() {
 
               </div>
 
-            </div>
+            </Tilt>
 
           ))}
 

@@ -4,23 +4,23 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
+import { AnimatePresence, motion, useReducedMotion, type Variants } from "framer-motion";
 import { Menu, X, Phone, Search } from "lucide-react";
-import SocialIcons from "@/components/SocialIcons";
 import LangSwitch from "@/components/LangSwitch";
 import SearchDialog from "@/components/SearchDialog";
-import { montserrat } from "@/lib/fonts";
 import { useLang } from "@/components/LanguageProvider";
 import { useChristmas } from "@/components/christmas/ChristmasProvider";
 
 // All the words in the menu, in both languages. Change them here.
 const labels = {
   sq: {
-    home: "KRYEFAQJA",
-    destinations: "DESTINACIONET",
-    hotels: "OFERTAT",
-    deals: "TË MOMENTIT",
-    about: "RRETH NESH",
-    contact: "KONTAKT",
+    home: "Kryefaqja",
+    destinations: "Destinacionet",
+    hotels: "Ofertat",
+    deals: "Të momentit",
+    club: "Klubi",
+    about: "Rreth nesh",
+    contact: "Kontakt",
     book: "Rezervo",
     search: "Kërko",
     searchLabel: "Kërko në faqe",
@@ -30,12 +30,13 @@ const labels = {
     closeMenu: "Mbyll menunë",
   },
   en: {
-    home: "HOME",
-    destinations: "DESTINATIONS",
-    hotels: "OFFERS",
-    deals: "HOT DEALS",
-    about: "ABOUT",
-    contact: "CONTACT",
+    home: "Home",
+    destinations: "Destinations",
+    hotels: "Offers",
+    deals: "Hot deals",
+    club: "Club",
+    about: "About",
+    contact: "Contact",
     book: "Book",
     search: "Search",
     searchLabel: "Search the site",
@@ -46,17 +47,30 @@ const labels = {
   },
 };
 
+const ease: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+const listVariants: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.06, delayChildren: 0.1 } },
+};
+
+const itemVariants: Variants = {
+  hidden: { opacity: 0, y: 18 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.5, ease } },
+};
+
 export default function Navbar() {
   const pathname = usePathname();
   const { lang } = useLang();
   const t = labels[lang];
   const christmas = useChristmas();
+  const reduce = useReducedMotion();
 
   const links = [
     { name: t.home, href: "/" },
     { name: t.destinations, href: "/destinations" },
     { name: t.hotels, href: "/offers" },
-    { name: t.deals, href: "/deals" },
+    { name: t.club, href: "/klubi" },
     { name: t.about, href: "/about" },
     { name: t.contact, href: "/contact" },
   ];
@@ -73,12 +87,12 @@ export default function Navbar() {
   const closeMenu = () => setOpenOnPath(null);
   const toggleMenu = () => setOpenOnPath(menuOpen ? null : pathname);
 
+  // The bar stays on screen. After a little scrolling it turns into a floating frosted-glass bar.
   useEffect(() => {
-    const onScroll = () => {
-      setScrolled(window.scrollY > 40);
-    };
+    const onScroll = () => setScrolled(window.scrollY > 24);
 
-    window.addEventListener("scroll", onScroll);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
 
     return () => {
       window.removeEventListener("scroll", onScroll);
@@ -95,17 +109,19 @@ export default function Navbar() {
   }, [menuOpen]);
 
   const whatsappHref = `https://wa.me/38349833888?text=${encodeURIComponent(t.whatsappMessage)}`;
+  const glass = scrolled || menuOpen;
 
   return (
     <>
-      <header
-        className={`fixed left-0 top-0 z-50 w-full transition-all duration-300 ${
-          scrolled
-            ? "bg-black/95 py-3 shadow-lg backdrop-blur-md"
-            : "bg-transparent py-5"
-        }`}
-      >
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 sm:px-6">
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-5">
+        <div
+          className={`pointer-events-auto mx-auto max-w-7xl rounded-2xl border transition-all duration-300 ${
+            glass
+              ? "border-white/15 bg-black/35 py-2.5 shadow-[0_8px_32px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl backdrop-saturate-150"
+              : "border-transparent bg-transparent py-3"
+          }`}
+        >
+          <div className="flex items-center justify-between px-4 sm:px-6">
           {/* LOGO */}
 
           <Link href="/" className="shrink-0" onClick={closeMenu}>
@@ -115,13 +131,13 @@ export default function Navbar() {
               width={160}
               height={56}
               preload
-              className="h-auto w-[120px] sm:w-[160px]"
+              className="h-auto w-[120px] sm:w-[150px]"
             />
           </Link>
 
           {/* DESKTOP MENU */}
 
-          <nav className="hidden items-center gap-8 xl:flex 2xl:gap-10">
+          <nav className="hidden items-center gap-8 xl:flex">
             {desktopLinks.map((link) => {
               const active = pathname.startsWith(link.href);
 
@@ -129,17 +145,20 @@ export default function Navbar() {
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`${montserrat.className} group relative text-sm font-bold tracking-[0.12em] transition ${
-                    active ? "text-red-500" : "text-white hover:text-red-500"
+                  aria-current={active ? "page" : undefined}
+                  className={`relative py-2 text-[15px] font-medium tracking-wide transition-colors duration-200 ${
+                    active ? "text-white" : "text-white/65 hover:text-white"
                   }`}
                 >
                   {link.name}
 
-                  <span
-                    className={`absolute -bottom-2 left-0 h-[2px] bg-red-500 transition-all duration-300 ${
-                      active ? "w-full" : "w-0 group-hover:w-full"
-                    }`}
-                  />
+                  {active && (
+                    <motion.span
+                      layoutId="nav-underline"
+                      transition={{ duration: reduce ? 0 : 0.35, ease }}
+                      className="absolute -bottom-0.5 left-0 h-[2px] w-full rounded-full bg-red-500"
+                    />
+                  )}
                 </Link>
               );
             })}
@@ -147,45 +166,33 @@ export default function Navbar() {
 
           {/* DESKTOP RIGHT SIDE */}
 
-          <div className="hidden items-center gap-4 xl:flex">
+          <div className="hidden items-center gap-3 xl:flex">
             <button
               type="button"
               aria-label={t.searchLabel}
               onClick={() => setSearchOpen(true)}
-              className="flex h-10 items-center gap-2 rounded-full border border-white/20 px-3 text-sm font-semibold text-gray-200 transition hover:border-red-500 hover:text-red-500 2xl:px-4"
+              className="press flex h-10 w-10 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white"
             >
-              <Search size={17} />
-              <span className="hidden 2xl:inline">{t.search}</span>
+              <Search size={18} />
             </button>
 
             <LangSwitch />
 
-            
-
             <Link
               href="/book"
-              className="rounded-full bg-red-600 px-6 py-2.5 text-sm font-bold uppercase tracking-wider text-white transition hover:bg-red-700"
+              className="press rounded-full bg-red-600 px-5 py-2.5 text-[13px] font-semibold tracking-wide text-white hover:bg-red-500"
             >
               {t.book}
             </Link>
           </div>
 
-          {/* MOBILE: SEARCH + BOOK + MENU BUTTON */}
+          {/* MOBILE: BOOK + MENU BUTTON */}
 
-          <div className="flex items-center gap-1 xl:hidden">
-            <button
-              type="button"
-              aria-label={t.searchLabel}
-              onClick={() => setSearchOpen(true)}
-              className="flex h-11 w-11 items-center justify-center rounded-xl text-white transition hover:bg-white/10"
-            >
-              <Search size={22} />
-            </button>
-
+          <div className="flex items-center gap-2 xl:hidden">
             <Link
               href="/book"
               onClick={closeMenu}
-              className="rounded-full bg-red-600 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-red-700"
+              className="press rounded-full bg-red-600 px-4 py-2 text-xs font-semibold tracking-wide text-white hover:bg-red-500"
             >
               {t.book}
             </Link>
@@ -195,11 +202,12 @@ export default function Navbar() {
               aria-label={menuOpen ? t.closeMenu : t.openMenu}
               aria-expanded={menuOpen}
               onClick={toggleMenu}
-              className="rounded-xl p-2 text-white transition hover:bg-white/10"
+              className="press flex h-11 w-11 items-center justify-center rounded-full text-white hover:bg-white/10"
             >
-              {menuOpen ? <X size={28} /> : <Menu size={28} />}
+              {menuOpen ? <X size={26} /> : <Menu size={26} />}
             </button>
           </div>
+        </div>
         </div>
       </header>
 
@@ -207,80 +215,92 @@ export default function Navbar() {
 
       {/* MOBILE MENU (outside the header on purpose) */}
 
-      <div
-        aria-hidden={!menuOpen}
-        className={`fixed inset-0 z-[45] bg-black transition-opacity duration-300 xl:hidden ${
-          menuOpen
-            ? "visible opacity-100"
-            : "pointer-events-none invisible opacity-0"
-        }`}
-      >
-        <div className="flex h-full flex-col overflow-y-auto px-6 pb-8 pt-28">
-          {/* MOBILE LINKS */}
+      <AnimatePresence>
+        {menuOpen && (
+          <motion.div
+            key="mobile-menu"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: reduce ? 0 : 0.25 }}
+            className="fixed inset-0 z-[45] bg-black xl:hidden"
+          >
+            <div className="flex h-full flex-col overflow-y-auto px-6 pb-8 pt-28">
+              {/* MOBILE LINKS */}
 
-          <nav className="flex flex-col">
-            {links.map((link, index) => {
-              const active =
-                link.href === "/"
-                  ? pathname === "/"
-                  : pathname.startsWith(link.href);
+              <motion.nav
+                variants={listVariants}
+                initial={reduce ? "show" : "hidden"}
+                animate="show"
+                className="flex flex-col gap-1"
+              >
+                {links.map((link) => {
+                  const active =
+                    link.href === "/"
+                      ? pathname === "/"
+                      : pathname.startsWith(link.href);
 
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={closeMenu}
-                  className={`border-b border-neutral-800 py-5 text-xl font-semibold tracking-wide transition ${
-                    active ? "text-red-500" : "text-white hover:text-red-500"
-                  }`}
+                  return (
+                    <motion.div key={link.href} variants={itemVariants}>
+                      <Link
+                        href={link.href}
+                        onClick={closeMenu}
+                        aria-current={active ? "page" : undefined}
+                        className={`block py-3 text-[28px] font-semibold tracking-tight transition-colors ${
+                          active ? "text-white" : "text-white/55 hover:text-white"
+                        }`}
+                      >
+                        {link.name}
+                        {active && (
+                          <span className="ml-3 inline-block h-2 w-2 rounded-full bg-red-500 align-middle" />
+                        )}
+                      </Link>
+                    </motion.div>
+                  );
+                })}
+              </motion.nav>
+
+              {/* MOBILE ACTIONS */}
+
+              <div className="mt-auto flex flex-col gap-3 pt-8">
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeMenu();
+                    setSearchOpen(true);
+                  }}
+                  className="press flex items-center justify-center gap-2 rounded-full border border-white/15 py-3.5 text-sm font-medium text-white/80 hover:bg-white/10"
                 >
-                  <div className="flex items-center justify-between">
-                    <span>{link.name}</span>
-                    <span className="text-sm text-neutral-600">0{index + 1}</span>
-                  </div>
-                </Link>
-              );
-            })}
-          </nav>
+                  <Search size={18} />
+                  {t.search}
+                </button>
 
-          {/* MOBILE ACTIONS */}
+                <a
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="press rounded-full bg-white py-3.5 text-center text-sm font-semibold text-black hover:bg-white/90"
+                >
+                  {t.whatsapp}
+                </a>
 
-          <div className="mt-auto pt-8">
-            <LangSwitch className="mb-5" />
+                <div className="mt-3 flex items-center justify-between">
+                  <a
+                    href="tel:+38349833888"
+                    className="flex items-center gap-2 text-sm text-white/70 transition hover:text-white"
+                  >
+                    <Phone size={16} />
+                    <span>+383 49 833 888</span>
+                  </a>
 
-            <Link
-              href="/book"
-              onClick={closeMenu}
-              className="block rounded-full bg-red-600 py-4 text-center font-semibold uppercase tracking-wider text-white shadow-lg shadow-red-900/20 transition hover:bg-red-700"
-            >
-              {t.book}
-            </Link>
+                  <LangSwitch />
+                </div>
 
-            <a
-              href={whatsappHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-3 block rounded-full border border-white/30 py-4 text-center font-semibold text-white transition hover:bg-white hover:text-black"
-            >
-              {t.whatsapp}
-            </a>
-
-            <a
-              href="tel:+38349833888"
-              className="mt-5 flex items-center justify-center gap-2 text-gray-300 transition hover:text-red-500"
-            >
-              <Phone size={18} />
-              <span>+383 49 833 888</span>
-            </a>
-
-            <SocialIcons className="mt-5 justify-center" />
-
-            <p className="mt-8 text-center text-xs uppercase tracking-[0.3em] text-neutral-600">
-              Kushtrimi NM Worldwide
-            </p>
-          </div>
-        </div>
-      </div>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }

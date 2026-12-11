@@ -9,10 +9,8 @@ export const metadata: Metadata = {
 
 export default function BookPage() {
   return (
-    <main className="bg-black px-4 pb-24 pt-28 text-white sm:px-5 sm:pt-32">
-      <div className="mx-auto max-w-6xl">
-        <RequestForm />
-      </div>
+    <main className="bg-black text-white">
+      <RequestForm />
     </main>
   );
 }

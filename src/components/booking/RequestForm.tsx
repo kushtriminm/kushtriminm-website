@@ -2,11 +2,13 @@
 
 import { useState, useSyncExternalStore } from "react";
 import Image from "next/image";
-import { Check, MessageCircle, Minus, Plus, X } from "lucide-react";
+import { Check, Clock, MessageCircle, Minus, Phone, Plus, X } from "lucide-react";
+import PageHeader from "@/components/ui/PageHeader";
 import { allHotels, type Country } from "@/data/all-hotels";
 import { allBoards, boardLabels, type Board } from "@/data/hotel-pricing";
 import { addDays, boardsFor, calcQuote, formatDate } from "@/lib/booking";
 import { useLang, type Lang } from "@/components/LanguageProvider";
+import ScrollRow from "./ScrollRow";
 import Dropdown, { type DropdownGroup } from "./Dropdown";
 
 // All the words in this form, in both languages. Change them here.
@@ -36,6 +38,21 @@ const labels = {
       "Çmim orientues. Disponueshmërinë dhe çmimin final i konfirmojmë ne në WhatsApp.",
     send: "Kërko ofertë në WhatsApp",
     pickFirst: "Zgjidh destinacionin për të vazhduar",
+    eyebrow: "Rezervo",
+    title: "Kërko ofertën tënde",
+    intro:
+      "Na trego ku dëshiron të shkosh dhe kur. Ne kontrollojmë vendet e lira dhe të kthejmë çmimin final në WhatsApp.",
+    howTitle: "Si funksionon",
+    how: [
+      ["Zgjidh destinacionin", "Dhe hotelin, nëse e di. Nëse jo, na pyet."],
+      ["Shto datat dhe udhëtarët", "Të rritur, fëmijë dhe sa net."],
+      ["Dërgo në WhatsApp", "Të përgjigjemi me ofertën dhe disponueshmërinë."],
+    ],
+    helpTitle: "Preferon të flasësh?",
+    helpText: "Na shkruaj ose na thirr, ndihmojmë personalisht.",
+    call: "Thirr +383 49 833 888",
+    hours: "E hënë–E premte 09–19 · E shtunë 09–18",
+    free: "Kërkesa është falas dhe pa detyrim.",
     rowDestination: "Destinacioni",
     rowHotel: "Hoteli",
     rowDates: "Data",
@@ -82,6 +99,21 @@ const labels = {
       "Guide price. We confirm availability and the final price on WhatsApp.",
     send: "Request an offer on WhatsApp",
     pickFirst: "Choose a destination to continue",
+    eyebrow: "Book",
+    title: "Request your offer",
+    intro:
+      "Tell us where you want to go and when. We check availability and send you the final price on WhatsApp.",
+    howTitle: "How it works",
+    how: [
+      ["Choose a destination", "And a hotel, if you know it. If not, ask us."],
+      ["Add dates and travellers", "Adults, children and how many nights."],
+      ["Send on WhatsApp", "We reply with the offer and availability."],
+    ],
+    helpTitle: "Prefer to talk?",
+    helpText: "Message or call us, we help personally.",
+    call: "Call +383 49 833 888",
+    hours: "Mon–Fri 09–19 · Sat 09–18",
+    free: "The request is free and with no obligation.",
     rowDestination: "Destination",
     rowHotel: "Hotel",
     rowDates: "Dates",
@@ -113,20 +145,21 @@ type Dest = { id: string; label: L; sub: L; country?: Country; image?: string };
 const destinations: Dest[] = [
   { id: "antalya", label: w("Antalya", "Antalya"), sub: w("Turqi", "Turkey"), country: "Turkey", image: "/images/destinations/antalya/hero.jpg" },
   { id: "egypt", label: w("Hurghada", "Hurghada"), sub: w("Egjipt", "Egypt"), country: "Egypt", image: "/images/destinations/egypt/hero.jpg" },
+  { id: "dubai", label: w("Dubai", "Dubai"), sub: w("Emiratet", "UAE"), country: "Dubai", image: "/images/offers/dubai.jpg" },
   { id: "greece", label: w("Greqi", "Greece"), sub: w("Ishuj & bregdet", "Islands & coast"), country: "Greece", image: "/images/destinations/greece/hero.jpg" },
-  { id: "europe", label: w("Evropë", "Europe"), sub: w("Qytete", "Cities"), image: "/images/destinations/italy/itali.jpg" },
   { id: "albania", label: w("Shqipëri", "Albania"), sub: w("Bregdet", "Coast"), country: "Albania", image: "/images/destinations/albania/albania.jpg" },
-  { id: "dubai", label: w("Dubai", "Dubai"), sub: w("Emiratet", "UAE"), image: "/images/offers/dubai.jpg" },
+  { id: "italy", label: w("Itali", "Italy"), sub: w("Qytete & bregdet", "Cities & coast"), country: "Italy", image: "/images/destinations/italy/itali.jpg" },
+  { id: "europe", label: w("Evropë", "Europe"), sub: w("Qytete", "Cities"), image: "/images/offers/amsterdam-bruksel.jpg" },
   { id: "other", label: w("Tjetër", "Other"), sub: w("Na trego", "Tell us"), image: "/images/destinations/switzerland/switzerland.jpg" },
 ];
 
 const field =
-  "w-full rounded-xl border border-white/10 bg-neutral-950 px-4 py-3 text-white outline-none [color-scheme:dark] placeholder:text-gray-600 transition focus:border-red-500 focus:ring-2 focus:ring-red-500/20";
-const tag = "mb-1.5 block text-xs font-bold uppercase tracking-wider text-gray-400";
+  "w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-white outline-none [color-scheme:dark] placeholder:text-white/30 transition focus:border-white/40 focus:bg-white/[0.06]";
+const tag = "mb-2 block text-xs font-medium tracking-wide text-white/50";
 const round =
-  "flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 transition hover:bg-red-600 disabled:opacity-30";
+  "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/15 text-white transition hover:bg-white hover:text-black disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-white";
 const card =
-  "rounded-3xl border border-white/10 bg-gradient-to-b from-neutral-900 to-neutral-950 p-4 sm:p-6";
+  "rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-7";
 
 const subscribe = () => () => {};
 function getToday() {
@@ -147,7 +180,7 @@ function Stepper({
   onChange: (value: number) => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl bg-neutral-950 px-4 py-2.5">
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5">
       <span className="min-w-0 text-sm text-gray-300">{label}</span>
       <div className="flex shrink-0 items-center gap-3">
         <button type="button" aria-label={`${label} -`} disabled={value <= min} onClick={() => onChange(value - 1)} className={round}>
@@ -164,11 +197,11 @@ function Stepper({
 
 function StepTitle({ n, children }: { n: number; children: string }) {
   return (
-    <h3 className="mb-5 flex items-center gap-3 text-base font-extrabold uppercase tracking-wide">
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-600 text-sm shadow-lg shadow-red-900/40">
-        {n}
+    <h3 className="mb-6 flex items-baseline gap-3">
+      <span className="text-xs font-semibold tracking-[0.2em] text-red-500">
+        {String(n).padStart(2, "0")}
       </span>
-      <span className="min-w-0 break-words">{children}</span>
+      <span className="min-w-0 break-words text-lg font-semibold tracking-tight">{children}</span>
     </h3>
   );
 }
@@ -177,7 +210,7 @@ function Row({ name, value }: { name: string; value: string }) {
   return (
     <div className="flex justify-between gap-4 border-b border-white/5 py-2 text-sm last:border-0">
       <span className="shrink-0 text-gray-400">{name}</span>
-      <span className="min-w-0 break-words text-right font-bold">{value}</span>
+      <span className="min-w-0 break-words text-right font-semibold">{value}</span>
     </div>
   );
 }
@@ -263,11 +296,13 @@ export default function RequestForm() {
   const href = `https://wa.me/38349833888?text=${encodeURIComponent(message)}`;
 
   return (
-    <div className="space-y-5">
+    <>
+    <PageHeader eyebrow={t.eyebrow} title={t.title} intro={t.intro} note={t.free} />
+    <div className="mx-auto max-w-6xl space-y-5 px-4 pb-24 pt-4 sm:px-5">
       {/* Step 1: destinations in one horizontal row */}
       <div className={card}>
         <StepTitle n={1}>{t.step1}</StepTitle>
-        <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 lg:grid-cols-7 [&::-webkit-scrollbar]:hidden">
+        <ScrollRow>
           {destinations.map((d) => {
             const selected = destId === d.id;
             return (
@@ -276,10 +311,10 @@ export default function RequestForm() {
                 type="button"
                 onClick={() => pickDestination(d.id)}
                 aria-pressed={selected}
-                className={`group relative aspect-[3/4] w-[36%] shrink-0 snap-center overflow-hidden rounded-2xl border text-left transition duration-300 sm:w-auto ${
+                className={`group relative aspect-[3/4] w-[46%] shrink-0 snap-center overflow-hidden rounded-2xl border text-left transition duration-300 sm:w-[210px] md:snap-start lg:w-[230px] ${
                   selected
-                    ? "border-red-500 ring-2 ring-red-500 shadow-[0_0_30px_rgba(220,38,38,0.35)]"
-                    : "border-white/10 hover:border-red-500/60"
+                    ? "border-white ring-1 ring-white"
+                    : "border-white/10 hover:border-white/40"
                 } ${d.image ? "bg-neutral-900" : "bg-gradient-to-br from-red-950/70 to-neutral-900"}`}
               >
                 {d.image && (
@@ -287,33 +322,78 @@ export default function RequestForm() {
                     src={d.image}
                     alt={d.label[lang]}
                     fill
-                    sizes="(min-width: 1024px) 150px, 36vw"
+                    sizes="(min-width: 1024px) 230px, 46vw"
                     className="object-cover transition duration-500 group-hover:scale-105"
                   />
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
                 {selected && (
-                  <span className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-600">
+                  <span className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-white text-black">
                     <Check size={14} />
                   </span>
                 )}
                 <span className="absolute inset-x-0 bottom-0 p-3">
-                  <span className="block break-words text-sm font-extrabold uppercase tracking-wide">
+                  <span className="block break-words text-base font-semibold tracking-wide">
                     {d.label[lang]}
                   </span>
-                  <span className="block text-xs text-gray-300">{d.sub[lang]}</span>
+                  <span className="block text-sm text-gray-300">{d.sub[lang]}</span>
                 </span>
               </button>
             );
           })}
-        </div>
+        </ScrollRow>
       </div>
 
       {!dest && (
-        <span className="flex items-center justify-center gap-2 rounded-full bg-white/10 px-4 py-4 text-center text-sm font-bold text-gray-400">
-          <MessageCircle size={18} className="shrink-0" />
-          {t.pickFirst}
-        </span>
+        <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+          <div className={card}>
+            <h3 className="mb-5 text-lg font-semibold tracking-tight">{t.howTitle}</h3>
+            <ol className="space-y-5">
+              {t.how.map(([title, text], i) => (
+                <li key={title} className="flex gap-4">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/15 text-xs font-semibold text-red-500">
+                    {i + 1}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block font-semibold">{title}</span>
+                    <span className="block text-sm text-gray-400">{text}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <p className="mt-6 flex items-center gap-2 border-t border-white/10 pt-4 text-sm text-white/50">
+              <MessageCircle size={16} className="shrink-0" />
+              {t.pickFirst}
+            </p>
+          </div>
+
+          <div className={card}>
+            <h3 className="text-lg font-semibold tracking-tight">{t.helpTitle}</h3>
+            <p className="mt-1 text-sm text-gray-400">{t.helpText}</p>
+            <div className="mt-5 space-y-3">
+              <a
+                href="https://wa.me/38349833888"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-red-600 px-4 py-3 text-sm font-semibold transition hover:bg-red-500"
+              >
+                <MessageCircle size={18} className="shrink-0" />
+                WhatsApp
+              </a>
+              <a
+                href="tel:+38349833888"
+                className="flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-white/20 px-4 py-3 text-sm font-semibold transition hover:bg-white hover:text-black"
+              >
+                <Phone size={18} className="shrink-0" />
+                {t.call}
+              </a>
+            </div>
+            <p className="mt-5 flex items-start gap-2 text-xs text-gray-500">
+              <Clock size={14} className="mt-0.5 shrink-0" />
+              {t.hours}
+            </p>
+          </div>
+        </div>
       )}
 
       {dest && (
@@ -335,7 +415,7 @@ export default function RequestForm() {
               ) : (
                 <div>
                   <label className={tag}>{t.placeLabel}</label>
-                  <input type="text" value={place} onChange={(e) => setPlace(e.target.value)} className={field} />
+                  <input type="text" maxLength={100} value={place} onChange={(e) => setPlace(e.target.value)} className={field} />
                 </div>
               )}
 
@@ -347,10 +427,10 @@ export default function RequestForm() {
                       key={b}
                       type="button"
                       onClick={() => setBoard(activeBoard === b ? "" : b)}
-                      className={`min-h-[44px] rounded-full px-4 py-2 text-sm font-bold transition ${
+                      className={`min-h-[44px] rounded-full border px-4 py-2 text-sm font-medium transition ${
                         activeBoard === b
-                          ? "bg-red-600 text-white shadow-lg shadow-red-900/40"
-                          : "border border-white/10 bg-neutral-950 text-gray-300 hover:border-red-500/60 hover:text-white"
+                          ? "border-white bg-white text-black"
+                          : "border-white/15 text-white/70 hover:border-white/40 hover:text-white"
                       }`}
                     >
                       {boardLabels[b]}
@@ -391,7 +471,7 @@ export default function RequestForm() {
                 <Stepper label={t.adults} value={adults} min={1} max={10} onChange={setAdults} />
 
                 {childAges.map((age, index) => (
-                  <div key={index} className="flex items-center justify-between gap-2 rounded-xl bg-neutral-950 px-4 py-2.5">
+                  <div key={index} className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5">
                     <span className="min-w-0 text-sm text-gray-300">
                       {t.children} {index + 1}
                     </span>
@@ -421,7 +501,7 @@ export default function RequestForm() {
                   <button
                     type="button"
                     onClick={() => setChildAges([...childAges, 5])}
-                    className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-dashed border-white/20 py-2.5 text-sm font-bold text-gray-300 transition hover:border-red-500 hover:text-white"
+                    className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-dashed border-white/20 py-2.5 text-sm font-medium text-white/60 transition hover:border-white/50 hover:text-white"
                   >
                     <Plus size={16} />
                     {t.addChild}
@@ -431,7 +511,7 @@ export default function RequestForm() {
 
               <div>
                 <label className={tag}>{t.notes}</label>
-                <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className={field} />
+                <textarea rows={2} maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} className={field} />
               </div>
             </div>
           </div>
@@ -439,7 +519,7 @@ export default function RequestForm() {
           {/* Step 4: summary + send (stays visible on desktop while scrolling) */}
           <div className="space-y-4 lg:sticky lg:top-28">
             <div className={card}>
-              <h3 className="mb-3 text-base font-extrabold uppercase tracking-wide">{t.summary}</h3>
+              <h3 className="mb-3 text-lg font-semibold tracking-tight">{t.summary}</h3>
               <Row name={t.rowDestination} value={dest.label[lang]} />
               <Row name={t.rowHotel} value={hotel?.name ?? (place || t.notSet)} />
               <Row
@@ -451,8 +531,8 @@ export default function RequestForm() {
             </div>
 
             {quote && quote.ok && (
-              <div className="rounded-3xl border border-red-500/50 bg-gradient-to-br from-red-600/20 to-red-950/20 p-5 shadow-[0_0_40px_rgba(220,38,38,0.2)]">
-                <p className="text-xs font-bold uppercase tracking-wider text-gray-300">{t.total}</p>
+              <div className="rounded-2xl border border-white/15 bg-white/[0.05] p-5">
+                <p className="text-xs font-medium tracking-wide text-white/50">{t.total}</p>
                 <p className="mt-1 text-4xl font-extrabold">{quote.total}€</p>
                 <p className="mt-2 text-xs text-gray-400">{t.disclaimer}</p>
               </div>
@@ -462,7 +542,7 @@ export default function RequestForm() {
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-red-600 px-4 py-4 text-center text-lg font-bold text-white shadow-lg shadow-red-900/40 transition hover:bg-red-700"
+              className="flex min-h-[52px] items-center justify-center gap-2 press rounded-full bg-red-600 px-4 py-4 text-center text-base font-semibold text-white hover:bg-red-500"
             >
               <MessageCircle size={20} className="shrink-0" />
               {t.send}
@@ -471,5 +551,6 @@ export default function RequestForm() {
         </div>
       )}
     </div>
+    </>
   );
 }

@@ -11,11 +11,13 @@ const pages = [
   "/destinations/antalya",
   "/destinations/egypt",
   "/destinations/greece",
+  "/destinations/dubai",
+  "/destinations/italy",
   "/hotels",
-  "/deals",
   "/book",
   "/about",
   "/contact",
+  "/klubi",
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

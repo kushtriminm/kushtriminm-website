@@ -312,7 +312,7 @@ export default function OffersPanel({ sb }: { sb: SupabaseClient }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-extrabold uppercase tracking-wide">Offers of the moment</h2>
-          <p className="text-sm text-gray-400">They show on the homepage and on /deals, and hide themselves when time is up.</p>
+          <p className="text-sm text-gray-400">They show on the homepage and at the top of the Offers page, and hide themselves when time is up.</p>
         </div>
         <button type="button" className={btnRed} onClick={() => { setError(""); setDraft(emptyDraft()); }}>
           <Plus size={18} /> New offer

@@ -9,6 +9,7 @@ import {
   moreDestinations,
   moreName,
 } from "@/data/destinations";
+import Tilt from "@/components/ui/Tilt";
 import { useLang } from "@/components/LanguageProvider";
 
 // All the words in this section, in both languages. Change them here.
@@ -82,11 +83,14 @@ export default function FeaturedDestinations() {
             const external = !item.href;
 
             return (
-              <a
+              <Tilt
                 key={item.name}
+                className={`group border border-white/10 bg-gradient-to-br from-neutral-800 to-neutral-950 transition duration-300 hover:border-white/30 ${cardSize}`}
+              >
+              <a
                 href={href}
                 {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                className={`group relative border border-white/10 bg-gradient-to-br from-neutral-800 to-neutral-950 transition duration-300 hover:border-red-500/60 hover:shadow-[0_0_40px_rgba(220,38,38,0.25)] ${cardSize}`}
+                className="absolute inset-0 block"
               >
                 {item.image && (
                   <Image
@@ -117,6 +121,7 @@ export default function FeaturedDestinations() {
                   </div>
                 </div>
               </a>
+              </Tilt>
             );
           })}
 

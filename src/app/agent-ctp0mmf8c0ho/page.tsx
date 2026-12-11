@@ -18,7 +18,7 @@ export default function AgentPage() {
       name: h.name,
       country: h.country,
       destination: h.destination,
-      description: h.description,
+      description: h.descriptionEn ?? h.description,
       sitePhotos: filePhotos(h.slug, h.image, h.gallery),
     }))
     .sort((a, b) => a.country.localeCompare(b.country) || a.name.localeCompare(b.name));

@@ -4,6 +4,7 @@ import { useChristmas } from "@/components/christmas/ChristmasProvider";
 
 type Flake = { left: number; size: number; duration: number; delay: number; opacity: number };
 
+// How many flakes: hero (top of the home page) and page (over every page). Lower = calmer.
 // Flakes with fixed positions (no Math.random), so the server and the browser draw the same thing.
 function makeFlakes(count: number, seed: number, slow: boolean): Flake[] {
   return Array.from({ length: count }, (_, i) => {
@@ -18,8 +19,8 @@ function makeFlakes(count: number, seed: number, slow: boolean): Flake[] {
   });
 }
 
-const heroFlakes = makeFlakes(40, 0, false);
-const pageFlakes = makeFlakes(14, 3, true);
+const heroFlakes = makeFlakes(16, 0, false);
+const pageFlakes = makeFlakes(5, 3, true);
 
 // Falling snow, only in the Christmas season.
 // variant "hero": thicker snow inside the hero. variant "page": a few flakes over every page.
@@ -45,7 +46,7 @@ export default function Snow({ variant = "hero" }: { variant?: "hero" | "page" }
             left: `${f.left}%`,
             width: f.size,
             height: f.size,
-            opacity: page ? f.opacity * 0.85 : f.opacity,
+            opacity: page ? f.opacity * 0.7 : f.opacity * 0.85,
             animationDuration: `${f.duration}s`,
             animationDelay: `${f.delay}s`,
           }}

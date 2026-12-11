@@ -5,7 +5,7 @@ import { ArrowRight, Bus, Plane, Snowflake } from "lucide-react";
 import { busTours } from "@/data/bus-tours";
 import { offers, perPerson } from "@/data/offers";
 import { useLang, type Lang } from "@/components/LanguageProvider";
-import { dayMonth, useToday } from "@/components/tours/shared";
+import { niceDate, useToday } from "@/components/tours/shared";
 import { holidayRange, isChristmasSeason } from "@/lib/season";
 
 // All the words here, in both languages. Change them here.
@@ -122,7 +122,7 @@ export default function ChristmasTrips() {
                     </span>
                   </span>
                   <span className="mt-3 flex items-baseline justify-between gap-3">
-                    <span className="font-mono text-sm text-white/80">{dayMonth(row.date)}</span>
+                    <span className="font-mono text-sm text-white/80">{niceDate(row.date, lang)}</span>
                     <span className="text-xl font-black">{row.price}€</span>
                   </span>
                 </Link>

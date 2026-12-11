@@ -9,7 +9,10 @@ import { offers, perPerson, planeHighlights, type Region } from "@/data/offers";
 import { useLang, type Lang } from "@/components/LanguageProvider";
 import BusDialog from "./BusDialog";
 import PlaneDialog from "./PlaneDialog";
-import { dayMonth, useToday } from "./shared";
+import { niceDate, useToday } from "./shared";
+import PageHeader from "@/components/ui/PageHeader";
+import { FilterGroup, FilterRail } from "@/components/ui/FilterRail";
+import Tilt from "@/components/ui/Tilt";
 
 // How many offers the homepage shows. The rest are on the Offers page.
 const HOME_LIMIT = 6;
@@ -52,6 +55,9 @@ const labels = {
     none: "Asnjë ofertë për këtë zgjedhje.",
     fromTirana: "Nisja nga Tirana",
     type: "Lloji",
+    filters: "Filtra",
+    clear: "Pastro",
+    show: "Shfaq",
     region: "Rajoni",
     swipe: "Rrëshqit për më shumë",
     count: "oferta",
@@ -76,6 +82,9 @@ const labels = {
     none: "No offers for this choice.",
     fromTirana: "Departs from Tirana",
     type: "Type",
+    filters: "Filters",
+    clear: "Clear",
+    show: "Show",
     region: "Region",
     swipe: "Swipe for more",
     count: "offers",
@@ -157,7 +166,13 @@ const rowClass =
   "-mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:grid md:grid-cols-2 md:gap-5 md:overflow-visible md:px-0 lg:grid-cols-3";
 const cardWidth = "w-[78%] shrink-0 snap-center sm:w-[60%] md:w-auto";
 
-export default function GuidedTours({ variant = "home" }: { variant?: "home" | "page" }) {
+export default function GuidedTours({
+  variant = "home",
+  top,
+}: {
+  variant?: "home" | "page";
+  top?: React.ReactNode; // shown between the page header and the filters (the Offers page puts the moment offers here)
+}) {
   const { lang } = useLang();
   const t = labels[lang];
   const today = useToday();
@@ -231,23 +246,49 @@ export default function GuidedTours({ variant = "home" }: { variant?: "home" | "
   const groups = areaOrder
     .map((a) => ({ area: a, items: filtered.filter((c) => c.area === a) }))
     .filter((g) => g.items.length > 0);
-  const Heading = variant === "page" ? "h1" : "h2";
 
-  const chip = (active: boolean) =>
-    `min-h-[40px] shrink-0 rounded-full px-5 text-sm font-bold transition ${
-      active
-        ? "bg-red-600 text-white"
-        : "border border-white/15 bg-neutral-900 text-gray-300 hover:border-red-500/60 hover:text-white"
-    }`;
-
-  const chipRow =
-    "-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:flex-wrap md:justify-center md:overflow-visible md:px-0";
+  // Phone version of a trip: one small row (photo, name, next date, price). Tap it for details and booking.
+  function renderRow(card: Card) {
+    const Icon = card.kind === "bus" ? Bus : Plane;
+    return (
+      <button
+        key={`${card.kind}-${card.slug}`}
+        id={`m-offer-${card.kind}-${card.slug}`}
+        type="button"
+        onClick={() => setOpen({ kind: card.kind, slug: card.slug })}
+        className="flex w-full scroll-mt-28 items-center gap-3 rounded-2xl border border-white/10 bg-neutral-900 p-2.5 text-left transition active:bg-neutral-800"
+      >
+        <span className="relative h-[76px] w-[76px] shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-red-950/60 to-neutral-950">
+          {card.image && (
+            <Image src={card.image} alt="" fill sizes="76px" className="object-cover" />
+          )}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="line-clamp-2 text-[15px] font-extrabold uppercase leading-tight tracking-wide text-white">
+            {card.title}
+          </span>
+          <span className="mt-1.5 flex items-center gap-1.5 text-xs text-gray-400">
+            <Icon size={12} aria-hidden="true" className="shrink-0" />
+            <span className="sr-only">{t[card.kind]}: </span>
+            <span className="truncate">
+              {card.duration} · {niceDate(card.dates[0], lang)}
+              {card.dates.length > 1 && ` +${card.dates.length - 1}`}
+            </span>
+          </span>
+        </span>
+        <span className="shrink-0 pr-1.5 text-right">
+          {card.varies && <span className="block text-[10px] leading-none text-gray-500">{t.from}</span>}
+          <span className="text-xl font-black leading-tight text-red-500">{card.min}€</span>
+        </span>
+      </button>
+    );
+  }
 
   // idPrefix keeps the ids unique: "m" = phone layout, "d" = computer layout, "h" = homepage.
   function renderCard(card: Card, width: string, idPrefix: string) {
     const Icon = card.kind === "bus" ? Bus : Plane;
     return (
-      <article
+      <Tilt as="article"
         key={`${card.kind}-${card.slug}`}
         id={`${idPrefix}-offer-${card.kind}-${card.slug}`}
         className={`flex scroll-mt-28 flex-col overflow-hidden rounded-2xl border border-white/10 bg-neutral-900 transition duration-300 hover:border-red-500/60 hover:shadow-[0_0_30px_rgba(220,38,38,0.2)] ${width}`}
@@ -283,7 +324,7 @@ export default function GuidedTours({ variant = "home" }: { variant?: "home" | "
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
             {card.dates.slice(0, 3).map((d) => (
               <span key={d} className="rounded-full bg-black px-2 py-1 text-[11px] font-bold text-white">
-                {dayMonth(d)}
+                {niceDate(d, lang)}
               </span>
             ))}
             {card.dates.length > 3 && (
@@ -319,7 +360,103 @@ export default function GuidedTours({ variant = "home" }: { variant?: "home" | "
             </button>
           </div>
         </div>
-      </article>
+      </Tilt>
+    );
+  }
+
+  const dialogs = (
+    <>
+      {open?.kind === "bus" && (
+        <BusDialog key={open.slug} slug={open.slug} lang={lang} onClose={() => setOpen(null)} />
+      )}
+      {open?.kind === "plane" && (
+        <PlaneDialog key={open.slug} slug={open.slug} lang={lang} onClose={() => setOpen(null)} />
+      )}
+    </>
+  );
+
+  // The Offers page: header, then the filters on the side and the trips next to them.
+  if (variant === "page") {
+    const countKind = (k: "all" | Kind) => all.filter((c) => k === "all" || c.kind === k).length;
+    const countArea = (a: "all" | Area) => byKind.filter((c) => a === "all" || c.area === a).length;
+
+    return (
+      <>
+        <PageHeader eyebrow={t.eyebrow} title={t.heading} intro={t.intro} note={t.priceNote} />
+        {top}
+
+        <section className="px-5 pb-24 pt-4">
+          <div className="mx-auto grid max-w-7xl gap-4 lg:grid-cols-[210px_1fr] lg:gap-14">
+            <FilterRail
+              label={t.filters}
+              summary={`${filtered.length} ${t.count}`}
+              activeCount={(kind !== "all" ? 1 : 0) + (activeArea !== "all" ? 1 : 0)}
+              total={filtered.length}
+              clearLabel={t.clear}
+              showLabel={(n) => `${t.show} ${n} ${t.count}`}
+              onClear={() => {
+                setKind("all");
+                setArea("all");
+              }}
+            >
+              <FilterGroup
+                title={t.type}
+                value={kind}
+                onChange={(v) => setKind(v as "all" | Kind)}
+                options={[
+                  { value: "all", label: t.all, count: countKind("all") },
+                  { value: "bus", label: t.bus, count: countKind("bus"), icon: <Bus size={15} aria-hidden="true" /> },
+                  { value: "plane", label: t.plane, count: countKind("plane"), icon: <Plane size={15} aria-hidden="true" /> },
+                ]}
+              />
+              <FilterGroup
+                title={t.region}
+                value={activeArea}
+                onChange={(v) => setArea(v as "all" | Area)}
+                options={[
+                  { value: "all", label: t.all, count: countArea("all") },
+                  ...areas.map((a) => ({ value: a, label: areaLabels[a][lang], count: countArea(a) })),
+                ]}
+              />
+            </FilterRail>
+
+            <div className="min-w-0">
+              {filtered.length === 0 ? (
+                <p className="py-8 text-sm text-gray-400">{t.none}</p>
+              ) : (
+                <>
+                  {/* Phone: small rows, grouped by region */}
+                  <div className="space-y-6 md:hidden">
+                    {groups.map((g) => (
+                      <div key={g.area}>
+                        <div className="mb-2 flex items-end justify-between gap-4">
+                          <h2 className="min-w-0 break-words text-sm font-extrabold uppercase tracking-wide text-gray-300">
+                            {areaLabels[g.area][lang]}
+                          </h2>
+                          <p className="shrink-0 text-xs text-gray-500">{g.items.length}</p>
+                        </div>
+                        <div className="space-y-2">{g.items.map((c) => renderRow(c))}</div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Computer: everything together in one grid. The filters narrow it down. */}
+                  <div className="hidden md:block">
+                    <p className="mb-4 text-xs text-gray-500">
+                      {filtered.length} {t.count}
+                    </p>
+                    <div className="grid grid-cols-2 gap-5 xl:grid-cols-3">
+                      {filtered.map((c) => renderCard(c, "w-auto", "d"))}
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {dialogs}
+      </>
     );
   }
 
@@ -328,117 +465,27 @@ export default function GuidedTours({ variant = "home" }: { variant?: "home" | "
       <div className="mx-auto max-w-6xl">
         <div className="text-center">
           <p className="text-xs font-bold uppercase text-red-500 sm:text-sm">{t.eyebrow}</p>
-          <Heading className="mt-2 text-balance text-2xl font-extrabold uppercase tracking-wide text-white sm:text-4xl">
+          <h2 className="mt-2 text-balance text-2xl font-extrabold uppercase tracking-wide text-white sm:text-4xl">
             {t.heading}
-          </Heading>
+          </h2>
           <p className="mx-auto mt-3 max-w-md text-balance text-sm text-gray-400">{t.intro}</p>
-          {variant === "page" && (
-            <p className="mx-auto mt-2 max-w-lg text-balance text-xs text-gray-500">{t.priceNote}</p>
-          )}
         </div>
 
-        {variant === "page" && (
-          <div className="mt-6 space-y-3">
-            <div role="group" aria-label={t.type} className={chipRow}>
-              {(["all", "bus", "plane"] as const).map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  aria-pressed={kind === k}
-                  onClick={() => setKind(k)}
-                  className={`${chip(kind === k)} flex items-center gap-2`}
-                >
-                  {k === "bus" && <Bus size={15} aria-hidden="true" />}
-                  {k === "plane" && <Plane size={15} aria-hidden="true" />}
-                  {k === "all" ? t.all : t[k]}
-                </button>
-              ))}
-            </div>
-
-            <div role="group" aria-label={t.region} className={chipRow}>
-              <button
-                type="button"
-                aria-pressed={activeArea === "all"}
-                onClick={() => setArea("all")}
-                className={chip(activeArea === "all")}
-              >
-                {t.all}
-              </button>
-              {areas.map((a) => (
-                <button
-                  key={a}
-                  type="button"
-                  aria-pressed={activeArea === a}
-                  onClick={() => setArea(a)}
-                  className={chip(activeArea === a)}
-                >
-                  {areaLabels[a][lang]}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {variant === "page" ? (
-          filtered.length === 0 ? (
-            <p className="mt-8 text-center text-sm text-gray-400">{t.none}</p>
-          ) : (
-            <>
-              {/* Phone: grouped by region, each row swipes sideways */}
-              <div className="mt-8 space-y-8 md:hidden">
-                {groups.map((g) => (
-                  <div key={g.area}>
-                    <div className="mb-3 flex items-end justify-between gap-4">
-                      <h2 className="min-w-0 break-words text-lg font-extrabold uppercase tracking-wide text-white">
-                        {areaLabels[g.area][lang]}
-                      </h2>
-                      <p className="shrink-0 text-xs text-gray-500">
-                        {g.items.length} {t.count}
-                      </p>
-                    </div>
-                    <div className={rowClass}>{g.items.map((c) => renderCard(c, cardWidth, "m"))}</div>
-                    {g.items.length > 1 && (
-                      <p className="mt-1 text-center text-xs text-gray-500">{t.swipe} &rarr;</p>
-                    )}
-                  </div>
-                ))}
-              </div>
-
-              {/* Computer: everything together in one grid. The filters narrow it down. */}
-              <div className="mt-8 hidden md:block">
-                <p className="mb-4 text-right text-xs text-gray-500">
-                  {filtered.length} {t.count}
-                </p>
-                <div className="grid grid-cols-2 gap-5 lg:grid-cols-3">
-                  {filtered.map((c) => renderCard(c, "w-auto", "d"))}
-                </div>
-              </div>
-            </>
-          )
-        ) : (
-          <>
-            <div className={`mt-6 ${rowClass}`}>
-              {all.slice(0, HOME_LIMIT).map((c) => renderCard(c, cardWidth, "h"))}
-            </div>
-            <div className="mt-6 text-center">
-              <Link
-                href="/offers"
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-white/30 px-8 text-sm font-bold text-white transition hover:bg-white hover:text-black"
-              >
-                {t.seeAll}
-                <ArrowRight size={16} />
-              </Link>
-            </div>
-          </>
-        )}
+        <div className={`mt-6 ${rowClass}`}>
+          {all.slice(0, HOME_LIMIT).map((c) => renderCard(c, cardWidth, "h"))}
+        </div>
+        <div className="mt-6 text-center">
+          <Link
+            href="/offers"
+            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-white/30 px-8 text-sm font-bold text-white transition hover:bg-white hover:text-black"
+          >
+            {t.seeAll}
+            <ArrowRight size={16} />
+          </Link>
+        </div>
       </div>
 
-      {open?.kind === "bus" && (
-        <BusDialog key={open.slug} slug={open.slug} lang={lang} onClose={() => setOpen(null)} />
-      )}
-      {open?.kind === "plane" && (
-        <PlaneDialog key={open.slug} slug={open.slug} lang={lang} onClose={() => setOpen(null)} />
-      )}
+      {dialogs}
     </section>
   );
 }

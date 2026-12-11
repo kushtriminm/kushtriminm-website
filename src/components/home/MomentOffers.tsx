@@ -107,9 +107,11 @@ function Price({ offer, t }: { offer: MomentOffer; t: (typeof labels)["sq"] }) {
 export default function MomentOffers({
   offers,
   variant,
+  hideAll = false,
 }: {
   offers: MomentOffer[];
   variant: "home" | "page";
+  hideAll?: boolean; // hide the "see all" link (when we are already on the Offers page)
 }) {
   const { lang } = useLang();
   const t = labels[lang];
@@ -239,9 +241,9 @@ export default function MomentOffers({
                 card(o, "w-[78%] shrink-0 snap-center sm:w-[calc((100%_-_1rem)/2)] lg:w-[calc((100%_-_3rem)/4)] md:snap-start")
               )}
             </ScrollRow>
-            <div className="mt-4 text-center">
+            <div className={`mt-4 text-center ${hideAll ? "hidden" : ""}`}>
               <Link
-                href="/deals"
+                href="/offers"
                 className="inline-flex min-h-[44px] items-center gap-2 text-sm font-bold text-white transition hover:text-red-400"
               >
                 {t.all}
