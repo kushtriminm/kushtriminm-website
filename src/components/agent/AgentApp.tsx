@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { BedDouble, LogOut, Megaphone } from "lucide-react";
+import { BedDouble, Gift, LogOut, Megaphone } from "lucide-react";
 import { getSupabase } from "@/lib/supabase-browser";
 import HotelsPanel, { type AgentHotel } from "./HotelsPanel";
 import OffersPanel from "./OffersPanel";
+import LoyaltyPanel from "./LoyaltyPanel";
 import { btnRed, card, field, label } from "./ui";
 
 // The private agent panel. It covers the whole screen (no website menu or buttons),
@@ -15,7 +16,7 @@ export default function AgentApp({ hotels }: { hotels: AgentHotel[] }) {
   const [session, setSession] = useState<Session | null>(null);
   const [checking, setChecking] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [tab, setTab] = useState<"offers" | "hotels">("offers");
+  const [tab, setTab] = useState<"offers" | "hotels" | "club">("offers");
 
   useEffect(() => {
     if (!sb) return;
@@ -70,6 +71,7 @@ export default function AgentApp({ hotels }: { hotels: AgentHotel[] }) {
             [
               ["offers", "Offers", Megaphone],
               ["hotels", "Hotels", BedDouble],
+              ["club", "Club", Gift],
             ] as const
           ).map(([id, name, Icon]) => (
             <button
@@ -85,7 +87,9 @@ export default function AgentApp({ hotels }: { hotels: AgentHotel[] }) {
             </button>
           ))}
         </div>
-        {tab === "offers" ? <OffersPanel sb={sb} /> : <HotelsPanel sb={sb} hotels={hotels} />}
+        {tab === "offers" && <OffersPanel sb={sb} />}
+        {tab === "hotels" && <HotelsPanel sb={sb} hotels={hotels} />}
+        {tab === "club" && <LoyaltyPanel sb={sb} />}
       </>
     );
   }
@@ -128,16 +132,31 @@ function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // After 5 wrong tries the form waits a minute (Supabase also limits tries by itself).
+  const [fails, setFails] = useState(0);
+  const [lockedUntil, setLockedUntil] = useState(0);
 
   return (
     <form
       className={`${card} mx-auto mt-10 max-w-sm space-y-4`}
       onSubmit={async (e) => {
         e.preventDefault();
+        if (Date.now() < lockedUntil) {
+          setError("Too many tries. Wait a minute and try again.");
+          return;
+        }
         setBusy(true);
         setError("");
         const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password });
-        if (error) setError("Wrong e-mail or password.");
+        if (error) {
+          setError("Wrong e-mail or password.");
+          const next = fails + 1;
+          setFails(next);
+          if (next >= 5) {
+            setLockedUntil(Date.now() + 60_000);
+            setFails(0);
+          }
+        }
         setBusy(false);
       }}
     >

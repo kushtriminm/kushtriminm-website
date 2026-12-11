@@ -1,3 +1,4 @@
+import { clientIp, tooMany } from "@/lib/rate-limit";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { LIVE_TAG } from "@/lib/live";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/live-types";
@@ -6,6 +7,11 @@ import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/live-types";
 // (otherwise they update by themselves within a minute).
 // Only a logged-in admin may call it: the login token is checked with Supabase.
 export async function POST(request: Request) {
+  // Too many tries from one address (each try would otherwise ask Supabase).
+  if (tooMany(`revalidate:${clientIp(request.headers)}`, 30, 60_000)) {
+    return Response.json({ ok: false }, { status: 429 });
+  }
+
   const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (!token || !SUPABASE_URL || !SUPABASE_ANON_KEY) {
     return Response.json({ ok: false }, { status: 401 });

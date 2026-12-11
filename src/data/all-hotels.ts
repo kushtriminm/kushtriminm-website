@@ -2,9 +2,9 @@ import { hotels, type Hotel } from "./hotels";
 import { abroadHotels } from "./hotels-abroad";
 import type { HotelContent } from "@/lib/live-types";
 
-export type Country = "Albania" | "Turkey" | "Egypt" | "Greece";
+export type Country = "Albania" | "Turkey" | "Egypt" | "Greece" | "Dubai" | "Italy";
 export type AnyHotel = Hotel & { country: Country };
-export const countries: Country[] = ["Albania", "Turkey", "Egypt", "Greece"];
+export const countries: Country[] = ["Albania", "Turkey", "Egypt", "Greece", "Dubai", "Italy"];
 
 // The hotels written in the website's own files.
 export const fileHotels: AnyHotel[] = [
@@ -38,7 +38,9 @@ export function hotelFromRow(row: HotelContent): AnyHotel | null {
     slug: row.slug,
     name: row.name,
     country,
-    region: sameplace?.region ?? (country === "Albania" ? place : `${place}, ${country}`),
+    region:
+      sameplace?.region ??
+      (country === "Albania" || place.toLowerCase() === country.toLowerCase() ? place : `${place}, ${country}`),
     destination: place,
     location: row.location?.trim() || place,
     category: row.category?.trim() || "Hotel",

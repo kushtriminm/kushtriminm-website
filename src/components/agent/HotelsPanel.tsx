@@ -48,6 +48,18 @@ const countryNames: Record<string, string> = {
   Turkey: "Turkey (Turqi)",
   Egypt: "Egypt (Egjipt)",
   Greece: "Greece (Greqi)",
+  Dubai: "Dubai (Emiratet)",
+  Italy: "Italy (Itali)",
+};
+
+// An example of a place, shown in the box while it is empty.
+const placeExample: Record<string, string> = {
+  Albania: "e.g. Durrës",
+  Turkey: "e.g. Belek",
+  Egypt: "e.g. Hurghada",
+  Greece: "e.g. Halkidiki",
+  Dubai: "e.g. Dubai Marina",
+  Italy: "e.g. Rome",
 };
 
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -340,7 +352,7 @@ export default function HotelsPanel({ sb, hotels }: { sb: SupabaseClient; hotels
             </div>
             <div>
               <label className={label} htmlFor="b-place">Place (city or area)</label>
-              <input id="b-place" list="b-places" className={field} value={b.destination} onChange={(e) => setBasics({ destination: e.target.value })} placeholder={b.country === "Egypt" ? "e.g. Hurghada" : "e.g. Durrës"} />
+              <input id="b-place" list="b-places" className={field} value={b.destination} onChange={(e) => setBasics({ destination: e.target.value })} placeholder={placeExample[b.country] ?? "e.g. Durrës"} />
               <datalist id="b-places">
                 {places.map((p) => <option key={p} value={p} />)}
               </datalist>

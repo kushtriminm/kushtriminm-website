@@ -3,6 +3,46 @@ import type { AnyHotel, Country } from "./all-hotels";
 const A = "/images/destinations/antalya/";
 const E = "/images/destinations/egypt/";
 
+// English texts for the hotels above (their "description" is written in Albanian).
+const descriptionsEn: Record<string, string> = {
+  "rixos-premium-belek": "A luxury seaside resort with excellent restaurants, a spa and premium experiences for families.",
+  "maxx-royal-belek": "An ultra-luxury resort with private villas, gourmet food and exceptional personal service.",
+  "regnum-carya": "An elegant seaside resort with golf, luxury suites and ultra all inclusive.",
+  "selectum-noa-belek": "A premium resort that combines modern design, relaxation by the sea and excellent hospitality.",
+  "bosphorus-sorgun": "A modern seaside resort with elegant rooms, beautiful surroundings and entertainment.",
+  "kremlin-palace": "A well-known luxury resort with Russian-inspired architecture, impressive pools and entertainment.",
+  "ng-phaselis-bay": "An exclusive resort surrounded by mountains, nature and the crystal-clear water of the Mediterranean.",
+  "swandor-kemer": "A family resort known for its entertainment, gardens and private beach.",
+  "rixos-sungate": "A large luxury resort with private beaches, world-class facilities and unforgettable experiences.",
+  "rubi-platinum": "An elegant seaside resort with beautiful accommodation, premium food and relaxing holidays.",
+  "serry-beach-resort": "A modern seaside resort with elegant rooms, beautiful pools and a relaxing Red Sea atmosphere.",
+  "desert-rose-resort": "A popular all-inclusive resort with a private lagoon, gardens and excellent facilities for families.",
+  "caves-beach-resort": "A unique adults-only resort inspired by caves, with rare architecture by the sea.",
+  "jaz-elite-asteria": "A premium resort with elegant rooms, select food and relaxing holidays on the Red Sea.",
+  "pickalbatros-citadel": "An iconic luxury stone resort with stunning views of the Red Sea.",
+  "pickalbatros-jungle-aqua-park": "A large resort with an aqua park, activities and unforgettable experiences for families.",
+  "rixos-premium-magawish": "An ultra-luxury seaside resort with premium restaurants, elegant design and exclusive service.",
+  "steigenberger-aldau-beach": "An elegant seaside resort known for its golf, wellness and excellent hospitality.",
+};
+
+// English names of the facility tags above (shown when the visitor reads the site in English).
+export const facilityEn: Record<string, string> = {
+  Plazh: "Beach",
+  "Plazh privat": "Private beach",
+  "Klub fëmijësh": "Kids club",
+  Luksoz: "Luxury",
+  "Ultra luksoz": "Ultra luxury",
+  Pishina: "Pools",
+  Argëtim: "Entertainment",
+  Relaksim: "Relaxation",
+  Natyrë: "Nature",
+  "Pamje nga deti": "Sea view",
+  "Të rritur": "Adults only",
+  Familje: "Family",
+  Unik: "Unique",
+  Lagunë: "Lagoon",
+};
+
 // To add a hotel abroad: add one resort(...) line below.
 // Photos: put them in public/images/hotels/<slug>/ as 1.jpg, 2.jpg ... and they show by themselves.
 // Stars and categories were copied from your old pages: please check them.
@@ -28,6 +68,7 @@ function resort(
     prices: [],
     image,
     description,
+    descriptionEn: descriptionsEn[slug],
     facilities,
     gallery: [],
   };

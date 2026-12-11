@@ -9,19 +9,29 @@ import { loadLiveHotels } from "@/lib/live";
 import BookButton from "@/components/booking/BookButton";
 import BookingModal from "@/components/booking/BookingModal";
 import ScrollRow from "@/components/booking/ScrollRow";
+import Tilt from "@/components/ui/Tilt";
 import Tr from "@/components/Tr";
 import WhatsAppLink from "@/components/WhatsAppLink";
 
 // w("albanian", "english") shows the text in the language chosen in the menu.
 const w = (sq: string, en: string) => <Tr sq={sq} en={en} />;
 
-const photoCard =
-  "group relative aspect-[4/5] w-[72%] shrink-0 snap-center overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-neutral-800 to-neutral-950 transition duration-300 hover:border-red-500/60 hover:shadow-[0_0_40px_rgba(220,38,38,0.25)] md:aspect-[3/4] md:w-[calc((100%_-_3rem)/4)] md:snap-start";
+// Photo cards. With only 2 or 3 cards on a wide screen they are made bigger so the row is not half empty.
+const photoBase =
+  "group relative shrink-0 snap-center overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-neutral-800 to-neutral-950 transition duration-300 hover:border-white/30 md:snap-start";
+const photoSize = {
+  few: "aspect-[4/5] w-[72%] md:aspect-[4/3] md:w-[calc((100%_-_1rem)/2)]",
+  three: "aspect-[4/5] w-[72%] md:aspect-[4/5] md:w-[calc((100%_-_2rem)/3)]",
+  many: "aspect-[4/5] w-[72%] md:aspect-[3/4] md:w-[calc((100%_-_3rem)/4)]",
+};
+const photoCard = (count: number) =>
+  `${photoBase} ${count <= 2 ? photoSize.few : count === 3 ? photoSize.three : photoSize.many}`;
 
 const section = "px-5 py-14 sm:py-20";
 const sectionAlt =
   "bg-gradient-to-b from-black via-neutral-950 to-black px-5 py-14 sm:py-20";
 const h2 = "text-balance text-2xl font-extrabold uppercase tracking-wide sm:text-4xl";
+const eyebrowClass = "text-sm font-bold uppercase text-red-500";
 
 export default async function DestinationPageView({ data }: { data: DestinationPage }) {
   // Photos, texts and prices added in the agent panel (if any).
@@ -32,6 +42,8 @@ export default async function DestinationPageView({ data }: { data: DestinationP
   const experiences = data.experiences ?? [];
   const titleSq = data.titleSq ?? data.title;
   const titleEn = data.title;
+  const seasonEn =
+    data.season === "Vera 2027" ? "Summer 2027" : data.season === "Gjithë vitin" ? "All year" : data.season;
   const swipe = <>{w("Rrëshqit për më shumë", "Swipe for more")} &rarr;</>;
 
   return (
@@ -44,45 +56,102 @@ export default async function DestinationPageView({ data }: { data: DestinationP
           fill
           priority
           sizes="100vw"
+          style={{ objectPosition: data.heroPosition }}
           className="object-cover opacity-60"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/30 to-black" />
 
-        <div className="relative mx-auto w-full max-w-4xl text-center">
-          <p className="text-sm font-bold uppercase text-red-500">
-            {w(data.eyebrowSq ?? data.eyebrow, data.eyebrow)}
-          </p>
-          <h1 className="mt-3 break-words text-4xl font-extrabold uppercase leading-[1.1] tracking-wide sm:text-6xl">
-            {w(titleSq, titleEn)}
-          </h1>
-          <p className="mx-auto mt-5 max-w-xl text-balance text-gray-200 sm:text-lg">
-            {w(data.tagline, data.en.tagline)}
-          </p>
+        <div className="relative mx-auto w-full max-w-6xl">
+          <div className="max-w-3xl">
+            <p className={eyebrowClass}>{w(data.eyebrowSq ?? data.eyebrow, data.eyebrow)}</p>
+            <h1 className="mt-3 break-words text-4xl font-extrabold uppercase leading-[1.1] tracking-wide sm:text-6xl">
+              {w(titleSq, titleEn)}
+            </h1>
+            <p className="mt-5 max-w-xl text-balance text-gray-200 sm:text-lg">
+              {w(data.tagline, data.en.tagline)}
+            </p>
 
-          <div className="mx-auto mt-8 flex w-full max-w-xs flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center">
-            {hasHotels ? (
-              <BookButton
-                country={data.country}
-                className="min-h-[48px] rounded-full bg-red-600 px-8 py-3.5 font-bold text-white transition hover:bg-red-700"
+            <div className="mt-8 flex w-full max-w-xs flex-col gap-3 sm:max-w-none sm:flex-row">
+              {hasHotels ? (
+                <BookButton
+                  country={data.country}
+                  className="min-h-[48px] rounded-full bg-red-600 px-8 py-3.5 font-bold text-white transition hover:bg-red-700"
+                >
+                  {w("Rezervo një hotel", "Book a hotel")}
+                </BookButton>
+              ) : (
+                <Link
+                  href="/book"
+                  className="min-h-[48px] rounded-full bg-red-600 px-8 py-3.5 text-center font-bold text-white transition hover:bg-red-700"
+                >
+                  {w("Kërko ofertë", "Request an offer")}
+                </Link>
+              )}
+              <WhatsAppLink
+                sq={`Përshëndetje! Jam i interesuar për ${titleSq}.`}
+                en={`Hello! I'm interested in ${titleEn}.`}
+                className="min-h-[48px] rounded-full border border-white/50 px-8 py-3.5 text-center font-bold transition hover:bg-white hover:text-black"
               >
-                {w("Rezervo një hotel", "Book a hotel")}
-              </BookButton>
-            ) : (
+                {w("Na shkruaj në WhatsApp", "Message us on WhatsApp")}
+              </WhatsAppLink>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Overview: what the trip is, in short */}
+      <section className="px-5 py-12 sm:py-16">
+        <div
+          className={`mx-auto grid max-w-6xl gap-8 ${
+            data.aboutImage ? "lg:grid-cols-[1.2fr_0.8fr] lg:items-center lg:gap-14" : "lg:max-w-4xl"
+          }`}
+        >
+          <div className="min-w-0">
+            <p className={eyebrowClass}>
+              {w(data.season, seasonEn)}
+            </p>
+            <h2 className={`mt-3 ${h2}`}>
+              {w(data.overviewTitle, data.en.overviewTitle)}
+            </h2>
+            <p className="mt-4 max-w-2xl text-gray-300">{w(data.overview, data.en.overview)}</p>
+
+            <ul className="mt-6 flex flex-wrap gap-2">
+              {data.highlights.map((item, i) => (
+                <li
+                  key={item}
+                  className="rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-gray-200"
+                >
+                  {w(item, data.en.highlights[i] ?? item)}
+                </li>
+              ))}
+            </ul>
+
+            <p className="mt-6 max-w-2xl border-l-2 border-red-600 pl-4 text-sm text-gray-400">
+              {w(data.seasonNote, data.en.seasonNote)}
+            </p>
+
+            {!hasHotels && (
               <Link
-                href="/book"
-                className="min-h-[48px] rounded-full bg-red-600 px-8 py-3.5 text-center font-bold text-white transition hover:bg-red-700"
+                href="/offers"
+                className="mt-6 inline-flex min-h-[44px] items-center gap-2 text-sm font-bold text-red-500 hover:text-red-400"
               >
-                {w("Kërko ofertë", "Request an offer")}
+                {w("Shiko ofertat aktuale", "See current offers")}
+                <ArrowRight size={16} />
               </Link>
             )}
-            <WhatsAppLink
-              sq={`Përshëndetje! Jam i interesuar për ${titleSq}.`}
-              en={`Hello! I'm interested in ${titleEn}.`}
-              className="min-h-[48px] rounded-full border border-white/50 px-8 py-3.5 text-center font-bold transition hover:bg-white hover:text-black"
-            >
-              {w("Na shkruaj në WhatsApp", "Message us on WhatsApp")}
-            </WhatsAppLink>
           </div>
+
+          {data.aboutImage && (
+            <div className="relative aspect-[4/3] overflow-hidden rounded-3xl border border-white/10 lg:aspect-[4/5]">
+              <Image
+                src={data.aboutImage}
+                alt={data.title}
+                fill
+                sizes="(min-width: 1024px) 38vw, 100vw"
+                className="object-cover"
+              />
+            </div>
+          )}
         </div>
       </section>
 
@@ -90,32 +159,33 @@ export default async function DestinationPageView({ data }: { data: DestinationP
       {areas.length > 0 && (
         <section className={section}>
           <div className="mx-auto max-w-6xl">
-            <h2 className={`mb-8 text-center ${h2}`}>
+            <h2 className={`mb-8 ${h2}`}>
               {w(data.areasTitle ?? "", data.en.areasTitle ?? data.areasTitle ?? "")}
             </h2>
             <ScrollRow>
               {areas.map((area, i) => (
-                <div key={area.name} className={photoCard}>
+                <Tilt key={area.name} className={photoCard(areas.length)}>
                   <Image
                     src={area.image}
                     alt={area.name}
                     fill
-                    sizes="(min-width: 768px) 25vw, 72vw"
+                    sizes="(min-width: 768px) 50vw, 72vw"
+                    style={{ objectPosition: area.position }}
                     className="object-cover transition duration-700 group-hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
                   <div className="absolute inset-x-0 bottom-0 p-5">
                     <h3 className="break-words text-2xl font-extrabold uppercase tracking-wide">
-                      {area.name}
+                      {w(area.name, data.en.areaNames?.[i] ?? area.name)}
                     </h3>
                     <p className="mt-1 text-sm text-gray-300">
                       {w(area.text, data.en.areaTexts?.[i] ?? area.text)}
                     </p>
                   </div>
-                </div>
+                </Tilt>
               ))}
             </ScrollRow>
-            <p className="mt-1 text-center text-xs text-gray-500 md:hidden">{swipe}</p>
+            <p className="mt-1 text-xs text-gray-500 md:hidden">{swipe}</p>
           </div>
         </section>
       )}
@@ -124,8 +194,8 @@ export default async function DestinationPageView({ data }: { data: DestinationP
       {hasHotels && (
         <section className={areas.length > 0 ? sectionAlt : section}>
           <div className="mx-auto max-w-6xl">
-            <div className="mb-8 text-center">
-              <p className="text-sm font-bold uppercase text-red-500">
+            <div className="mb-8">
+              <p className={eyebrowClass}>
                 {w("Hotelet tona", "Our hotels")}
               </p>
               <h2 className={`mt-3 ${h2}`}>{w("Hotele të zgjedhura", "Selected hotels")}</h2>
@@ -137,11 +207,12 @@ export default async function DestinationPageView({ data }: { data: DestinationP
                 const photo = hotelPhotos(hotel.slug, hotel.image, hotel.gallery)[0];
 
                 return (
-                  <article
+                  <Tilt
+                    as="article"
                     key={hotel.slug}
-                    className="group flex w-[78%] shrink-0 snap-center flex-col overflow-hidden rounded-3xl border border-white/10 bg-neutral-900 transition duration-300 hover:border-red-500/60 hover:shadow-[0_0_40px_rgba(220,38,38,0.25)] md:w-[calc((100%_-_2rem)/3)] md:snap-start"
+                    className="group flex w-[78%] shrink-0 snap-center flex-col overflow-hidden rounded-3xl border border-white/10 bg-neutral-900 transition duration-300 hover:border-white/30 md:w-[calc((100%_-_2rem)/3)] md:snap-start"
                   >
-                    <div className="relative aspect-[4/3] bg-gradient-to-br from-neutral-800 to-neutral-950">
+                    <div className="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-neutral-800 to-neutral-950">
                       {photo && (
                         <Image
                           src={photo}
@@ -172,7 +243,7 @@ export default async function DestinationPageView({ data }: { data: DestinationP
                       <p className="mt-3 line-clamp-2 text-sm text-gray-400">
                         <Tr
                           sq={live[hotel.slug]?.description_sq || hotel.description}
-                          en={live[hotel.slug]?.description_en || hotel.description}
+                          en={live[hotel.slug]?.description_en || hotel.descriptionEn || hotel.description}
                         />
                       </p>
                       <p className="mt-3 text-sm text-gray-400">
@@ -203,15 +274,15 @@ export default async function DestinationPageView({ data }: { data: DestinationP
                         </BookButton>
                       </div>
                     </div>
-                  </article>
+                  </Tilt>
                 );
               })}
             </ScrollRow>
 
-            <p className="mt-1 text-center text-xs text-gray-500 md:hidden">{swipe}</p>
-            <div className="mt-6 text-center">
+            <p className="mt-1 text-xs text-gray-500 md:hidden">{swipe}</p>
+            <div className="mt-6">
               <Link
-                href="/hotels"
+                href={`/hotels?country=${data.country}`}
                 className="inline-flex min-h-[44px] items-center gap-2 text-sm font-bold text-red-500 hover:text-red-400"
               >
                 {w("Shiko të gjitha hotelet", "See all hotels")}
@@ -226,15 +297,15 @@ export default async function DestinationPageView({ data }: { data: DestinationP
       {experiences.length > 0 && (
         <section className={hasHotels && areas.length > 0 ? section : sectionAlt}>
           <div className="mx-auto max-w-6xl">
-            <div className="mb-8 text-center">
-              <p className="text-sm font-bold uppercase text-red-500">
+            <div className="mb-8">
+              <p className={eyebrowClass}>
                 {w("Gjatë pushimit", "During your holiday")}
               </p>
               <h2 className={`mt-3 ${h2}`}>{w("Aktivitete", "Activities")}</h2>
             </div>
             <ScrollRow>
               {experiences.map((item, i) => (
-                <div key={item.title} className={photoCard}>
+                <Tilt key={item.title} className={photoCard(experiences.length)}>
                   <Image
                     src={item.image}
                     alt={item.title}
@@ -251,21 +322,21 @@ export default async function DestinationPageView({ data }: { data: DestinationP
                       {w(item.text, data.en.experiences?.[i]?.text ?? item.text)}
                     </p>
                   </div>
-                </div>
+                </Tilt>
               ))}
             </ScrollRow>
-            <p className="mt-1 text-center text-xs text-gray-500 md:hidden">{swipe}</p>
+            <p className="mt-1 text-xs text-gray-500 md:hidden">{swipe}</p>
           </div>
         </section>
       )}
 
       {/* FAQ */}
       <section className={section}>
-        <div className="mx-auto max-w-3xl">
-          <h2 className={`mb-8 text-center ${h2}`}>
+        <div className="mx-auto max-w-6xl">
+          <h2 className={`mb-8 ${h2}`}>
             {w("Pyetje të shpeshta", "Frequently asked questions")}
           </h2>
-          <div className="space-y-3">
+          <div className="max-w-3xl space-y-3">
             {data.faq.map((item, i) => (
               <details
                 key={item.q}
@@ -283,17 +354,16 @@ export default async function DestinationPageView({ data }: { data: DestinationP
       </section>
 
       {/* Final call to action */}
-      <section className="relative overflow-hidden px-5 pb-24 pt-8 text-center sm:pb-32">
-        <div className="pointer-events-none absolute left-1/2 top-0 h-56 w-[28rem] -translate-x-1/2 rounded-full bg-red-600/15 blur-3xl" />
-        <div className="relative mx-auto max-w-xl">
+      <section className="px-5 pb-24 pt-8 sm:pb-32">
+        <div className="mx-auto max-w-6xl rounded-3xl border border-white/10 bg-neutral-950 p-8 sm:p-12">
           <h2 className={h2}>{w(`Gati për ${titleSq}?`, `Ready for ${titleEn}?`)}</h2>
-          <p className="mt-4 text-balance text-gray-400">
+          <p className="mt-4 max-w-xl text-balance text-gray-400">
             {w(
               "Na thuaj ku dëshiron të shkosh dhe ne merremi me pjesën tjetër: fluturime, hotel dhe asistencë.",
               "Tell us where you want to go and we take care of the rest: flights, hotel and assistance."
             )}
           </p>
-          <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <WhatsAppLink
               sq={`Përshëndetje! Jam i interesuar për ${titleSq}.`}
               en={`Hello! I'm interested in ${titleEn}.`}

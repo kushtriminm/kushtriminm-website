@@ -6,6 +6,7 @@ import { Phone, Mail, MapPin } from "lucide-react";
 import { FaFacebookF, FaInstagram, FaTiktok } from "react-icons/fa";
 import { useLang } from "@/components/LanguageProvider";
 import { useChristmas } from "@/components/christmas/ChristmasProvider";
+import Magnetic from "@/components/ui/Magnetic";
 import SnowPile from "@/components/christmas/SnowPile";
 
 // All the words in the footer, in both languages. Change them here.
@@ -23,6 +24,7 @@ const labels = {
       { name: "Destinacionet", href: "/destinations" },
       { name: "Hotelet", href: "/hotels" },
       { name: "Rezervo", href: "/book" },
+      { name: "Klubi Kushtrimi", href: "/klubi" },
       { name: "Rreth nesh", href: "/about" },
       { name: "Kontakt", href: "/contact" },
     ],
@@ -40,6 +42,7 @@ const labels = {
       { name: "Destinations", href: "/destinations" },
       { name: "Hotels", href: "/hotels" },
       { name: "Book", href: "/book" },
+      { name: "Kushtrimi Club", href: "/klubi" },
       { name: "About", href: "/about" },
       { name: "Contact", href: "/contact" },
     ],
@@ -65,7 +68,7 @@ const socials = [
 ];
 
 // KEEP YOUR OWN LINK HERE (the Visualea website). Empty = plain text.
-const credit = { name: "VISUALEA", href: "https://visualeastudio.com" };
+const credit = { name: "VISUALEA", href: "https://visualeastudio.com/" };
 
 const directionsUrl =
   "https://www.google.com/maps/search/?api=1&query=42.3768706,20.4321499";
@@ -189,20 +192,18 @@ export default function Footer() {
           <p>
             &copy; {new Date().getFullYear()} Kushtrimi NM Worldwide. {t.rights}
           </p>
-          <p>
-            {t.designedBy}{" "}
-            {credit.href ? (
+          <p className="flex items-center justify-center gap-2">
+            {t.designedBy}
+            <Magnetic>
               <a
                 href={credit.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`${glow} transition hover:text-orange-400`}
+                className="inline-block rounded-full border border-orange-500/50 px-3.5 py-1 text-xs font-bold tracking-wider text-orange-500 transition-colors hover:bg-orange-500 hover:text-black"
               >
                 {credit.name}
               </a>
-            ) : (
-              <span className={glow}>{credit.name}</span>
-            )}
+            </Magnetic>
           </p>
         </div>
       </div>

@@ -9,6 +9,7 @@ import {
   moreDestinations,
   moreName,
 } from "@/data/destinations";
+import Tilt from "@/components/ui/Tilt";
 import { useLang } from "@/components/LanguageProvider";
 
 // All the words on this page, in both languages. Change them here.
@@ -45,7 +46,7 @@ const labels = {
 
 // 2 cards per row on phones, 3 on desktop. The last row is centred.
 const cardClass =
-  "group relative aspect-[4/5] w-[calc(50%_-_0.375rem)] overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-neutral-800 to-neutral-950 transition duration-300 hover:border-red-500/60 hover:shadow-[0_0_40px_rgba(220,38,38,0.25)] sm:aspect-[4/3] sm:w-[calc(50%_-_0.625rem)] lg:w-[calc(33.333%_-_0.84rem)]";
+  "group relative aspect-[4/5] w-[calc(50%_-_0.375rem)] overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-neutral-800 to-neutral-950 transition duration-300 hover:border-white/30 sm:aspect-[4/3] sm:w-[calc(50%_-_0.625rem)] lg:w-[calc(33.333%_-_0.84rem)]";
 
 export default function DestinationsView() {
   const { lang } = useLang();
@@ -119,20 +120,23 @@ export default function DestinationsView() {
               </>
             );
 
-            return item.href ? (
-              <Link key={item.name} href={item.href} className={cardClass}>
-                {inner}
-              </Link>
-            ) : (
-              <a
-                key={item.name}
-                href={whatsappLink(text.name)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={cardClass}
-              >
-                {inner}
-              </a>
+            return (
+              <Tilt key={item.name} className={cardClass}>
+                {item.href ? (
+                  <Link href={item.href} className="absolute inset-0 block">
+                    {inner}
+                  </Link>
+                ) : (
+                  <a
+                    href={whatsappLink(text.name)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="absolute inset-0 block"
+                  >
+                    {inner}
+                  </a>
+                )}
+              </Tilt>
             );
           })}
         </div>

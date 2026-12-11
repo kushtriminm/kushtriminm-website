@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { motion } from "framer-motion";
 import { MessageCircle, Navigation, MapPin } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
@@ -12,6 +12,8 @@ const labels = {
     heading1: "Nis udhëtimin tënd",
     heading2: "këtu.",
     mapTitle: "Vendndodhja e zyrës së Kushtrimi NM Worldwide",
+    showMap: "Shfaq hartën",
+    mapNote: "Harta ngarkohet vetëm kur e hap.",
     address: "Xheladin Hana, Gjakovë",
     open: "Hapur tani",
     closed: "Mbyllur tani",
@@ -26,6 +28,8 @@ const labels = {
     heading1: "Start your journey",
     heading2: "here.",
     mapTitle: "Kushtrimi NM Worldwide office location",
+    showMap: "Show the map",
+    mapNote: "The map only loads when you open it.",
     address: "Xheladin Hana, Gjakova",
     open: "Open now",
     closed: "Closed now",
@@ -92,6 +96,8 @@ export default function Location() {
   const t = labels[lang];
   const now = useSyncExternalStore(subscribe, getNow, () => "");
   const status = getStatus(now);
+  // Google's map is heavy, so it is only loaded when someone asks for it.
+  const [showMap, setShowMap] = useState(false);
 
   return (
     <section className="bg-gradient-to-b from-black via-neutral-950 to-black px-5 py-16 sm:py-20">
@@ -116,13 +122,26 @@ export default function Location() {
           transition={{ duration: 0.6, delay: 0.1 }}
           className="mt-8 overflow-hidden rounded-3xl"
         >
-          <iframe
-            title={t.mapTitle}
-            src={mapEmbedUrl}
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-            className="h-64 w-full border-0 sm:h-80"
-          />
+          {showMap ? (
+            <iframe
+              title={t.mapTitle}
+              src={mapEmbedUrl}
+              referrerPolicy="no-referrer-when-downgrade"
+              className="h-64 w-full border-0 sm:h-80"
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => setShowMap(true)}
+              className="group flex h-64 w-full flex-col items-center justify-center gap-3 bg-[radial-gradient(circle_at_30%_20%,#262626,#0a0a0a_70%)] text-white transition sm:h-80"
+            >
+              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-red-600 transition group-hover:scale-105">
+                <MapPin size={24} aria-hidden="true" />
+              </span>
+              <span className="text-base font-bold">{t.showMap}</span>
+              <span className="text-xs text-gray-500">{t.mapNote}</span>
+            </button>
+          )}
         </motion.div>
 
         <motion.div

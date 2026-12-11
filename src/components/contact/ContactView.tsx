@@ -1,5 +1,6 @@
 "use client";
 
+import PageHeader from "@/components/ui/PageHeader";
 import type { ReactNode } from "react";
 import { FaFacebookF, FaInstagram, FaViber, FaWhatsapp } from "react-icons/fa";
 import { ArrowUpRight, Mail, MapPin, Phone } from "lucide-react";
@@ -90,19 +91,15 @@ export default function ContactView() {
   return (
     <>
       {/* Heading */}
-      <section className="relative overflow-hidden px-5 pb-10 pt-36 text-center sm:pb-12 sm:pt-44">
-        <div className="pointer-events-none absolute left-1/2 top-24 h-72 w-[30rem] -translate-x-1/2 rounded-full bg-red-600/20 blur-3xl" />
-
-        <div className="relative mx-auto max-w-3xl">
-          <p className="text-sm font-bold uppercase text-red-500">{t.eyebrow}</p>
-          <h1 className="mt-3 text-balance text-2xl font-bold uppercase leading-[1.2] tracking-wide sm:text-4xl">
-            {t.title1}
-            <br />
-            <span className="text-red-500">{t.title2}</span>
-          </h1>
-          <p className="mx-auto mt-5 max-w-xl text-balance text-gray-300">{t.intro}</p>
-        </div>
-      </section>
+      <PageHeader
+        eyebrow={t.eyebrow}
+        title={
+          <>
+            {t.title1} <span className="text-red-500">{t.title2}</span>
+          </>
+        }
+        intro={t.intro}
+      />
 
       {/* Contact options */}
       <section className="px-5 pb-16 sm:pb-20">
@@ -112,7 +109,7 @@ export default function ContactView() {
             href="https://wa.me/38349833888"
             target="_blank"
             rel="noopener noreferrer"
-            className="group flex flex-col items-center gap-5 rounded-3xl border border-red-500/40 bg-gradient-to-br from-red-700 to-red-600 p-7 text-center shadow-[0_0_50px_rgba(220,38,38,0.25)] transition duration-300 hover:shadow-[0_0_70px_rgba(220,38,38,0.4)] sm:flex-row sm:justify-between sm:p-9 sm:text-left"
+            className="group flex flex-col items-center gap-5 rounded-3xl border border-red-500/40 bg-gradient-to-br from-red-700 to-red-600 p-7 text-center transition duration-300 sm:flex-row sm:justify-between sm:p-9 sm:text-left"
           >
             <div className="min-w-0">
               <p className="text-xs font-bold uppercase tracking-wider text-white/80">
@@ -136,7 +133,7 @@ export default function ContactView() {
                 key={item.label.en}
                 href={item.href}
                 {...(item.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                className="group flex items-center gap-4 rounded-2xl border border-white/10 bg-neutral-900 p-4 transition duration-300 hover:border-red-500/60 hover:shadow-[0_0_30px_rgba(220,38,38,0.2)] sm:p-5 md:last:odd:col-span-2 md:last:odd:w-[calc(50%_-_0.375rem)] md:last:odd:justify-self-center"
+                className="group flex items-center gap-4 rounded-2xl border border-white/10 bg-neutral-900 p-4 transition duration-300 hover:border-red-500/60 sm:p-5 md:last:odd:col-span-2 md:last:odd:w-[calc(50%_-_0.375rem)] md:last:odd:justify-self-center"
               >
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-red-600">
                   {item.icon}

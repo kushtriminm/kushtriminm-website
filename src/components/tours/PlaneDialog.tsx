@@ -18,7 +18,7 @@ import {
   perPerson,
 } from "@/data/offers";
 import type { Lang } from "@/components/LanguageProvider";
-import { dayMonth, euro, fullDate, useToday, whatsappLink } from "./shared";
+import { niceDate, euro, fullDate, useToday, whatsappLink } from "./shared";
 import { useModalDialog } from "./useModalDialog";
 
 type Tab = "program" | "includes" | "info";
@@ -167,7 +167,7 @@ export default function PlaneDialog({
                       : "border-white/10 bg-black/60 text-gray-200 hover:border-red-500/50"
                   }`}
                 >
-                  <span className="text-sm font-extrabold">{dayMonth(d.start)}</span>
+                  <span className="text-sm font-extrabold">{niceDate(d.start, lang)}</span>
                   <span className="opacity-80">{euro(perPerson(d.total))}</span>
                 </button>
               );

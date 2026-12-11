@@ -17,6 +17,7 @@ export type Hotel = {
   priceNote?: string;
   image: string;
   description: string;
+  descriptionEn?: string; // English text, only for hotels whose "description" is in Albanian
   facilities: string[];
   gallery: string[];
 };

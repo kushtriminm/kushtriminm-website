@@ -413,7 +413,7 @@ export default function NewsletterPopup() {
 
 
                   <input
-
+                    maxLength={254}
 
                     className="
                     mt-7

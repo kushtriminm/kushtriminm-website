@@ -12,12 +12,13 @@ export type DestinationPage = {
   season: string;
   seasonNote: string;
   heroImage: string;
+  heroPosition?: string; // CSS object-position of the hero photo, e.g. "50% 30%"
   aboutImage?: string;
   overviewTitle: string;
   overview: string;
   highlights: string[];
   areasTitle?: string;
-  areas?: { name: string; text: string; image: string }[];
+  areas?: { name: string; text: string; image: string; position?: string }[]; // position = CSS object-position of the photo
   experiences?: { title: string; text: string; image: string }[];
   faq: { q: string; a: string }[];
   en: {
@@ -27,6 +28,7 @@ export type DestinationPage = {
     overview: string;
     highlights: string[];
     areasTitle?: string;
+    areaNames?: string[]; // English names, same order as "areas" (when they differ)
     areaTexts?: string[]; // same order as "areas"
     experiences?: { title: string; text: string }[]; // same order as "experiences"
     faq: { q: string; a: string }[];
@@ -37,6 +39,9 @@ const folder = (name: string) => (file: string) => `/images/destinations/${name}
 const a = folder("antalya");
 const e = folder("egypt");
 const g = folder("greece");
+const it = folder("italy");
+const d = folder("dubai");
+const offer = (file: string) => `/images/offers/${file}`;
 
 const charterNote =
   "Charter me fluturim të drejtpërdrejtë nga maji 2027. Për data të tjera pyet për bileta individuale dhe ofertë.";
@@ -44,7 +49,7 @@ const charterNoteEn =
   "Direct charter flights from May 2027. For other dates, ask about individual tickets and an offer.";
 
 // Edit the words here. Hotels come from hotels-abroad.ts (and the hotel list), not from here.
-export const destinationPages: Record<"antalya" | "egypt" | "greece", DestinationPage> = {
+export const destinationPages: Record<"antalya" | "egypt" | "greece" | "dubai" | "italy", DestinationPage> = {
   antalya: {
     country: "Turkey",
     eyebrow: "Turkey",
@@ -195,6 +200,120 @@ export const destinationPages: Record<"antalya" | "egypt" | "greece", Destinatio
         { q: "Is Greece suitable for families?", a: "Yes. Greece has many family resorts, calm beaches and activities for children and adults." },
         { q: "Can you organise flights and hotels?", a: "Yes. We organise complete packages with flights, accommodation and assistance." },
         { q: "When is the best time to visit Greece?", a: "Spring, early summer and autumn offer excellent weather with fewer crowds." },
+      ],
+    },
+  },
+  dubai: {
+    country: "Dubai",
+    eyebrow: "United Arab Emirates",
+    eyebrowSq: "Emiratet e Bashkuara",
+    title: "Dubai",
+    tagline: "Qiellgërvishtës, plazhe, shopping dhe shkretëtirë: një pushim që nuk i ngjan asnjërit tjetër.",
+    season: "Gjithë vitin",
+    seasonNote:
+      "Dubai pret turistë gjatë gjithë vitit. Nga nëntori deri në mars moti është më i këndshmi. Fluturim + hotel, ose me Abu Dhabi në të njëjtin udhëtim.",
+    heroImage: d("burj-khalifa.jpg"),
+    heroPosition: "50% 55%",
+    overviewTitle: "Dubai, pa stres nga ne",
+    overview:
+      "Organizojmë fluturimin, hotelin dhe asistencën për Dubain, me ose pa Abu Dhabin. Na thuaj datat dhe buxhetin dhe të përgatisim ofertën në WhatsApp.",
+    highlights: ["Fluturim + hotel", "Gjithë vitin", "Dubai & Abu Dhabi", "Asistencë nga ne"],
+    areasTitle: "Çfarë mund të shohësh",
+    areas: [
+      { name: "Dubai", text: "Burj Khalifa, plazhe, qendra tregtare dhe jetë nate.", image: offer("dubai.jpg") },
+      { name: "Abu Dhabi", text: "Xhamia e madhe, kultura dhe muzeume në kryeqytetin e Emiratëve.", image: d("abu-dhabi.jpg"), position: "50% 75%" },
+    ],
+    experiences: [
+      { title: "Safari në shkretëtirë", text: "Dyne rëre me quad ose xhip, perëndim dielli dhe kulturë beduine.", image: d("safari.jpg") },
+      { title: "Burj Khalifa", text: "Ngjitu në ndërtesën më të lartë në botë dhe shiko Dubain nga lart.", image: d("burj-khalifa.jpg") },
+      { title: "Ferrari World, Abu Dhabi", text: "Parku tematik i Ferrarit, me shumë atraksione për familjen dhe adrenalinë.", image: d("ferrari-world.jpg") },
+      { title: "Ishulli Yas, Abu Dhabi", text: "Parqe argëtimi, plazh dhe pista garash në një ishull të vetëm.", image: d("yas-island.jpg") },
+      { title: "Darkë ose drekë me jaht", text: "Lundrim buzë qytetit me pamje nga qiellgërvishtësit gjatë një vakti.", image: d("yacht.jpg") },
+      { title: "Fluturim me helikopter", text: "Dubai nga ajri: Burj Khalifa, bregdeti dhe ishujt.", image: d("helicopter.jpg") },
+    ],
+    faq: [
+      { q: "Kur është koha më e mirë për Dubain?", a: "Nga nëntori deri në mars moti është më i këndshmi. Verës është shumë nxehtë, por çmimet e hoteleve shpesh janë më të volitshme." },
+      { q: "A mund ta kombinoj Dubain me Abu Dhabin?", a: "Po. Të dyja janë afër njëra-tjetrës dhe mund t'i shohësh në të njëjtin udhëtim. Na shkruaj dhe ta planifikojmë." },
+      { q: "Çfarë përfshin oferta?", a: "Zakonisht fluturimin dhe hotelin. Çfarë përfshihet dhe çfarë jo ta tregojmë qartë në ofertë, para se të vendosësh." },
+      { q: "Çfarë dokumentesh më duhen?", a: "Varet nga shteti i pasaportës. Na shkruaj dhe të ndihmojmë me dokumentet dhe udhëtimin." },
+    ],
+    en: {
+      tagline: "Skyscrapers, beaches, shopping and desert: a holiday unlike any other.",
+      seasonNote:
+        "Dubai welcomes visitors all year. From November to March the weather is at its most pleasant. Flight + hotel, or with Abu Dhabi in the same trip.",
+      overviewTitle: "Dubai, without the stress",
+      overview:
+        "We organise the flight, hotel and assistance for Dubai, with or without Abu Dhabi. Tell us your dates and budget and we prepare your offer on WhatsApp.",
+      highlights: ["Flight + hotel", "All year", "Dubai & Abu Dhabi", "Assistance from us"],
+      areasTitle: "What you can see",
+      areaTexts: [
+        "Burj Khalifa, beaches, shopping malls and nightlife.",
+        "The Grand Mosque, culture and museums in the capital of the Emirates.",
+      ],
+      experiences: [
+        { title: "Desert safari", text: "Sand dunes by quad or jeep, sunset and Bedouin culture." },
+        { title: "Burj Khalifa", text: "Go up the tallest building in the world and see Dubai from above." },
+        { title: "Ferrari World, Abu Dhabi", text: "The Ferrari theme park, with many rides for the family and for thrill-seekers." },
+        { title: "Yas Island, Abu Dhabi", text: "Theme parks, a beach and a race track on a single island." },
+        { title: "Yacht dinner or lunch", text: "Sail along the city with skyline views during a meal." },
+        { title: "Helicopter ride", text: "Dubai from the air: Burj Khalifa, the coast and the islands." },
+      ],
+      faq: [
+        { q: "When is the best time to visit Dubai?", a: "From November to March the weather is at its most pleasant. Summer is very hot, but hotel prices are often lower." },
+        { q: "Can I combine Dubai with Abu Dhabi?", a: "Yes. They are close to each other and can be seen on the same trip. Message us and we will plan it." },
+        { q: "What does the offer include?", a: "Usually the flight and the hotel. We state clearly what is and is not included in the offer, before you decide." },
+        { q: "What documents do I need?", a: "It depends on your passport. Message us and we will help with the documents and the trip." },
+      ],
+    },
+  },
+  italy: {
+    country: "Italy",
+    eyebrow: "Italy",
+    eyebrowSq: "Itali",
+    title: "Italy",
+    titleSq: "Itali",
+    tagline: "Romë, Napoli, Puglia, Siçili dhe liqenet e veriut: ushqim, histori dhe bregdet.",
+    season: "Gjithë vitin",
+    seasonNote:
+      "Itali në çdo stinë: qytete në pranverë dhe vjeshtë, plazhe në verë. Udhëtime me guidë dhe me avion, ose fluturim + hotel sipas dëshirës.",
+    heroImage: it("itali.jpg"),
+    heroPosition: "50% 40%",
+    overviewTitle: "Itali me kokën e qetë",
+    overview:
+      "Nga qytetet e mëdha te bregdeti i jugut: i organizojmë udhëtimet me fluturim, hotel ose guidë shqipfolëse. Shiko ofertat aktuale ose na shkruaj për diçka sipas dëshirës.",
+    highlights: ["Udhëtime me guidë", "Qytete dhe bregdet", "Ushqim i shkëlqyer", "Fluturim + hotel"],
+    areasTitle: "Ku mund të shkosh",
+    areas: [
+      { name: "Romë", text: "Koloseu, Vatikani dhe rrugët plot histori.", image: offer("rome.jpg") },
+      { name: "Napoli & Sorrento", text: "Bregdeti Amalfitan, pica dhe pamje nga deti.", image: offer("napoli-sorrento-salerno.jpg") },
+      { name: "Puglia", text: "Qytete të bardha buzë detit dhe plazhe të pastra në jug.", image: offer("puglia.jpg") },
+      { name: "Siçili", text: "Katania dhe Palermo: histori, ushqim dhe bregdet.", image: offer("catania-palermo.jpg") },
+    ],
+    faq: [
+      { q: "Cilat udhëtime në Itali organizoni?", a: "Udhëtime me guidë me avion dhe autobus, si Romë, Napoli, Puglia, Siçili dhe Milano me liqenet. Shiko faqen e ofertave për datat aktuale." },
+      { q: "A mund të organizoni fluturim dhe hotel pa guidë?", a: "Po. Na thuaj qytetin, datat dhe buxhetin dhe ta përgatisim ofertën." },
+      { q: "Kur është koha më e mirë për Italinë?", a: "Pranvera dhe vjeshta janë ideale për qytete. Plazhet e jugut janë më të mirat nga qershori deri në shtator." },
+    ],
+    en: {
+      tagline: "Rome, Naples, Puglia, Sicily and the northern lakes: food, history and coastline.",
+      seasonNote:
+        "Italy in every season: cities in spring and autumn, beaches in summer. Guided trips by plane, or flight + hotel as you prefer.",
+      overviewTitle: "Italy with a calm mind",
+      overview:
+        "From the big cities to the southern coast: we organise trips with flights, hotels or an Albanian-speaking guide. See the current offers or message us for something tailor-made.",
+      highlights: ["Guided trips", "Cities and coast", "Excellent food", "Flight + hotel"],
+      areasTitle: "Where you can go",
+      areaNames: ["Rome", "Naples & Sorrento", "Puglia", "Sicily"],
+      areaTexts: [
+        "The Colosseum, the Vatican and streets full of history.",
+        "The Amalfi coast, pizza and sea views.",
+        "White seaside towns and clean beaches in the south.",
+        "Catania and Palermo: history, food and coastline.",
+      ],
+      faq: [
+        { q: "Which trips to Italy do you organise?", a: "Guided trips by plane and bus, such as Rome, Naples, Puglia, Sicily and Milan with the lakes. See the offers page for current dates." },
+        { q: "Can you organise a flight and hotel without a guide?", a: "Yes. Tell us the city, dates and budget and we prepare your offer." },
+        { q: "When is the best time to visit Italy?", a: "Spring and autumn are ideal for cities. The southern beaches are best from June to September." },
       ],
     },
   },

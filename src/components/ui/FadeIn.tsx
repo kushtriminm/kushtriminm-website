@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { ReactNode } from "react";
 
 interface FadeInProps {
@@ -8,19 +8,20 @@ interface FadeInProps {
   delay?: number;
 }
 
-export default function FadeIn({
-  children,
-  delay = 0,
-}: FadeInProps) {
+// Content eases in as it scrolls into view: a short, soft rise (no big jump),
+// and no movement at all for people who turned animations off.
+export default function FadeIn({ children, delay = 0 }: FadeInProps) {
+  const reduce = useReducedMotion();
+
   return (
     <motion.div
-      initial={{ opacity: 0, y: 70 }}
+      initial={{ opacity: 0, y: reduce ? 0 : 24 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.2 }}
+      viewport={{ once: true, amount: 0.15 }}
       transition={{
-        duration: 0.7,
+        duration: reduce ? 0 : 0.6,
         delay,
-        ease: "easeOut",
+        ease: [0.22, 1, 0.36, 1],
       }}
     >
       {children}

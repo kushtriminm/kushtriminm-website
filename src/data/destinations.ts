@@ -25,14 +25,6 @@ export type Destination = {
 
 export const destinations: Destination[] = [
   {
-    name: "Dubai",
-    description: "Fluturime dhe hotele, gjatë gjithë vitit",
-    season: "Gjithë vitin",
-    en: { description: "Flights and hotels, all year round", season: "All year" },
-    active: true,
-    image: "/images/offers/dubai.jpg",
-  },
-  {
     name: "Antalya",
     description: "Charter për verën 2027. Pyet për ofertat e hershme",
     season: "Vera 2027",
@@ -52,6 +44,15 @@ export const destinations: Destination[] = [
     href: "/destinations/egypt",
   },
   {
+    name: "Dubai",
+    description: "Fluturime dhe hotele, gjatë gjithë vitit",
+    season: "Gjithë vitin",
+    en: { description: "Flights and hotels, all year round", season: "All year" },
+    active: true,
+    image: "/images/offers/dubai.jpg",
+    href: "/destinations/dubai",
+  },
+  {
     name: "Greece",
     nameSq: "Greqi",
     description: "Ishuj dhe plazhe. Pyet për verën 2027",
@@ -62,6 +63,16 @@ export const destinations: Destination[] = [
     href: "/destinations/greece",
   },
   {
+    name: "Albania",
+    nameSq: "Shqipëri",
+    description: "Shfleto hotelet tona në bregdetin shqiptar dhe pyet për çmimet",
+    season: "Vera 2027",
+    en: { description: "Browse our hotels on the Albanian coast and ask about prices", season: "Summer 2027" },
+    active: true,
+    image: "/images/destinations/albania/albania.jpg",
+    href: "/hotels?country=Albania",
+  },
+  {
     name: "Italy",
     nameSq: "Itali",
     description: "Romë, Milano, Venecia. Fluturim dhe hotel",
@@ -69,6 +80,7 @@ export const destinations: Destination[] = [
     en: { description: "Rome, Milan, Venice. Flight and hotel", season: "Autumn & winter" },
     active: true,
     image: "/images/destinations/italy/itali.jpg",
+    href: "/destinations/italy",
   },
   {
     name: "Switzerland",
@@ -87,16 +99,6 @@ export const destinations: Destination[] = [
     en: { description: "Big cities and Christmas markets. Flight and hotel", season: "Autumn & winter" },
     active: true,
     image: "/images/destinations/germany/germany.jpg",
-  },
-  {
-    name: "Albania",
-    nameSq: "Shqipëri",
-    description: "Shfleto hotelet tona në bregdetin shqiptar dhe pyet për çmimet",
-    season: "Vera 2027",
-    en: { description: "Browse our hotels on the Albanian coast and ask about prices", season: "Summer 2027" },
-    active: true,
-    image: "/images/destinations/albania/albania.jpg",
-    href: "/hotels",
   },
 ];
 
