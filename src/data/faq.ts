@@ -11,7 +11,7 @@ export const faqs: Faq[] = [
       sq: "Çmimet dhe vendet në ofertat tona varen nga disponueshmëria në momentin e rezervimit. Për këtë arsye, ju rekomandojmë të na kontaktoni për konfirmimin e çmimit aktual.",
       en: "Prices and seats in our offers depend on availability at the time of booking. For this reason we recommend contacting us to confirm the current price.",
     },
-    keywords: "cmim cmimet valid vlefshme aktual price prices valid current vende disponueshmeri availability",
+    keywords: "cmim cmimet cmimi kushton kushtojne kosto valid vlefshme aktual price prices cost valid current vende disponueshmeri availability",
   },
   {
     q: { sq: "A mund të rezervoj një ofertë për më shumë persona?", en: "Can I book an offer for more people?" },
@@ -84,6 +84,14 @@ export const faqs: Faq[] = [
       en: "It depends on the airline. We inform you about the check-in procedure and help you with the instructions.",
     },
     keywords: "check-in checkin online biletat boarding pass",
+  },
+  {
+    q: { sq: "A ndihmoni me vizë?", en: "Do you help with visas?" },
+    a: {
+      sq: "Po, ju ndihmojmë me vizën dhe dokumentet e udhëtimit. Na shkruaj destinacionin dhe shtetësinë tënde dhe të tregojmë çfarë nevojitet.",
+      en: "Yes, we help with the visa and the travel documents. Tell us your destination and nationality and we will tell you what is needed.",
+    },
+    keywords: "viza vize visa dokumente documents pasaporte passport shtetesi nationality asistence assistance",
   },
   {
     q: { sq: "A mund të udhëtoj vetëm me letërnjoftim?", en: "Can I travel with only an ID card?" },
@@ -180,5 +188,29 @@ export const faqs: Faq[] = [
       en: "The cancellation and refund conditions depend on the airline, the hotel and the fare booked. Before payment we can inform you of the specific conditions of your booking.",
     },
     keywords: "anulim anuloj anulo rimbursim para mbrapsht cancel refund money back",
+  },
+  {
+    q: { sq: "Si funksionon Klubi Kushtrimi?", en: "How does Kushtrimi Club work?" },
+    a: {
+      sq: "Klubi Kushtrimi është falas. Çdo rezervim ose blerje nga €100 të jep një vulë në kartën tënde digjitale, dhe me 9 vula fiton një voucher €25 për rezervimin e radhës. Regjistrohu te kushtriminm.com/klubi.",
+      en: "Kushtrimi Club is free. Every booking or purchase from €100 earns you one stamp on your digital card, and with 9 stamps you win a €25 voucher for your next booking. Join at kushtriminm.com/klubi.",
+    },
+    keywords: "klubi klub karte karta vula vule voucher bonus zbritje falas regjistrim regjistrohu club card stamps loyalty discount free join",
+  },
+  {
+    q: { sq: "Ku ndodhet zyra dhe sa është orari i punës?", en: "Where is the office and what are the opening hours?" },
+    a: {
+      sq: "Zyra jonë ndodhet në Xheladin Hana, Gjakovë. Jemi të hapur e hënë–e premte 09:00–19:00 dhe e shtunë 09:00–18:00. E diela është e mbyllur.",
+      en: "Our office is on Xheladin Hana, Gjakova. We are open Monday to Friday 09:00–19:00 and Saturday 09:00–18:00. We are closed on Sunday.",
+    },
+    keywords: "zyra zyre adresa vendndodhja orari orar hapur mbyllur ndodheni hapet hapeni diele dielen shtune shtunen gjakove xheladin hana address location office hours open closed sunday saturday",
+  },
+  {
+    q: { sq: "Nga ku nisen udhëtimet me avion?", en: "Where do the flights depart from?" },
+    a: {
+      sq: "Udhëtimet me avion nisen nga Aeroporti i Tiranës. Çmimi nuk e përfshin udhëtimin nga Kosova deri në Tiranë.",
+      en: "The trips by plane depart from Tirana Airport. The price does not include the journey from Kosovo to Tirana.",
+    },
+    keywords: "nisen nisje niset nisemi aeroporti tirane tirana prishtine airport depart departure kosove",
   },
 ];
