@@ -53,11 +53,10 @@ export default function AboutView() {
         <div className="mx-auto max-w-7xl lg:grid lg:grid-cols-[5fr_7fr] lg:gap-20">
           {/* The heading. On a computer it stays in view next to the story. */}
           <div className="lg:sticky lg:top-32 lg:self-start">
-            <p className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.25em] text-red-500">
-              <span aria-hidden="true" className="h-px w-8 bg-red-500" />
+            <p className="text-xs font-bold uppercase tracking-[0.25em] text-red-500">
               {t.eyebrow}
             </p>
-            <h1 className="mt-3 text-balance text-[26px] font-extrabold uppercase leading-[1.05] tracking-tight sm:mt-4 sm:text-5xl lg:text-6xl">
+            <h1 className="mt-3 text-balance text-[24px] font-extrabold leading-[1.15] tracking-tight sm:mt-4 sm:text-4xl lg:text-5xl">
               {t.title1} <span className="text-red-500">{t.title2}</span>
             </h1>
             <div aria-hidden="true" className="mt-5 h-px bg-gradient-to-r from-white/25 via-white/10 to-transparent sm:mt-10 lg:hidden" />
@@ -112,7 +111,9 @@ export default function AboutView() {
 
               <div className="relative space-y-6 text-base leading-8 text-gray-400 sm:text-lg sm:leading-9 lg:space-y-8 lg:text-xl lg:leading-10">
                 {t.story.map((paragraph) => (
-                  <LightUp key={paragraph}>{paragraph}</LightUp>
+                  <LightUp key={paragraph} className="lg:text-white!">
+                    {paragraph}
+                  </LightUp>
                 ))}
               </div>
             </div>
