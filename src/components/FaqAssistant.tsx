@@ -402,12 +402,6 @@ export default function FaqAssistant() {
                 <Send size={18} />
               </button>
             </form>
-
-            {/* A person is always one tap away */}
-            <div className="border-t border-white/10 px-3 pb-3 pt-2">
-              <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-gray-500">{t.talk}</p>
-              <Contact text={lastQ} lang={lang} compact />
-            </div>
           </div>
         </div>
       )}
