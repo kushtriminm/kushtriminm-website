@@ -7,22 +7,30 @@ export default function PageHeader({
   title,
   intro,
   note,
+  soft = false,
 }: {
   eyebrow: ReactNode;
   title: ReactNode;
   intro?: ReactNode;
   note?: ReactNode;
+  // soft: smaller title in normal letters instead of big ALL CAPS (used on Contact).
+  soft?: boolean;
 }) {
   return (
     <header className="relative overflow-hidden px-5 pb-5 pt-24 sm:pb-10 sm:pt-36">
       <div className="relative mx-auto max-w-7xl">
         <div className={`grid gap-5 lg:items-end lg:gap-16 ${intro ? "lg:grid-cols-[1.25fr_1fr]" : ""}`}>
           <div>
-            <p className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.25em] text-red-500">
-              <span aria-hidden="true" className="h-px w-8 bg-red-500" />
+            <p className="text-xs font-bold uppercase tracking-[0.25em] text-red-500">
               {eyebrow}
             </p>
-            <h1 className="mt-3 text-balance sm:mt-4  text-[26px] font-extrabold uppercase leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
+            <h1
+              className={
+                soft
+                  ? "mt-3 text-balance text-[24px] font-extrabold leading-[1.15] tracking-tight sm:mt-4 sm:text-4xl lg:text-5xl"
+                  : "mt-3 text-balance sm:mt-4  text-[26px] font-extrabold uppercase leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl"
+              }
+            >
               {title}
             </h1>
           </div>
