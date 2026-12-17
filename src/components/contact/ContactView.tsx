@@ -92,6 +92,7 @@ export default function ContactView() {
     <>
       {/* Heading */}
       <PageHeader
+        soft
         eyebrow={t.eyebrow}
         title={
           <>
