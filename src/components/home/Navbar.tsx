@@ -16,6 +16,7 @@ const labels = {
   sq: {
     home: "Kryefaqja",
     destinations: "Destinacionet",
+    egypt: "Egjipt",
     hotels: "Ofertat",
     deals: "Të momentit",
     club: "Klubi",
@@ -32,6 +33,7 @@ const labels = {
   en: {
     home: "Home",
     destinations: "Destinations",
+    egypt: "Egypt",
     hotels: "Offers",
     deals: "Hot deals",
     club: "Club",
@@ -69,6 +71,7 @@ export default function Navbar() {
   const links = [
     { name: t.home, href: "/" },
     { name: t.destinations, href: "/destinations" },
+    { name: t.egypt, href: "/egypt" },
     { name: t.hotels, href: "/offers" },
     { name: t.club, href: "/klubi" },
     { name: t.about, href: "/about" },
