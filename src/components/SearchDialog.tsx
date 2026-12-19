@@ -47,7 +47,7 @@ const labels = {
 const pages: { href: string; sq: string; en: string; words: string; club?: boolean }[] = [
   { href: "/klubi", sq: "Regjistrohu në Klubi Kushtrimi", en: "Join Kushtrimi Club", club: true, words: "klubi klub club besnikeri loyalty karte karta card vula vulat stamps voucher zbritje discount regjistrohu join sign up anetar member" },
   { href: "/klubi/card", sq: "Karta ime e besnikërisë", en: "My loyalty card", club: true, words: "karta ime karte besnikerie my card loyalty vula stamps voucher klubi club" },
-  { href: "/gift", sq: "Dhuratë: voucher dhuratë", en: "Gift voucher", words: "dhurate dhurata gift voucher kupon cadeau present ditelindje birthday dasme wedding krishtlindje christmas" },
+  { href: "/gift", sq: "Voucher dhuratë", en: "Gift voucher", words: "dhurate dhurata gift voucher kupon cadeau present ditelindje birthday dasme wedding krishtlindje christmas" },
   { href: "/offers", sq: "Ofertat", en: "Offers", words: "oferta udhetime guide guided tours autobus avion bus plane fluturim" },
   { href: "/destinations", sq: "Destinacionet", en: "Destinations", words: "destinacione udhetime vende destinations countries trips" },
   { href: "/destinations/antalya", sq: "Antalya, Turqi", en: "Antalya, Turkey", words: "turqi turkey antalya belek pushime plazh holidays beach" },

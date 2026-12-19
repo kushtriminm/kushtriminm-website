@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { Check, MessageCircle, RefreshCw, Undo2 } from "lucide-react";
+import { Check, MessageCircle, RefreshCw, Search, Trash2, Undo2 } from "lucide-react";
 import { btnGhost, btnLine, btnRed, card, field } from "./ui";
 
 type Gift = {
@@ -35,6 +35,10 @@ const reasons: Record<string, string> = {
 };
 const why = (message: string) => reasons[message] ?? message;
 
+// For searching: lower case, no accents, and the dash of the code does not matter.
+const plain = (text: string) =>
+  text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
 const filters = [
   ["requested", "To collect"],
   ["paid", "Paid"],
@@ -65,6 +69,7 @@ export default function GiftPanel({ sb }: { sb: SupabaseClient }) {
   const [uses, setUses] = useState<Use[]>([]);
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const [query, setQuery] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -97,6 +102,26 @@ export default function GiftPanel({ sb }: { sb: SupabaseClient }) {
     const { error: err } = await sb.rpc("gift_set_status", { p_id: g.id, p_status: status });
     setBusy("");
     if (err) setError("That did not work: " + why(err.message));
+    else await load();
+  }
+
+  // Only cancelled vouchers can be deleted. Their uses go with them.
+  async function remove(g: Gift) {
+    if (!window.confirm(`Delete ${g.code} (€${money(Number(g.amount))}, ${g.recipient_name}) for good? This cannot be undone.`)) return;
+    setBusy(g.id);
+    const { data, error: err } = await sb.from("gift_vouchers").delete().eq("id", g.id).eq("status", "cancelled").select("id");
+    setBusy("");
+    if (err || !data || data.length === 0) setError("It could not be deleted. Only cancelled vouchers can be deleted.");
+    else await load();
+  }
+
+  async function removeAllCancelled() {
+    const n = list.filter((g) => g.status === "cancelled").length;
+    if (n === 0 || !window.confirm(`Delete all ${n} cancelled voucher${n === 1 ? "" : "s"} for good? This cannot be undone.`)) return;
+    setBusy("all");
+    const { error: err } = await sb.from("gift_vouchers").delete().eq("status", "cancelled");
+    setBusy("");
+    if (err) setError("It could not be deleted.");
     else await load();
   }
 
@@ -135,7 +160,15 @@ export default function GiftPanel({ sb }: { sb: SupabaseClient }) {
     else await load();
   }
 
-  const shown = list.filter((g) => filter === "all" || g.status === filter);
+  // A search looks in every status, so a voucher is found whatever happened to it.
+  const words = plain(query).split(" ").filter(Boolean);
+  const shown = list.filter((g) => {
+    if (words.length > 0) {
+      const hay = plain(`${g.code} ${g.buyer_name} ${g.recipient_name} ${g.buyer_phone}`);
+      return words.every((w) => hay.includes(w));
+    }
+    return filter === "all" || g.status === filter;
+  });
   const count = (s: Gift["status"]) => list.filter((g) => g.status === s).length;
   const outstanding = list.filter((g) => g.status === "paid").reduce((n, g) => n + left(g), 0);
 
@@ -153,7 +186,25 @@ export default function GiftPanel({ sb }: { sb: SupabaseClient }) {
         </button>
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="relative">
+        <Search size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" aria-hidden="true" />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search by name, code or phone"
+          aria-label="Search vouchers"
+          className={`${field} pl-11`}
+        />
+      </div>
+      {words.length > 0 && (
+        <p className="text-xs text-gray-400">
+          {shown.length} found, in all statuses.{" "}
+          <button type="button" className="underline hover:text-white" onClick={() => setQuery("")}>Clear search</button>
+        </p>
+      )}
+
+      <div className={`flex flex-wrap gap-2 ${words.length > 0 ? "opacity-40" : ""}`}>
         {filters.map(([id, name]) => (
           <button
             key={id}
@@ -169,6 +220,12 @@ export default function GiftPanel({ sb }: { sb: SupabaseClient }) {
           </button>
         ))}
       </div>
+
+      {filter === "cancelled" && words.length === 0 && count("cancelled") > 0 && (
+        <button type="button" className={btnGhost} disabled={busy === "all"} onClick={removeAllCancelled}>
+          <Trash2 size={16} aria-hidden="true" /> Delete all {count("cancelled")} cancelled
+        </button>
+      )}
 
       {error && <p className="text-sm text-red-400">{error}</p>}
       {!loading && shown.length === 0 && <p className={`${card} text-center text-sm text-gray-400`}>Nothing here yet.</p>}
@@ -288,9 +345,14 @@ export default function GiftPanel({ sb }: { sb: SupabaseClient }) {
                 </button>
               )}
               {g.status === "cancelled" && (
-                <button type="button" className={btnGhost} disabled={busy === g.id} onClick={() => setStatus(g, "paid")}>
-                  Reopen as paid
-                </button>
+                <>
+                  <button type="button" className={btnGhost} disabled={busy === g.id} onClick={() => setStatus(g, "paid")}>
+                    Reopen as paid
+                  </button>
+                  <button type="button" className={btnLine} disabled={busy === g.id} onClick={() => remove(g)}>
+                    <Trash2 size={16} aria-hidden="true" /> Delete
+                  </button>
+                </>
               )}
             </div>
           </article>

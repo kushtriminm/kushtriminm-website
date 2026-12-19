@@ -16,7 +16,7 @@ const labels = {
       "Voucher dhuratë për çdo udhëtim ose hotel nga Kushtrimi NM. Zgjidh shumën, shkruaj emrin dhe një mesazh, dhe ne e përgatisim dhuratën.",
     amount: "Zgjidh shumën",
     other: "Tjetër",
-    otherLabel: "Shuma tjetër (€20 - €2000)",
+    otherLabel: "Shuma tjetër (€20 - €5000)",
     recipient: "Kujt ia dhuron?",
     recipientHint: "Emri i atij që e merr dhuratën",
     message: "Mesazhi (jo i detyrueshëm)",
@@ -39,7 +39,7 @@ const labels = {
     stepsTitle: "Si funksionon",
     errors: {
       rate_limited: "Shumë kërkesa. Provo përsëri pas pak ose na shkruaj në WhatsApp.",
-      invalid_amount: "Shuma duhet të jetë një numër i plotë nga €20 deri në €2000.",
+      invalid_amount: "Shuma duhet të jetë një numër i plotë nga €20 deri në €5000.",
       invalid_input: "Kontrollo emrat dhe numrin e telefonit.",
       other: "Diçka shkoi keq. Na shkruaj në WhatsApp dhe e rregullojmë.",
     },
@@ -51,7 +51,7 @@ const labels = {
       "A gift voucher for any trip or hotel from Kushtrimi NM. Choose the amount, add a name and a message, and we prepare the gift.",
     amount: "Choose an amount",
     other: "Other",
-    otherLabel: "Other amount (€20 - €2000)",
+    otherLabel: "Other amount (€20 - €5000)",
     recipient: "Who is it for?",
     recipientHint: "Name of the person receiving the gift",
     message: "Message (optional)",
@@ -74,7 +74,7 @@ const labels = {
     stepsTitle: "How it works",
     errors: {
       rate_limited: "Too many requests. Try again in a little while or message us on WhatsApp.",
-      invalid_amount: "The amount must be a whole number from €20 to €2000.",
+      invalid_amount: "The amount must be a whole number from €20 to €5000.",
       invalid_input: "Please check the names and the phone number.",
       other: "Something went wrong. Message us on WhatsApp and we will fix it.",
     },
@@ -101,7 +101,7 @@ export default function GiftView() {
   const [done, setDone] = useState<{ code: string; amount: number; who: string } | null>(null);
 
   const amount = preset === "other" ? Math.trunc(Number(custom) || 0) : preset;
-  const amountOk = amount >= 20 && amount <= 2000;
+  const amountOk = amount >= 20 && amount <= 5000;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -223,7 +223,7 @@ export default function GiftView() {
                         type="number"
                         inputMode="numeric"
                         min={20}
-                        max={2000}
+                        max={5000}
                         step={1}
                         value={custom}
                         onChange={(e) => setCustom(e.target.value)}

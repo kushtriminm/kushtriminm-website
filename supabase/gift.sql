@@ -1,5 +1,5 @@
 -- Gift vouchers ("Dhuratë"). Already applied to the live project (migration "gift_vouchers").
--- Fixed amounts 50 / 100 / 200 / 500 (or another amount from 20 to 2000), valid 12 months from the day
+-- Fixed amounts 50 / 100 / 200 / 500 (or another amount from 20 to 5000), valid 12 months from the day
 -- the payment is marked as received, no minimum booking, not refundable. No online payment: the buyer sends a
 -- request, the agent gets the money, then marks the voucher as paid in the agent panel.
 
@@ -7,7 +7,7 @@ create table if not exists public.gift_vouchers (
   id uuid primary key default gen_random_uuid(),
   code text not null unique
     default ('G-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 12))),
-  amount numeric(10,2) not null check (amount >= 20 and amount <= 2000),
+  amount numeric(10,2) not null check (amount >= 20 and amount <= 5000),
   buyer_name text not null check (length(buyer_name) between 1 and 80),
   buyer_phone text not null check (length(buyer_phone) between 6 and 30),
   recipient_name text not null check (length(recipient_name) between 1 and 80),
@@ -38,7 +38,7 @@ declare
   v public.gift_vouchers;
 begin
   perform public.rl_check('gift_request', 5, interval '1 hour');
-  if p_amount is null or p_amount < 20 or p_amount > 2000 or p_amount <> trunc(p_amount) then
+  if p_amount is null or p_amount < 20 or p_amount > 5000 or p_amount <> trunc(p_amount) then
     raise exception 'invalid_amount';
   end if;
   if length(trim(coalesce(p_buyer, ''))) < 1 or length(p_buyer) > 80
