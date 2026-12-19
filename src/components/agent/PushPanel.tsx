@@ -26,6 +26,7 @@ const audiences = [
   { id: "one_left", name: "Only 1 stamp missing for the voucher" },
   { id: "no_stamp", name: "No stamp yet" },
   { id: "inactive", name: "No stamp in the last 90 days" },
+  { id: "gift_holders", name: "Gift voucher holders (paid, money left)" },
 ] as const;
 
 const links = [
@@ -35,6 +36,13 @@ const links = [
 ];
 
 const templates: { name: string; audience: string; url: string; sq: Text; en: Text }[] = [
+  {
+    name: "Voucher reminder",
+    audience: "gift_holders",
+    url: "/gift",
+    sq: { title: "Voucheri yt të pret 🎁", body: "Ke ende vlerë në voucher. Na shkruaj në WhatsApp dhe e përdorim për udhëtimin tënd." },
+    en: { title: "Your voucher is waiting 🎁", body: "You still have value on your voucher. Message us on WhatsApp and we use it for your trip." },
+  },
   {
     name: "Early booking",
     audience: "all",

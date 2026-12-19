@@ -2,8 +2,8 @@ import Image from "next/image";
 
 // The look of the gift voucher. Used on the buy page (live preview) and on the voucher page.
 const words = {
-  sq: { title: "Voucher dhuratë", forWho: "Për", from: "Nga", valid: "Vlen deri më", code: "Kodi", slogan: "Nga Kosova, drejt botës.", used: "Përdorur", expired: "Skaduar", preview: "Vlen 12 muaj nga pagesa" },
-  en: { title: "Gift voucher", forWho: "For", from: "From", valid: "Valid until", code: "Code", slogan: "From Kosova, to the world.", used: "Used", expired: "Expired", preview: "Valid 12 months from payment" },
+  sq: { title: "Voucher dhuratë", forWho: "Për", from: "Nga", valid: "Vlen deri më", code: "Kodi", slogan: "Nga Kosova, drejt botës.", used: "Përdorur", expired: "Skaduar", left: "Mbeten nga", preview: "Vlen 12 muaj nga pagesa" },
+  en: { title: "Gift voucher", forWho: "For", from: "From", valid: "Valid until", code: "Code", slogan: "From Kosova, to the world.", used: "Used", expired: "Expired", left: "Left of", preview: "Valid 12 months from payment" },
 };
 
 export function niceDate(iso: string, lang: "sq" | "en") {
@@ -19,6 +19,7 @@ export default function GiftCard({
   validUntil,
   lang,
   state = "valid",
+  balance,
 }: {
   amount: number;
   recipient: string;
@@ -28,9 +29,13 @@ export default function GiftCard({
   validUntil?: string | null;
   lang: "sq" | "en";
   state?: "valid" | "used" | "expired";
+  // What is left when part of the voucher has been used.
+  balance?: number;
 }) {
   const t = words[lang];
   const dim = state !== "valid";
+  const partly = balance !== undefined && balance < amount && state !== "used";
+  const money = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2));
   return (
     <div className="relative aspect-[1.6/1] w-full overflow-hidden rounded-3xl border border-white/15 bg-gradient-to-br from-neutral-800 via-neutral-950 to-black p-5 shadow-2xl sm:p-7">
       {/* the red slash of the logo */}
@@ -44,7 +49,12 @@ export default function GiftCard({
         </div>
 
         <div>
-          <p className="text-5xl font-extrabold leading-none tracking-tight sm:text-7xl">€{amount}</p>
+          <p className="text-5xl font-extrabold leading-none tracking-tight sm:text-7xl">€{partly ? money(balance ?? amount) : money(amount)}</p>
+          {partly && (
+            <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-red-400 sm:text-sm">
+              {t.left} €{money(amount)}
+            </p>
+          )}
           <p className="mt-3 truncate text-sm font-semibold sm:text-lg">
             <span className="text-gray-400">{t.forWho}:</span> {recipient || "…"}
           </p>

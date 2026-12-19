@@ -1,4 +1,4 @@
-// Sends notifications to the phones of Klubi members.
+// Sends notifications to the phones of Klubi members and of gift voucher holders.
 // Two callers: the admin panel (signed in as the site admin) and the daily reminder job (shared secret).
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -11,7 +11,7 @@ const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 });
 
 type Msg = { title: string; body: string };
-type Sub = { endpoint: string; p256dh: string; auth: string; lang: "sq" | "en"; member_id: string };
+type Sub = { endpoint: string; p256dh: string; auth: string; lang: "sq" | "en"; member_id: string; code?: string };
 type Progress = { in_card: number; completed: number; expires_at: string | null };
 
 const ORIGIN_OK = /^https:\/\/(www\.)?kushtriminm\.com$|^https:\/\/[a-z0-9-]+\.netlify\.app$|^http:\/\/localhost:\d+$/;
@@ -71,6 +71,7 @@ async function deliver(subs: Sub[], pick: (s: Sub) => Msg & { url: string; tag?:
           const code = (e as { statusCode?: number }).statusCode;
           if (code === 404 || code === 410) {
             await db.from("push_subscriptions").delete().eq("endpoint", s.endpoint);
+            await db.from("gift_push_subscriptions").delete().eq("endpoint", s.endpoint);
             removed++;
           } else failed++;
         }
@@ -156,6 +157,58 @@ async function dailyReminders() {
   return total;
 }
 
+// ---- Gift vouchers -------------------------------------------------------------------------------------------
+
+type GiftLeft = { id: string; code: string; amount: number; left: number; expires_at: string };
+
+// Paid vouchers that have not expired and still have money on them.
+async function liveVouchers(): Promise<GiftLeft[]> {
+  const { data: v } = await db.from("gift_vouchers").select("id,code,amount,expires_at")
+    .eq("status", "paid").gt("expires_at", new Date().toISOString()).limit(2000);
+  const list = (v ?? []) as { id: string; code: string; amount: number; expires_at: string }[];
+  if (list.length === 0) return [];
+  const { data: r } = await db.from("gift_redemptions").select("voucher_id,amount").in("voucher_id", list.map((x) => x.id));
+  const spent = new Map<string, number>();
+  for (const x of (r ?? []) as { voucher_id: string; amount: number }[]) {
+    spent.set(x.voucher_id, (spent.get(x.voucher_id) ?? 0) + Number(x.amount));
+  }
+  return list
+    .map((x) => ({ ...x, amount: Number(x.amount), left: Number(x.amount) - (spent.get(x.id) ?? 0) }))
+    .filter((x) => x.left > 0);
+}
+
+// The phones of these vouchers. member_id holds the voucher id and code the secret link of that voucher.
+async function giftSubs(vouchers: GiftLeft[]): Promise<Sub[]> {
+  if (vouchers.length === 0) return [];
+  const byId = new Map(vouchers.map((x) => [x.id, x]));
+  const { data } = await db.from("gift_push_subscriptions").select("endpoint,p256dh,auth,lang,voucher_id")
+    .in("voucher_id", [...byId.keys()]).limit(5000);
+  return ((data ?? []) as { endpoint: string; p256dh: string; auth: string; lang: "sq" | "en"; voucher_id: string }[])
+    .map((x) => ({ endpoint: x.endpoint, p256dh: x.p256dh, auth: x.auth, lang: x.lang, member_id: x.voucher_id, code: byId.get(x.voucher_id)!.code }));
+}
+
+// Once per voucher: a reminder when it expires within 30 days and there is still money on it.
+async function giftReminders() {
+  const total = { devices: 0, sent: 0, failed: 0, removed: 0 };
+  const soon = (await liveVouchers()).filter((x) => (new Date(x.expires_at).getTime() - Date.now()) / 864e5 <= 30);
+  for (const v of soon) {
+    const subs = await giftSubs([v]);
+    if (subs.length === 0) continue;
+    const { error } = await db.from("gift_push_log").insert({ voucher_id: v.id, kind: "expiry30", ref: v.expires_at.slice(0, 10) });
+    if (error) continue; // already reminded
+    const date = new Date(v.expires_at);
+    const sq = date.toLocaleDateString("sq-AL", { day: "numeric", month: "long", year: "numeric" });
+    const en = date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+    const left = money(v.left);
+    const r = await deliver(subs, (s) =>
+      s.lang === "en"
+        ? { title: "Your voucher expires soon ⏳", body: `You still have €${left} left. Use it before ${en}. Message us on WhatsApp.`, url: `/gift/${v.code}`, tag: "gift-expiry" }
+        : { title: "Voucheri yt skadon së shpejti ⏳", body: `Ke ende €${left}. Përdore para ${sq}. Na shkruaj në WhatsApp.`, url: `/gift/${v.code}`, tag: "gift-expiry" });
+    for (const k of Object.keys(total) as (keyof typeof total)[]) total[k] += r[k];
+  }
+  return total;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
   if (req.method !== "POST") return json(req, { error: "method" }, 405);
@@ -184,12 +237,16 @@ Deno.serve(async (req) => {
     return json(req, { error: "bad_json" }, 400);
   }
 
-  if (isCron) return json(req, await dailyReminders());
+  if (isCron) {
+    const a = await dailyReminders();
+    const b = await giftReminders();
+    return json(req, { devices: a.devices + b.devices, sent: a.sent + b.sent, failed: a.failed + b.failed, removed: a.removed + b.removed });
+  }
 
   const action = body.action;
   const kind = clean(body.audience, 20) || "all";
   const ids = Array.isArray(body.member_ids) ? body.member_ids.filter((x) => typeof x === "string").slice(0, 500) as string[] : [];
-  if (!["all", "members", "expiring", "one_left", "no_stamp", "inactive"].includes(kind)) {
+  if (!["all", "members", "expiring", "one_left", "no_stamp", "inactive", "gift_holders"].includes(kind)) {
     return json(req, { error: "bad_audience" }, 400);
   }
 
@@ -201,8 +258,9 @@ Deno.serve(async (req) => {
     return json(req, await deliver(subs, (s) => ({ ...(s.lang === "en" ? m.en : m.sq), url: "/klubi/card", tag: "stamp" })));
   }
 
-  const members = await audience(kind, ids);
-  const subs = await subsFor(members);
+  // Voucher holders are a separate list of phones; each one is sent to its own voucher link.
+  const gift = kind === "gift_holders";
+  const subs = gift ? await giftSubs(await liveVouchers()) : await subsFor(await audience(kind, ids));
 
   if (action === "preview") {
     return json(req, { devices: subs.length, members: new Set(subs.map((s) => s.member_id)).size });
@@ -218,7 +276,7 @@ Deno.serve(async (req) => {
     const safeUrl = url.startsWith("/") && !url.startsWith("//") ? url : "/klubi/card";
     return json(req, await deliver(subs, (s) => ({
       ...(s.lang === "en" && en.title && en.body ? en : sq),
-      url: safeUrl,
+      url: gift && s.code ? `/gift/${s.code}` : safeUrl,
       tag: "news",
     })));
   }

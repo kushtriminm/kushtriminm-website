@@ -5,7 +5,8 @@ import Link from "next/link";
 import { Loader2, MessageCircle } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useLang } from "@/components/LanguageProvider";
-import GiftCard from "./GiftCard";
+import GiftCard, { niceDate } from "./GiftCard";
+import GiftAddToPhone from "./GiftAddToPhone";
 
 type Voucher =
   | { status: "pending" }
@@ -13,6 +14,8 @@ type Voucher =
       status: "valid" | "used" | "expired";
       code: string;
       amount: number;
+      balance: number;
+      uses: { amount: number; at: string }[];
       recipient: string;
       buyer: string | null;
       message: string | null;
@@ -36,6 +39,8 @@ const labels = {
     use: "Përdore voucherin në WhatsApp",
     wa: (code: string) => `Përshëndetje! Dua ta përdor voucherin dhuratë me kodin ${code}.`,
     browse: "Shiko udhëtimet",
+    usedTitle: "Si është përdorur",
+    left: "Të mbetura",
   },
   en: {
     loading: "Opening your voucher...",
@@ -52,6 +57,8 @@ const labels = {
     use: "Use the voucher on WhatsApp",
     wa: (code: string) => `Hello! I would like to use the gift voucher with code ${code}.`,
     browse: "See our trips",
+    usedTitle: "How it has been used",
+    left: "Left",
   },
 };
 
@@ -96,7 +103,25 @@ export default function GiftVoucherView({ code }: { code: string }) {
               validUntil={voucher.expires_at}
               lang={voucher.lang}
               state={voucher.status}
+              balance={Number(voucher.balance)}
             />
+            {voucher.uses.length > 0 && (
+              <div className="mt-6 rounded-3xl border border-white/10 bg-neutral-900 p-5 text-sm sm:p-6">
+                <h2 className="text-sm font-bold uppercase tracking-wider text-gray-400">{t.usedTitle}</h2>
+                <ul className="mt-3 space-y-1.5 text-gray-200">
+                  {voucher.uses.map((u) => (
+                    <li key={u.at + u.amount} className="flex justify-between gap-3">
+                      <span className="text-gray-400">{niceDate(u.at, voucher.lang)}</span>
+                      <span className="font-semibold">−€{Number(u.amount)}</span>
+                    </li>
+                  ))}
+                  <li className="flex justify-between gap-3 border-t border-white/10 pt-2 font-bold">
+                    <span>{t.left}</span>
+                    <span>€{Number(voucher.balance)}</span>
+                  </li>
+                </ul>
+              </div>
+            )}
             {voucher.status === "used" && <p className="mt-6 text-center text-sm text-gray-300">{t.used}</p>}
             {voucher.status === "expired" && <p className="mt-6 text-center text-sm text-gray-300">{t.expired}</p>}
             {voucher.status === "valid" && (
@@ -127,6 +152,7 @@ export default function GiftVoucherView({ code }: { code: string }) {
                 >
                   {t.browse}
                 </Link>
+                <GiftAddToPhone code={voucher.code} lang={voucher.lang} />
               </>
             )}
           </>
