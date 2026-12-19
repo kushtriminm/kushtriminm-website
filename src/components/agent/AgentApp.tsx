@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { BedDouble, Gift, LogOut, Megaphone } from "lucide-react";
+import { BedDouble, Gift, LogOut, Megaphone, Ticket } from "lucide-react";
 import { getSupabase } from "@/lib/supabase-browser";
 import HotelsPanel, { type AgentHotel } from "./HotelsPanel";
 import OffersPanel from "./OffersPanel";
 import LoyaltyPanel from "./LoyaltyPanel";
+import GiftPanel from "./GiftPanel";
 import { btnRed, card, field, label } from "./ui";
 
 // The private agent panel. It covers the whole screen (no website menu or buttons),
@@ -16,7 +17,7 @@ export default function AgentApp({ hotels }: { hotels: AgentHotel[] }) {
   const [session, setSession] = useState<Session | null>(null);
   const [checking, setChecking] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [tab, setTab] = useState<"offers" | "hotels" | "club">("offers");
+  const [tab, setTab] = useState<"offers" | "hotels" | "club" | "gifts">("offers");
 
   useEffect(() => {
     if (!sb) return;
@@ -72,6 +73,7 @@ export default function AgentApp({ hotels }: { hotels: AgentHotel[] }) {
               ["offers", "Offers", Megaphone],
               ["hotels", "Hotels", BedDouble],
               ["club", "Club", Gift],
+              ["gifts", "Gifts", Ticket],
             ] as const
           ).map(([id, name, Icon]) => (
             <button
@@ -90,6 +92,7 @@ export default function AgentApp({ hotels }: { hotels: AgentHotel[] }) {
         {tab === "offers" && <OffersPanel sb={sb} />}
         {tab === "hotels" && <HotelsPanel sb={sb} hotels={hotels} />}
         {tab === "club" && <LoyaltyPanel sb={sb} />}
+        {tab === "gifts" && <GiftPanel sb={sb} />}
       </>
     );
   }

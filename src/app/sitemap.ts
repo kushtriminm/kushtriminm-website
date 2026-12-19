@@ -18,6 +18,7 @@ const pages = [
   "/about",
   "/contact",
   "/klubi",
+  "/gift",
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

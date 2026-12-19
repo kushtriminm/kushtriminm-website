@@ -19,6 +19,7 @@ const labels = {
     hotels: "Ofertat",
     deals: "Të momentit",
     club: "Klubi",
+    gift: "Dhuratë",
     about: "Rreth nesh",
     contact: "Kontakt",
     book: "Rezervo",
@@ -35,6 +36,7 @@ const labels = {
     hotels: "Offers",
     deals: "Hot deals",
     club: "Club",
+    gift: "Gift",
     about: "About",
     contact: "Contact",
     book: "Book",
@@ -71,7 +73,7 @@ export default function Navbar() {
     { name: t.destinations, href: "/destinations" },
     { name: t.hotels, href: "/offers" },
     { name: t.club, href: "/klubi" },
-    { name: t.about, href: "/about" },
+    { name: t.gift, href: "/gift" },
     { name: t.contact, href: "/contact" },
   ];
   const desktopLinks = links.filter((link) => link.href !== "/");
