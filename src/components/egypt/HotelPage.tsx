@@ -211,7 +211,7 @@ export default function HotelPage({
     ];
     return (
       <section className="px-5 pb-20 pt-28 sm:pt-36">
-        <div className="mx-auto max-w-xl rounded-3xl border border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black shadow-[0_12px_40px_-16px_rgba(220,38,38,0.4)] p-6 text-center sm:p-9">
+        <div className="mx-auto max-w-xl rounded-3xl border border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black p-6 text-center sm:p-9">
           <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-green-600/20 text-green-400">
             <Check size={28} />
           </span>
@@ -301,7 +301,7 @@ export default function HotelPage({
         <div className="mt-8 grid gap-8 lg:grid-cols-[1.6fr_1fr]">
           <div className="order-2 lg:order-1">
             {/* The trip */}
-            <div className="rounded-3xl border border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black shadow-[0_12px_40px_-16px_rgba(220,38,38,0.4)] p-5">
+            <div className="rounded-3xl border border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black p-5">
               <h2 className="flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider text-white before:h-4 before:w-1 before:rounded-full before:bg-red-600">{t.yourTrip}</h2>
               <p className="mt-2 text-sm text-gray-300">{partyText}</p>
               <ul className="mt-3 space-y-2 text-sm">
@@ -374,7 +374,7 @@ export default function HotelPage({
                 const on = o.id === offerId;
                 const c = cancellation(o);
                 return (
-                  <li key={o.id} className={`rounded-2xl border p-4 transition ${on ? "border-red-500 bg-gradient-to-b from-red-950/60 to-neutral-950 shadow-[0_12px_40px_-12px_rgba(220,38,38,0.55)]" : "border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black shadow-[0_12px_40px_-16px_rgba(220,38,38,0.4)]"}`}>
+                  <li key={o.id} className={`rounded-2xl border p-4 transition ${on ? "border-red-500 bg-gradient-to-b from-red-950/60 to-neutral-950" : "border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black"}`}>
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="font-bold leading-snug">{roomName(o.room)}</p>
@@ -413,7 +413,7 @@ export default function HotelPage({
         {/* Traveller form */}
         {offer && (
           <div ref={formRef} className="mt-10 scroll-mt-24">
-            <form onSubmit={submit} className="rounded-3xl border border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black shadow-[0_12px_40px_-16px_rgba(220,38,38,0.4)] p-4 sm:p-8">
+            <form onSubmit={submit} className="rounded-3xl border border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black p-4 sm:p-8">
               <h2 className="text-xl font-extrabold">{t.formTitle}</h2>
               <p className="mt-2 text-sm leading-relaxed text-gray-300">{t.formIntro}</p>
 

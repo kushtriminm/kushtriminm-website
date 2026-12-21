@@ -424,19 +424,19 @@ export default function EgyptView() {
                   <Filters t={t} lang={lang} filt={filt} setFilt={(f) => { setFilt(f); setShown(12); }} facets={facets} priceBounds={priceBounds} active={activeFilters} />
                 </aside>
                 <div className="min-w-0">
-              {view === "map" && (
-                <div className="mb-5">
-                  <ResultsMap
-                    t={t}
-                    lang={lang}
-                    areas={areas}
-                    selected={filt.cities.length === 1 ? filt.cities[0] : null}
-                    onSelect={(city) => {
-                      setFilt({ ...filt, cities: city ? [city] : [] });
-                      setShown(12);
-                    }}
-                  />
-                </div>
+              {view === "map" && list.length > 0 && (
+                <ResultsMap
+                  t={t}
+                  lang={lang}
+                  areas={areas}
+                  hotels={list.map((h) => ({ id: h.hotelId, name: h.info.name, city: h.info.city ?? null, stars: h.info.stars ?? null, photo: h.info.photo ?? null, from: h.from }))}
+                  selected={filt.cities.length === 1 ? filt.cities[0] : null}
+                  onSelect={(city) => {
+                    setFilt({ ...filt, cities: city ? [city] : [] });
+                    setShown(12);
+                  }}
+                  onOpen={openHotel}
+                />
               )}
               {list.length === 0 && base.length > 0 ? (
                 <p className="rounded-2xl border border-white/10 bg-neutral-900 p-6 text-center text-gray-300">{t.noMatch}</p>
@@ -463,13 +463,13 @@ export default function EgyptView() {
                   </div>
                 </div>
               ) : (
-                <ul className="space-y-4">
+                <ul className={view === "map" ? "hidden" : "space-y-4"}>
                   {list.slice(0, shown).map((h) => {
                     const info = h.info;
                     const boards = Array.from(new Set<string>(h.offers.map((o) => o.board as string)));
                     return (
                       <li key={h.hotelId}>
-                       <Tilt max={3} className="overflow-hidden rounded-3xl border border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black shadow-[0_12px_40px_-16px_rgba(220,38,38,0.4)] transition duration-300 hover:border-red-500">
+                       <Tilt max={3} className="overflow-hidden rounded-3xl border border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black transition duration-300 hover:border-red-500">
                         <div className="grid sm:grid-cols-[16rem_1fr]">
                           <div className="relative aspect-[16/10] bg-gradient-to-br from-neutral-800 to-neutral-950 sm:aspect-auto sm:min-h-[11rem]">
                             {info.photo ? (
@@ -533,7 +533,7 @@ export default function EgyptView() {
                 </ul>
               )}
 
-              {list.length > shown && (
+              {view === "list" && list.length > shown && (
                 <button
                   type="button"
                   onClick={() => setShown((n) => n + 12)}

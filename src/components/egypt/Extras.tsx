@@ -62,21 +62,21 @@ export function FeaturedOffers({
         {!data && <p className="mt-1 text-sm text-gray-400">{t.offersLoading}</p>}
         </FadeIn>
 
-        <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="-mx-5 mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
           {!data &&
             Array.from({ length: 4 }, (_, i) => (
-              <li key={i} className="h-80 animate-pulse rounded-3xl bg-neutral-900" />
+              <li key={i} className="h-80 w-[80%] shrink-0 animate-pulse rounded-3xl bg-neutral-900 sm:w-auto" />
             ))}
           {hotels.map((h, i) => {
             const info = data!.content[h.hotelId];
             const best = [...h.offers].sort((a, b) => a.price - b.price)[0];
             return (
-              <Card key={h.hotelId} i={i}>
+              <Card key={h.hotelId} i={i} className="w-[80%] shrink-0 snap-center sm:w-auto sm:shrink">
                 <Tilt className="h-full w-full rounded-3xl">
                   <button
                     type="button"
                     onClick={() => onOpen(h.hotelId)}
-                    className="group flex h-full w-full flex-col overflow-hidden rounded-3xl border border-red-600/50 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black text-left shadow-[0_12px_40px_-14px_rgba(220,38,38,0.45)] transition duration-300 hover:border-red-500 hover:shadow-[0_22px_55px_-12px_rgba(220,38,38,0.6)]"
+                    className="group flex h-full w-full flex-col overflow-hidden rounded-3xl border border-red-600/50 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black text-left transition duration-300 hover:border-red-500"
                   >
                     <span className="relative block aspect-[4/3] shrink-0 overflow-hidden bg-gradient-to-br from-neutral-800 to-neutral-950">
                       {info.photo && (
@@ -140,7 +140,7 @@ export function Activities({ t, lang }: { t: Labels; lang: Lang }) {
           {items.map((a, i) => (
             <Card key={a.title} i={i} className="w-[80%] shrink-0 snap-center sm:w-auto sm:shrink">
               <Tilt className="w-full rounded-3xl">
-              <div className="group flex h-full w-full flex-col overflow-hidden rounded-3xl border border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black shadow-[0_12px_40px_-16px_rgba(220,38,38,0.4)] transition duration-300 hover:border-red-500 hover:shadow-[0_22px_55px_-12px_rgba(220,38,38,0.55)]">
+              <div className="group flex h-full w-full flex-col overflow-hidden rounded-3xl border border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black transition duration-300 hover:border-red-500">
               <div className="relative aspect-[4/3] overflow-hidden bg-neutral-800">
                 {a.image && <Image src={a.image} alt={a.title} fill sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" className="object-cover transition duration-700 group-hover:scale-110" />}
               </div>
