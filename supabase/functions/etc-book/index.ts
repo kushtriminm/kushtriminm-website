@@ -54,8 +54,7 @@ async function etc(path: string, body?: unknown, headers: Record<string, string>
 
 function ourPrice(net: Money, pub?: Money): number {
   const netEur = net.amount / 100;
-  let price = Math.ceil(netEur * (1 + MARKUP));
-  if (pub && pub.currency === "EUR") price = Math.min(price, Math.floor(pub.amount / 100));
+  const price = pub && pub.currency === "EUR" ? Math.round(pub.amount / 100) : Math.ceil(netEur * (1 + MARKUP));
   return Math.max(price, Math.ceil(netEur));
 }
 

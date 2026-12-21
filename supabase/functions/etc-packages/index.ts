@@ -4,9 +4,10 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const BASE = "https://etc.mk/api/v1";
-const MARKUP = 0.10; // our percentage on top of the ETC net price
+const MARKUP = 0.10; // used only when ETC sends no public price
 const ORIGIN = "SKP"; // charter flights leave from Skopje
 const BOARDS = ["AI", "UAI"]; // only All Inclusive and Ultra All Inclusive
+const MIN_STARS = 4; // only 4- and 5-star hotels are shown
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false },
@@ -58,15 +59,24 @@ async function etc(path: string, body?: unknown) {
   return data;
 }
 
+// The ids of the hotels we show (kept in memory for a few minutes).
+let starsCache: { at: number; ids: Set<string> } | null = null;
+async function allowedHotels(): Promise<Set<string>> {
+  if (starsCache && Date.now() - starsCache.at < 5 * 60 * 1000) return starsCache.ids;
+  const { data } = await db.from("etc_hotels").select("id").gte("stars", MIN_STARS).limit(2000);
+  const ids = new Set(((data ?? []) as { id: string }[]).map((r) => String(r.id)));
+  if (ids.size > 0) starsCache = { at: Date.now(), ids };
+  return ids;
+}
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-// Our price for the whole party: net + markup, rounded up to a whole euro. ETC amounts are in cents.
-// Never above ETC's own public price and never below net.
+// The price shown is ETC's own public price (the one on etc.mk), in whole euros. ETC amounts are in cents.
+// If ETC sends no public price, it is net + MARKUP. It is never below net.
 function ourPrice(net: Money, pub?: Money): number | null {
   if (net.currency !== "EUR") return null;
   const netEur = net.amount / 100;
-  let price = Math.ceil(netEur * (1 + MARKUP));
-  if (pub && pub.currency === "EUR") price = Math.min(price, Math.floor(pub.amount / 100));
+  const price = pub && pub.currency === "EUR" ? Math.round(pub.amount / 100) : Math.ceil(netEur * (1 + MARKUP));
   return Math.max(price, Math.ceil(netEur));
 }
 
@@ -165,17 +175,22 @@ Deno.serve(async (req) => {
       });
       const travellers = rooms.reduce((n, r) => n + r.adults + r.childAges.length, 0);
 
-      const cacheKey = JSON.stringify(["pkg", regionId, body.departure, nights, rooms]);
-      const fresh = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+      const cacheKey = JSON.stringify(["pkg4", regionId, body.departure, nights, rooms]);
+      const fresh = new Date(Date.now() - 30 * 60 * 1000).toISOString();
       const { data: cached } = await db.from("etc_search_cache").select("result").eq("key", cacheKey).gte("created_at", fresh).maybeSingle();
       if (cached && !isOwner) return json(req, { ...(cached.result as object), cached: true });
 
       const request = { regionId, departure: body.departure, nights, origin: ORIGIN, rooms, boards: BOARDS };
+      // ETC sometimes answers "complete" with nothing while it is still asking the hotels, so an empty answer is tried again.
       let ans: Record<string, unknown> = {};
-      for (let i = 0; i < 4; i++) {
-        ans = await etc("/packages/availability", request);
-        if (ans.complete !== false) break;
-        await sleep(Math.min(Number(ans.retryAfterMs) || 1500, 4000));
+      for (let attempt = 0; attempt < 3; attempt++) {
+        for (let i = 0; i < 4; i++) {
+          ans = await etc("/packages/availability", request);
+          if (ans.complete !== false) break;
+          await sleep(Math.min(Number(ans.retryAfterMs) || 1500, 4000));
+        }
+        if (((ans.hotels ?? []) as unknown[]).length > 0) break;
+        await sleep(3000);
       }
 
       if (isOwner && body.debug) {
@@ -187,7 +202,9 @@ Deno.serve(async (req) => {
       const stay = { regionId, departure: body.departure, nights, rooms, travellers, product: "package" };
       const hotels: unknown[] = [];
       let flights: Flight[] = [];
+      const allowed = await allowedHotels();
       for (const h of (ans.hotels ?? []) as { hotelId: string; name?: string; offers?: RawOffer[] }[]) {
+        if (!allowed.has(String(h.hotelId))) continue; // below 4 stars
         const offers: unknown[] = [];
         const rows: Record<string, unknown>[] = [];
         for (const o of h.offers ?? []) {
@@ -213,7 +230,7 @@ Deno.serve(async (req) => {
       }
 
       const result = { stay, flights, hotels, complete: ans.complete !== false };
-      if (result.complete) {
+      if (result.complete && hotels.length > 0) {
         await db.from("etc_search_cache").upsert({ key: cacheKey, result, created_at: new Date().toISOString() });
         const old = new Date(Date.now() - 6 * 3600 * 1000).toISOString();
         await db.from("etc_offers").delete().lt("created_at", old);

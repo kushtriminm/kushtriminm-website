@@ -254,9 +254,14 @@ export default function HotelPage({
           {Array.from({ length: info.stars ?? 0 }, (_, i) => (
             <Star key={i} size={16} fill="currentColor" />
           ))}
-          {info.beach !== null && (
+          {info.city && (
             <span className="ml-2 inline-flex items-center gap-1 text-sm font-medium text-gray-300">
               <MapPin size={14} />
+              {info.city}
+            </span>
+          )}
+          {info.beach !== null && (
+            <span className="ml-2 text-sm font-medium text-gray-400">
               {info.beach <= 100 ? t.beachDirect : `${info.beach} m ${t.beachAt}`}
             </span>
           )}

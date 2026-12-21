@@ -10,7 +10,7 @@ export const labels = {
     eyebrow: "Egjipt",
     title: "Pushime në Egjipt me charter nga Shkupi",
     intro:
-      "Fluturim + hotel + transfer në një çmim. Vetëm All Inclusive dhe Ultra All Inclusive. Zgjidh datën e nisjes, zgjidh hotelin dhe na dërgo të dhënat e udhëtarëve. Pa pagesë online.",
+      "Fluturim + hotel + transfer në një çmim. Hotele 4 dhe 5 yje, All Inclusive dhe Ultra All Inclusive. Zgjidh datën e nisjes, zgjidh hotelin dhe na dërgo të dhënat e udhëtarëve. Pa pagesë online.",
     where: "Ku",
     date: "Data e nisjes",
     nights: "Netë",
@@ -126,6 +126,53 @@ export const labels = {
     waDates: "Datat",
     waPeople: "Persona",
     waPrice: "Çmimi",
+    travellers: "Udhëtarët",
+    calendarHint: "Ditët me kuqe kanë fluturim charter nga Shkupi. Prek një ditë.",
+    legendLast: "vende të fundit",
+    prevMonth: "Muaji i kaluar",
+    nextMonth: "Muaji tjetër",
+    searchingLong: "Po kërkojmë çmimet më të mira te ETC. Mund të zgjasë deri në 30 sekonda, mos e mbyll faqen.",
+    noneTitle: "Nuk ka hotele të lira për këtë datë",
+    noneText:
+      "Kjo nuk do të thotë se është mbyllur: provo një datë ose numër netësh tjetër, ose na shkruaj dhe e kontrollojmë ne.",
+    tryOther: "Zgjidh një datë tjetër",
+    retry: "Provo përsëri",
+    yourChoice: "Zgjedhja jote",
+    noRoomsHint: "Për më shumë se 3 dhoma na shkruaj në WhatsApp.",
+    filters: "Filtrat",
+    showFilters: "Filtrat",
+    hideFilters: "Mbyll filtrat",
+    clearFilters: "Pastro filtrat",
+    fName: "Emri i hotelit",
+    fNameHint: "Kërko hotel...",
+    fRegion: "Zona",
+    fPrice: "Çmimi gjithsej (€)",
+    fMin: "Nga",
+    fMax: "Deri",
+    fRoom: "Lloji i qëndrimit (dhoma)",
+    fStars: "Yjet",
+    fMeal: "Shërbimi",
+    fFac: "Facilitetet",
+    fBeach: "Distanca nga plazhi",
+    fAny: "Çdo distancë",
+    fBeachFront: "Direkt në plazh (deri 100 m)",
+    fUpTo: "Deri në",
+    showMoreFac: "Shfaq më shumë",
+    showLessFac: "Shfaq më pak",
+    sortBy: "Rendit",
+    sortPrice: "Çmimi: më i ulët",
+    sortPriceDesc: "Çmimi: më i lartë",
+    sortStars: "Yjet: më shumë",
+    sortName: "Emri A-Z",
+    shownOf: "nga",
+    rtStandard: "Standard",
+    rtSuperior: "Superior",
+    rtDeluxe: "Deluxe",
+    rtFamily: "Familjare",
+    rtSuite: "Suitë",
+    rtVilla: "Vilë / Bungalo",
+    rtOther: "Tjetër",
+    noMatch: "Asnjë hotel nuk i përshtatet filtrave. Pastro disa filtra.",
     askTitle: "Nuk po gjen atë që kërkon?",
     askText: "Na shkruaj datat dhe buxhetin, dhe ta gjejmë ne pushimin më të mirë.",
     ask: "Na shkruaj në WhatsApp",
@@ -135,7 +182,7 @@ export const labels = {
     eyebrow: "Egypt",
     title: "Holidays in Egypt, charter flights from Skopje",
     intro:
-      "Flight + hotel + transfer in one price. All Inclusive and Ultra All Inclusive only. Pick your departure date, choose a hotel and send us your travellers' details. No online payment.",
+      "Flight + hotel + transfer in one price. 4- and 5-star hotels, All Inclusive and Ultra All Inclusive. Pick your departure date, choose a hotel and send us your travellers' details. No online payment.",
     where: "Where",
     date: "Departure date",
     nights: "Nights",
@@ -249,6 +296,53 @@ export const labels = {
     waDates: "Dates",
     waPeople: "Guests",
     waPrice: "Price",
+    travellers: "Travellers",
+    calendarHint: "Days in red have a charter flight from Skopje. Tap one.",
+    legendLast: "last seats",
+    prevMonth: "Previous month",
+    nextMonth: "Next month",
+    searchingLong: "We are looking for the best prices at ETC. It can take up to 30 seconds, please keep this page open.",
+    noneTitle: "No hotels available for this date",
+    noneText:
+      "That does not mean it is closed: try another date or number of nights, or message us and we will check for you.",
+    tryOther: "Pick another date",
+    retry: "Try again",
+    yourChoice: "Your choice",
+    noRoomsHint: "For more than 3 rooms message us on WhatsApp.",
+    filters: "Filters",
+    showFilters: "Filters",
+    hideFilters: "Close filters",
+    clearFilters: "Clear filters",
+    fName: "Hotel name",
+    fNameHint: "Search hotel...",
+    fRegion: "Region",
+    fPrice: "Total price (€)",
+    fMin: "From",
+    fMax: "To",
+    fRoom: "Type of stay (room)",
+    fStars: "Stars",
+    fMeal: "Meal plan",
+    fFac: "Facilities",
+    fBeach: "Distance to the beach",
+    fAny: "Any distance",
+    fBeachFront: "Right on the beach (up to 100 m)",
+    fUpTo: "Up to",
+    showMoreFac: "Show more",
+    showLessFac: "Show less",
+    sortBy: "Sort",
+    sortPrice: "Price: lowest first",
+    sortPriceDesc: "Price: highest first",
+    sortStars: "Stars: most first",
+    sortName: "Name A-Z",
+    shownOf: "of",
+    rtStandard: "Standard",
+    rtSuperior: "Superior",
+    rtDeluxe: "Deluxe",
+    rtFamily: "Family",
+    rtSuite: "Suite",
+    rtVilla: "Villa / Bungalow",
+    rtOther: "Other",
+    noMatch: "No hotel matches these filters. Clear some of them.",
     askTitle: "Can't find what you are looking for?",
     askText: "Send us your dates and budget and we will find the best holiday for you.",
     ask: "Message us on WhatsApp",
@@ -325,7 +419,15 @@ export type RoomIn = { adults: number; childAges: number[] };
 export type Stay = { regionId: string; departure: string; nights: number; rooms: RoomIn[]; travellers: number };
 export type Flight = { direction?: string; flightNo?: string; date?: string; from?: string; to?: string; departTime?: string; arriveTime?: string };
 export type Found = { hotelId: string; name: string | null; offers: Offer[] };
-export type HotelInfo = { id: string; name: string; stars: number | null; photo: string | null; beach: number | null };
+export type HotelInfo = {
+  id: string;
+  name: string;
+  stars: number | null;
+  photo: string | null;
+  beach: number | null;
+  city: string | null;
+  facilities: string[] | null;
+};
 
 // ---------- helpers ----------
 export const day = (iso: string, plus = 0) => {
@@ -356,6 +458,20 @@ export function ageOn(birth: string, on: string) {
   return age;
 }
 
+// A simple room type from the room name, for the filter.
+export type RoomType = "standard" | "superior" | "deluxe" | "family" | "suite" | "villa" | "other";
+export const roomTypes: RoomType[] = ["standard", "superior", "deluxe", "family", "suite", "villa", "other"];
+export function roomType(room: string): RoomType {
+  const r = room.toLowerCase();
+  if (/family|bedroom|interconnect/.test(r)) return "family";
+  if (/suite|junior/.test(r)) return "suite";
+  if (/villa|bungalow|chalet|cottage/.test(r)) return "villa";
+  if (/deluxe|premium|luxury|prestige/.test(r)) return "deluxe";
+  if (/superior|executive|club|privilege/.test(r)) return "superior";
+  if (/standard|classic|double|twin|single|comfort|economy|garden|sea view|pool view|mountain|city view|room/.test(r)) return "standard";
+  return "other";
+}
+
 // The room name comes as "Standard Room · All-Inclusive": the board is shown on its own, so only the room is kept.
 export const roomName = (room: string) => room.split(" · ")[0];
 
@@ -374,6 +490,11 @@ export async function callPackages<T>(payload: Record<string, unknown>): Promise
   const data = (await res.json().catch(() => ({}))) as T & { error?: string };
   return { status: res.status, data };
 }
+
+export const weekdaysShort: Record<Lang, string[]> = {
+  sq: ["Hën", "Mar", "Mër", "Enj", "Pre", "Sht", "Die"],
+  en: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+};
 
 export const field =
   "min-h-[48px] w-full rounded-xl border border-white/15 bg-black px-3 text-base text-white outline-none transition focus:border-red-500";
