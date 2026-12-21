@@ -8,6 +8,8 @@ const MARKUP = 0.10; // used only when ETC sends no public price
 const ORIGIN = "SKP"; // charter flights leave from Skopje
 const BOARDS = ["AI", "UAI"]; // only All Inclusive and Ultra All Inclusive
 const MIN_STARS = 4; // only 4- and 5-star hotels are shown
+// Test and live keys give different prices, so their saved answers are kept apart.
+const mode = () => ((Deno.env.get("ETC_API_KEY") ?? "").trim().startsWith("etc_live") ? "live" : "test");
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false },
@@ -156,7 +158,7 @@ Deno.serve(async (req) => {
     if (action === "departures") {
       const regionId = typeof body.regionId === "string" ? body.regionId.slice(0, 60) : "";
       if (!regionId) return json(req, { error: "destination_required" }, 400);
-      const key = `dep:${regionId}`;
+      const key = `dep:${mode()}:${regionId}`;
       const fresh = new Date(Date.now() - 20 * 60 * 1000).toISOString();
       const { data: cached } = await db.from("etc_search_cache").select("result").eq("key", key).gte("created_at", fresh).maybeSingle();
       if (cached && !isOwner) return json(req, cached.result);
@@ -203,21 +205,23 @@ Deno.serve(async (req) => {
       const order = top && chosen.length > 0 ? chosen : null;
       const only = order ? new Set(order) : top && body.best === true ? await bestHotels() : null;
 
-      const cacheKey = JSON.stringify(["pkg4", regionId, body.departure, nights, rooms]);
+      const cacheKey = JSON.stringify(["pkg4", mode(), regionId, body.departure, nights, rooms]);
       const fresh = new Date(Date.now() - 30 * 60 * 1000).toISOString();
       const { data: cached } = await db.from("etc_search_cache").select("result").eq("key", cacheKey).gte("created_at", fresh).maybeSingle();
       if (cached && !isOwner) return json(req, { ...slim(cached.result as Record<string, unknown>, top, only, order), cached: true });
 
       const request = { regionId, departure: body.departure, nights, origin: ORIGIN, rooms, boards: BOARDS };
       // ETC sometimes answers "complete" with nothing while it is still asking the hotels, so an empty answer is tried again.
+      // In live mode ETC asks the hotels for the exact party: the first answer may say "complete: false" and a time to wait.
+      const deadline = Date.now() + 100_000;
       let ans: Record<string, unknown> = {};
-      for (let attempt = 0; attempt < 3; attempt++) {
-        for (let i = 0; i < 4; i++) {
+      for (let attempt = 0; attempt < 3 && Date.now() < deadline; attempt++) {
+        for (let i = 0; i < 14 && Date.now() < deadline; i++) {
           ans = await etc("/packages/availability", request);
           if (ans.complete !== false) break;
-          await sleep(Math.min(Number(ans.retryAfterMs) || 1500, 4000));
+          await sleep(Math.min(Number(ans.retryAfterMs) || 1500, 6000));
         }
-        if (((ans.hotels ?? []) as unknown[]).length > 0) break;
+        if (((ans.hotels ?? []) as unknown[]).length > 0 || ans.complete === false) break;
         await sleep(3000);
       }
 

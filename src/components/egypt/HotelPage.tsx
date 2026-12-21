@@ -144,7 +144,7 @@ export default function HotelPage({
       if (p.type === "ADL" && atDeparture < 18) return t.errAdultAge;
       if (p.type === "CHD") {
         const atReturn = ageOn(p.birthDate, returnDate);
-        if (p.age === null || (atDeparture !== p.age && atReturn !== p.age)) return t.errChildAge;
+        if (p.age === null || atReturn !== p.age) return t.errChildAge;
       }
     }
     if (!agree) return t.errConsent;

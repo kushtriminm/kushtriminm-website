@@ -90,3 +90,9 @@ $$;
 
 revoke all on function public.egypt_request_create(uuid, jsonb, jsonb, text, text) from public;
 grant execute on function public.egypt_request_create(uuid, jsonb, jsonb, text, text) to anon, authenticated;
+
+-- Live mode (applied to the live project): payment details and ETC's notes, and a list of webhook events already handled.
+alter table public.egypt_requests add column if not exists etc_payment jsonb;   -- ETC's pro-forma: deadline, due, paid, proformaNumber, bank
+alter table public.egypt_requests add column if not exists etc_note text;       -- ETC's question (info_requested) or reason for rejection
+create table if not exists public.etc_webhook_events (id text primary key, received_at timestamptz not null default now());
+alter table public.etc_webhook_events enable row level security;

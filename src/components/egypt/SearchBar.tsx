@@ -325,7 +325,10 @@ export default function SearchBar({
                   <Counter label={t.adults} value={r.adults} min={1} max={6} onChange={(n) => setRoom(i, { adults: n })} />
                   <Counter label={t.children} value={r.childAges.length} min={0} max={3} onChange={(n) => setChildren(i, n)} />
                   {r.childAges.length > 0 && (
-                    <div className="mt-2 grid grid-cols-3 gap-2">
+                    <p className="mt-2 text-[11px] text-neutral-500">{t.ageHint}</p>
+                  )}
+                  {r.childAges.length > 0 && (
+                    <div className="mt-1 grid grid-cols-3 gap-2">
                       {r.childAges.map((age, k) => (
                         <label key={k} className="block text-[10px] font-bold uppercase tracking-wide text-neutral-500">
                           {t.childAge} {k + 1}

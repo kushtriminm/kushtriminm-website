@@ -64,6 +64,13 @@ const boardCode = (b: unknown) => {
   return "";
 };
 
+// What ETC tells us about a booking besides the status: the pro-forma (after it accepts) and its notes.
+function extras(b: Record<string, unknown>) {
+  const pay = b.payment && typeof b.payment === "object" ? b.payment : null;
+  const note = text(b.rejectReason ?? b.infoRequest, 600);
+  return { etc_payment: pay, etc_note: note };
+}
+
 const text = (v: unknown, max = 300) => (typeof v === "string" ? v.slice(0, max) : v == null ? null : JSON.stringify(v).slice(0, max));
 
 // Maps ETC's own status words to ours.
@@ -137,7 +144,7 @@ async function send(r: Req, acceptPrice: boolean) {
 
   const st = text(booking.status, 60);
   await db.from("egypt_requests").update({
-    status: ourStatus(st), etc_booking_id: text(booking.id, 100), etc_status: st,
+    status: ourStatus(st), etc_booking_id: text(booking.id, 100), etc_status: st, ...extras(booking),
     etc_number: text(booking.number ?? booking.confirmation, 100), sent_at: new Date().toISOString(),
     price_eur: priceMoved ? newPrice : r.price_eur, net_amount: offer.net.amount,
     last_error: priceMoved ? `Price changed by ETC. Sent at €${newPrice} (was €${r.price_eur}).` : null, updated_at: new Date().toISOString(),
@@ -150,7 +157,7 @@ async function refresh(r: Req) {
   const b = await etc(`/bookings/${encodeURIComponent(r.etc_booking_id)}`);
   const st = text(b.status, 60);
   await db.from("egypt_requests").update({
-    status: ourStatus(st), etc_status: st, etc_number: text(b.number ?? b.confirmation, 100) ?? undefined, updated_at: new Date().toISOString(),
+    status: ourStatus(st), etc_status: st, ...extras(b), etc_number: text(b.number ?? b.confirmation, 100) ?? undefined, updated_at: new Date().toISOString(),
   }).eq("id", r.id);
   return { ok: true, etc_status: st, etc_number: text(b.number ?? b.confirmation, 100) };
 }

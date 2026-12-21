@@ -27,24 +27,60 @@ Deno.serve(async (req) => {
   const given = req.headers.get("x-cron-secret");
   if (!given || !c.cron_secret || !same(given, c.cron_secret)) return new Response("unauthorized", { status: 401 });
 
-  let body: { kind?: string; id?: string } = {};
+  let body: { kind?: string; id?: string; event?: string } = {};
   try { body = await req.json(); } catch { return new Response("bad_json", { status: 400 }); }
-  if (body.kind !== "egypt" || typeof body.id !== "string") return new Response("bad_request", { status: 400 });
+  if ((body.kind !== "egypt" && body.kind !== "etc") || typeof body.id !== "string") return new Response("bad_request", { status: 400 });
 
-  const { data: r } = await db.from("egypt_requests").select("ref,hotel_name,room,board,price_eur,stay,lead,notes,lang").eq("id", body.id).maybeSingle();
+  const { data: r } = await db.from("egypt_requests").select("ref,hotel_name,room,board,price_eur,stay,lead,notes,lang,etc_payment,etc_note").eq("id", body.id).maybeSingle();
   if (!r) return new Response("not_found", { status: 404 });
 
   const stay = (r.stay ?? {}) as { departure?: string; nights?: number; travellers?: number };
   const lead = (r.lead ?? {}) as { name?: string; phone?: string; email?: string };
-  const title = `Kërkesë e re Egjipt · ${r.ref}`;
-  const text = `${lead.name ?? ""} · ${r.hotel_name ?? "hotel"} · ${day(stay.departure ?? "")} · ${stay.nights ?? "?"} net · €${r.price_eur}`;
+  let title = `Kërkesë e re Egjipt · ${r.ref}`;
+  let text = `${lead.name ?? ""} · ${r.hotel_name ?? "hotel"} · ${day(stay.departure ?? "")} · ${stay.nights ?? "?"} net · €${r.price_eur}`;
+  let intro = "Klienti pret përgjigje brenda 30 minutave. Dërgoje te ETC nga paneli Egypt.";
+
+  // An answer from ETC about a request that was sent (webhook)
+  if (body.kind === "etc") {
+    const pay = (r.etc_payment ?? {}) as { due?: { amount?: number } | number; deadline?: string; proformaNumber?: string };
+    const due = typeof pay.due === "object" && pay.due ? (pay.due.amount ?? 0) / 100 : typeof pay.due === "number" ? pay.due / 100 : null;
+    const who = `${lead.name ?? ""} · ${r.hotel_name ?? ""}`;
+    const ev = body.event ?? "";
+    if (ev === "booking.accepted") {
+      title = `ETC e pranoi · ${r.ref}`;
+      text = `${who}. Paguaj pro-formën${due ? ` (€${due})` : ""}${pay.deadline ? ` deri ${String(pay.deadline).slice(0, 10)}` : ""}.`;
+      intro = "ETC e pranoi kërkesën. Hap Agent, shiko detajet e pagesës (IBAN, referenca) dhe paguaj pro-formën para afatit.";
+    } else if (ev === "booking.rejected") {
+      title = `ETC e refuzoi · ${r.ref}`;
+      text = `${who}. ${r.etc_note ?? ""}`.trim();
+      intro = "ETC e refuzoi kërkesën. Njofto klientin dhe ofroji një alternativë.";
+    } else if (ev === "booking.info_requested") {
+      title = `ETC kërkon informacion · ${r.ref}`;
+      text = `${who}. ${r.etc_note ?? ""}`.trim();
+      intro = "ETC ka pyetje për këtë rezervim. Përgjigju në portalin e ETC ose me email.";
+    } else if (ev === "booking.confirmed") {
+      title = `Konfirmuar nga ETC · ${r.ref}`;
+      text = `${who}. Rezervimi është konfirmuar.`;
+      intro = "Rezervimi u konfirmua. Njofto klientin.";
+    } else if (ev === "booking.expired") {
+      title = `Skadoi afati i pagesës · ${r.ref}`;
+      text = `${who}. Pro-forma nuk u pagua në kohë.`;
+      intro = "Rezervimi skadoi. Kontakto klientin dhe ETC nëse duhet ende.";
+    } else if (ev === "booking.cancelled") {
+      title = `Anuluar në ETC · ${r.ref}`;
+      text = who;
+      intro = "Rezervimi u anulua te ETC.";
+    } else {
+      return new Response(JSON.stringify({ skipped: true }), { headers: { "Content-Type": "application/json" } });
+    }
+  }
 
   // 1) Notifications on the phones / computers of the admins
   let pushed = 0;
   if (c.vapid_private) {
     webpush.setVapidDetails("mailto:info@kushtriminm.com", VAPID_PUBLIC, c.vapid_private);
     const { data: subs } = await db.from("admin_push_subscriptions").select("endpoint,p256dh,auth");
-    const payload = JSON.stringify({ title, body: text, url: "/agent-ctp0mmf8c0ho", tag: "egypt-" + r.ref });
+    const payload = JSON.stringify({ title, body: text, url: "/agent-ctp0mmf8c0ho", tag: (body.kind === "etc" ? "etc-" : "egypt-") + r.ref });
     for (const s of (subs ?? []) as { endpoint: string; p256dh: string; auth: string }[]) {
       try {
         await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 86400, urgency: "high" });
@@ -70,7 +106,7 @@ Deno.serve(async (req) => {
       ${row("Nisja", day(stay.departure ?? ""))}${row("Netë", stay.nights)}${row("Udhëtarë", stay.travellers)}
       ${row("Çmimi", "€" + r.price_eur)}${r.notes ? row("Shënim", r.notes) : ""}</table>
       <p style="margin-top:16px"><a href="${AGENT_URL}" style="background:#dc2626;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:bold">Hap Agent</a></p>
-      <p style="color:#888;font-size:12px">Klienti pret përgjigje brenda 30 minutave. Dërgoje te ETC nga paneli Egypt.</p></div>`;
+      <p style="color:#888;font-size:12px">${esc(intro)}</p></div>`;
     try {
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST",

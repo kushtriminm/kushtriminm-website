@@ -15,7 +15,7 @@ export const heroImages = [
     src: "/images/hero/maldives.jpg",
     sq: "Urë druri drejt vilave mbi ujë në Maldive",
     en: "Wooden jetty to overwater villas in the Maldives",
-    focus: "50% 68%",
+    focus: "50% 50%",
     drift: { x: "0%", y: "-0.6%" },
   },
   {

@@ -37,7 +37,25 @@ type Req = {
   etc_number: string | null;
   sent_at: string | null;
   last_error: string | null;
+  etc_payment: Payment | null;
+  etc_note: string | null;
 };
+
+// ETC's pro-forma (after it accepts a request). Amounts are in cents, as everywhere in ETC's API.
+type Payment = {
+  deadline?: string;
+  due?: { amount?: number; currency?: string } | number | null;
+  paid?: { amount?: number; currency?: string } | number | null;
+  proformaNumber?: string;
+  bank?: { beneficiary?: string; iban?: string; bank?: string; swift?: string; reference?: string } | null;
+};
+
+function cents(v: Payment["due"]): string | null {
+  if (v == null) return null;
+  const a = typeof v === "number" ? v : v.amount;
+  const c = typeof v === "number" ? "EUR" : (v.currency ?? "EUR");
+  return typeof a === "number" ? `${(a / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${c}` : null;
+}
 
 const filters = [
   ["new", "To send"],
@@ -131,6 +149,7 @@ export default function EgyptPanel({ sb }: { sb: SupabaseClient }) {
   }
 
   async function run(r: Req, action: "send" | "refresh" | "withdraw", extra: Record<string, unknown> = {}) {
+    if (action === "send" && !extra.accept_price && !window.confirm(`Send ${r.ref} (${r.hotel_name ?? "hotel"}, EUR ${r.price_eur}) to ETC as a booking request?`)) return;
     setBusy(r.id);
     setError("");
     setInfo("");
@@ -303,6 +322,27 @@ export default function EgyptPanel({ sb }: { sb: SupabaseClient }) {
                 {r.etc_number ? ` · ${r.etc_number}` : ""}
                 {r.sent_at ? ` · sent ${when(r.sent_at)}` : ""}
               </p>
+            )}
+            {r.etc_note && (
+              <p className="rounded-xl bg-amber-500/15 p-3 text-sm text-amber-200">
+                <span className="font-bold">ETC: </span>
+                {r.etc_note}
+              </p>
+            )}
+            {r.etc_payment && (r.etc_payment.proformaNumber || r.etc_payment.bank) && (
+              <div className="rounded-xl border border-blue-400/30 bg-blue-500/10 p-3 text-sm">
+                <p className="font-bold text-blue-200">Pay the pro-forma{r.etc_payment.proformaNumber ? ` ${r.etc_payment.proformaNumber}` : ""}</p>
+                <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-gray-200">
+                  {cents(r.etc_payment.due) && (<><dt className="text-gray-400">Amount</dt><dd className="font-bold">{cents(r.etc_payment.due)}</dd></>)}
+                  {r.etc_payment.deadline && (<><dt className="text-gray-400">Deadline</dt><dd className="font-bold">{r.etc_payment.deadline.slice(0, 10)}</dd></>)}
+                  {cents(r.etc_payment.paid) && (<><dt className="text-gray-400">Paid</dt><dd>{cents(r.etc_payment.paid)}</dd></>)}
+                  {r.etc_payment.bank?.beneficiary && (<><dt className="text-gray-400">Beneficiary</dt><dd>{r.etc_payment.bank.beneficiary}</dd></>)}
+                  {r.etc_payment.bank?.iban && (<><dt className="text-gray-400">IBAN</dt><dd className="break-all font-mono">{r.etc_payment.bank.iban}</dd></>)}
+                  {r.etc_payment.bank?.bank && (<><dt className="text-gray-400">Bank</dt><dd>{r.etc_payment.bank.bank}</dd></>)}
+                  {r.etc_payment.bank?.swift && (<><dt className="text-gray-400">SWIFT</dt><dd className="font-mono">{r.etc_payment.bank.swift}</dd></>)}
+                  {r.etc_payment.bank?.reference && (<><dt className="text-gray-400">Reference</dt><dd className="break-all font-mono">{r.etc_payment.bank.reference}</dd></>)}
+                </dl>
+              </div>
             )}
             {r.last_error && <p className="text-xs font-medium text-red-300">{r.last_error}</p>}
 

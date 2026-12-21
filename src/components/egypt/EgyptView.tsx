@@ -29,7 +29,7 @@ import {
   type Stay,
 } from "./shared";
 
-type SearchAnswer = { stay: Stay; flights: Flight[]; hotels: Found[] };
+type SearchAnswer = { stay: Stay; flights: Flight[]; hotels: Found[]; complete?: boolean };
 
 // The hotels shown as offers under the search (Serry Beach, Jaz Elite Asteria, Pickalbatros Citadel,
 // Rixos Premium Magawish, Steigenberger Aldau Beach, Jaz Elite Casa Del Mar Beach).
@@ -177,7 +177,12 @@ export default function EgyptView() {
     setHotelId(null);
     setFromFeatured(false);
     try {
-      const { status, data } = await callPackages<Partial<SearchAnswer>>({ action: "search", regionId, departure: date, nights, rooms });
+      let { status, data } = await callPackages<Partial<SearchAnswer>>({ action: "search", regionId, departure: date, nights, rooms });
+      // ETC may still be asking the hotels ("complete": false): ask again, up to two more times.
+      for (let again = 0; again < 2 && status < 400 && data.complete === false; again++) {
+        await new Promise((r) => setTimeout(r, 2500));
+        ({ status, data } = await callPackages<Partial<SearchAnswer>>({ action: "search", regionId, departure: date, nights, rooms }));
+      }
       if (status === 429 || data.error === "too_many" || data.error === "rate_limited") throw new Error("tooMany");
       if (data.error === "not_charter_date") throw new Error("notCharter");
       if (data.error === "stays_per_day") throw new Error("stayLimit");
