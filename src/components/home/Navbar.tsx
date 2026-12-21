@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion, type Variants } from "framer-motion";
-import { Menu, X, Phone, Search } from "lucide-react";
+import { Menu, X, Phone, Search, ChevronDown } from "lucide-react";
 import LangSwitch from "@/components/LangSwitch";
 import SearchDialog from "@/components/SearchDialog";
 import { useLang } from "@/components/LanguageProvider";
@@ -16,7 +16,8 @@ const labels = {
   sq: {
     home: "Kryefaqja",
     destinations: "Destinacionet",
-    egypt: "Egjipt",
+    egypt: "Egjipt 2027",
+    more: "Më shumë",
     hotels: "Ofertat",
     deals: "Të momentit",
     club: "Klubi",
@@ -34,7 +35,8 @@ const labels = {
   en: {
     home: "Home",
     destinations: "Destinations",
-    egypt: "Egypt",
+    egypt: "Egypt 2027",
+    more: "More",
     hotels: "Offers",
     deals: "Hot deals",
     club: "Club",
@@ -70,16 +72,51 @@ export default function Navbar() {
   const christmas = useChristmas();
   const reduce = useReducedMotion();
 
-  const links = [
+  // The main links stay in the bar; the others sit under "More" (a drop-down on desktop, a small block on phones).
+  const mainLinks = [
     { name: t.home, href: "/" },
     { name: t.destinations, href: "/destinations" },
     { name: t.egypt, href: "/egypt" },
     { name: t.hotels, href: "/offers" },
+  ];
+  const moreLinks = [
+    { name: t.deals, href: "/deals" },
     { name: t.club, href: "/klubi" },
     { name: t.gift, href: "/gift" },
+    { name: t.about, href: "/about" },
     { name: t.contact, href: "/contact" },
   ];
-  const desktopLinks = links.filter((link) => link.href !== "/");
+  const desktopLinks = mainLinks.filter((link) => link.href !== "/");
+  const moreActive = moreLinks.some((l) => pathname.startsWith(l.href));
+
+  // The "More" drop-down opens on hover, on tap and from the keyboard. It closes on a click outside, Escape or a new page.
+  const [moreOnPath, setMoreOnPath] = useState<string | null>(null);
+  const moreOpen = moreOnPath === pathname;
+  const moreRef = useRef<HTMLDivElement>(null);
+  const moreTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showMore = () => {
+    if (moreTimer.current) clearTimeout(moreTimer.current);
+    setMoreOnPath(pathname);
+  };
+  const hideMore = (delay = 120) => {
+    if (moreTimer.current) clearTimeout(moreTimer.current);
+    moreTimer.current = setTimeout(() => setMoreOnPath(null), delay);
+  };
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) setMoreOnPath(null);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMoreOnPath(null);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [moreOpen]);
 
   // The menu counts as open only on the page where it was opened,
   // so it closes automatically when the page changes.
@@ -167,6 +204,61 @@ export default function Navbar() {
                 </Link>
               );
             })}
+
+            <div
+              ref={moreRef}
+              className="relative"
+              onMouseEnter={showMore}
+              onMouseLeave={() => hideMore()}
+            >
+              <button
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={moreOpen}
+                onClick={() => (moreOpen ? setMoreOnPath(null) : showMore())}
+                className={`relative flex items-center gap-1 py-2 text-[15px] font-medium tracking-wide transition-colors duration-200 ${
+                  moreActive || moreOpen ? "text-white" : "text-white/65 hover:text-white"
+                }`}
+              >
+                {t.more}
+                <ChevronDown size={15} className={`transition-transform duration-200 ${moreOpen ? "rotate-180" : ""}`} />
+                {moreActive && <span className="absolute -bottom-0.5 left-0 h-[2px] w-full rounded-full bg-red-500" />}
+              </button>
+
+              <AnimatePresence>
+                {moreOpen && (
+                  <motion.div
+                    role="menu"
+                    initial={{ opacity: 0, y: reduce ? 0 : -6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: reduce ? 0 : -6 }}
+                    transition={{ duration: reduce ? 0 : 0.18, ease }}
+                    className="absolute right-0 top-full z-10 w-56 pt-3"
+                  >
+                    <div className="overflow-hidden rounded-2xl border border-white/15 bg-black/80 p-1.5 shadow-[0_16px_48px_rgba(0,0,0,0.5)] backdrop-blur-2xl">
+                      {moreLinks.map((link) => {
+                        const active = pathname.startsWith(link.href);
+                        return (
+                          <Link
+                            key={link.href}
+                            href={link.href}
+                            role="menuitem"
+                            onClick={() => setMoreOnPath(null)}
+                            aria-current={active ? "page" : undefined}
+                            className={`flex items-center justify-between rounded-xl px-4 py-2.5 text-[14px] font-medium transition-colors ${
+                              active ? "bg-white/10 text-white" : "text-white/70 hover:bg-white/10 hover:text-white"
+                            }`}
+                          >
+                            {link.name}
+                            {active && <span className="h-1.5 w-1.5 rounded-full bg-red-500" />}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
           </nav>
 
           {/* DESKTOP RIGHT SIDE */}
@@ -239,7 +331,7 @@ export default function Navbar() {
                 animate="show"
                 className="flex flex-col gap-1"
               >
-                {links.map((link) => {
+                {mainLinks.map((link) => {
                   const active =
                     link.href === "/"
                       ? pathname === "/"
@@ -263,6 +355,27 @@ export default function Navbar() {
                     </motion.div>
                   );
                 })}
+                <motion.div variants={itemVariants} className="mt-6 border-t border-white/10 pt-5">
+                  <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-white/40">{t.more}</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {moreLinks.map((link) => {
+                      const active = pathname.startsWith(link.href);
+                      return (
+                        <Link
+                          key={link.href}
+                          href={link.href}
+                          onClick={closeMenu}
+                          aria-current={active ? "page" : undefined}
+                          className={`flex min-h-[48px] items-center rounded-xl border px-4 text-[16px] font-medium transition-colors ${
+                            active ? "border-red-500/60 bg-red-600/10 text-white" : "border-white/10 text-white/75 hover:bg-white/10 hover:text-white"
+                          }`}
+                        >
+                          {link.name}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </motion.div>
               </motion.nav>
 
               {/* MOBILE ACTIONS */}
