@@ -51,7 +51,7 @@ const pages: { href: string; sq: string; en: string; words: string; club?: boole
   { href: "/offers", sq: "Ofertat", en: "Offers", words: "oferta udhetime guide guided tours autobus avion bus plane fluturim" },
   { href: "/destinations", sq: "Destinacionet", en: "Destinations", words: "destinacione udhetime vende destinations countries trips" },
   { href: "/destinations/antalya", sq: "Antalya, Turqi", en: "Antalya, Turkey", words: "turqi turkey antalya belek pushime plazh holidays beach" },
-  { href: "/destinations/egypt", sq: "Hurghada, Egjipt", en: "Hurghada, Egypt", words: "egjipt egypt hurghada hurgada" },
+  { href: "/egypt", sq: "Egjipt: pushime me charter nga Shkupi", en: "Egypt: charter holidays from Skopje", words: "egjipt egypt hurghada hurgada sharm el sheikh marsa alam charter paketa package all inclusive ultra fluturim flight hotel" },
   { href: "/destinations/greece", sq: "Greqi", en: "Greece", words: "greqi greece ishuj islands" },
   { href: "/destinations/dubai", sq: "Dubai, Emiratet", en: "Dubai, UAE", words: "dubai emirates emiratet abu dhabi uae" },
   { href: "/destinations/italy", sq: "Itali", en: "Italy", words: "itali italy italia rome rim milano milan napoli sicili puglia" },

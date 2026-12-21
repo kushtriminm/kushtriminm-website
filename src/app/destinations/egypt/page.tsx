@@ -1,12 +1,6 @@
-import type { Metadata } from "next";
-import DestinationPageView from "@/components/destination/DestinationPageView";
-import { destinationPages } from "@/data/destination-pages";
+import { permanentRedirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Hurghada, Egypt | Kushtrimi NM Worldwide",
-  description: "Pushime në Hurghada: resorte all inclusive dhe aventura në Detin e Kuq. Pyet për ofertë.",
-};
-
+// The Egypt page moved to /egypt (charter packages with live prices).
 export default function Page() {
-  return <DestinationPageView data={destinationPages.egypt} />;
+  permanentRedirect("/egypt");
 }

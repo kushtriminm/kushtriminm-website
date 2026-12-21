@@ -4,14 +4,14 @@ const isDev = process.env.NODE_ENV !== "production";
 
 // What the pages are allowed to load. Everything else is blocked by the browser.
 // Allowed on purpose: Meta Pixel (facebook), Google Maps embed (Location section),
-// Supabase (database + uploaded photos) and the Unsplash photos used on a few pages.
+// Supabase (database + uploaded photos), the Unsplash photos used on a few pages and the hotel photos of ETC Travel (Egypt page).
 // If something stops working after a change, look for its address here.
 const csp = [
   "default-src 'self'",
   // Next.js and the Meta Pixel start with small inline scripts.
   `script-src 'self' 'unsafe-inline' https://connect.facebook.net${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://*.supabase.co https://images.unsplash.com https://www.facebook.com",
+  "img-src 'self' data: blob: https://*.supabase.co https://images.unsplash.com https://etc.mk https://www.facebook.com",
   "font-src 'self' data:",
   `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.facebook.com https://connect.facebook.net${isDev ? " ws://localhost:* http://localhost:*" : ""}`,
   // Google Maps may send the visitor through other Google addresses (for example the cookie consent page).
