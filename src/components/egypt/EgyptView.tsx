@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { MapPin, MessageCircle, Plane, RefreshCw, SlidersHorizontal, Star } from "lucide-react";
+import { List as ListIcon, Map as MapIcon, MapPin, MessageCircle, Plane, RefreshCw, SlidersHorizontal, Star } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { supabase } from "@/lib/supabase";
 import { Activities, FeaturedOffers, type Featured } from "./Extras";
 import Tilt from "@/components/ui/Tilt";
+import ResultsMap, { type Area } from "./ResultsMap";
 import Filters, { noFilt, type Facets, type Filt } from "./Filters";
 import HotelPage from "./HotelPage";
 import SearchBar from "./SearchBar";
@@ -42,6 +43,11 @@ const FEATURED_IDS = [
   "cmwzj1th902iuqeq1b9gd3pbz",
   "cmwzj1w050380qeq1tgr6gzia",
   "cmwzj1td502hiqeq1hzdxs1nr",
+  // reserves: they fill the row when one of the first eight has no price on that date
+  "cmwzj1tnm02kuqeq1df3kdj10",
+  "cmwzj1vzi037uqeq1k243o8l2",
+  "cmwzj1w0t0386qeq19pc08xr4",
+  "cmwzj1thx02j0qeq17zcw1nfr",
 ];
 
 const HOTEL_COLUMNS =
@@ -75,6 +81,7 @@ export default function EgyptView() {
   const [filt, setFilt] = useState<Filt>(noFilt);
   const [sort, setSort] = useState<"price" | "priceDesc" | "stars" | "name">("price");
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [view, setView] = useState<"list" | "map">("list");
   const [shown, setShown] = useState(12);
   const [hotelId, setHotelId] = useState<string | null>(null);
   const results = useRef<HTMLDivElement>(null);
@@ -106,13 +113,13 @@ export default function EgyptView() {
         if (!first || !n) return setFeaturedLoading(false);
         try {
           const r = await callPackages<Partial<SearchAnswer>>({
-            action: "search", regionId, departure: first.date, nights: n, rooms: [{ adults: 2, childAges: [] }], top: 8, hotelIds: FEATURED_IDS,
+            action: "search", regionId, departure: first.date, nights: n, rooms: [{ adults: 2, childAges: [] }], top: 12, hotelIds: FEATURED_IDS,
           });
           if (!alive) return;
           if (r.status < 400 && r.data.hotels && r.data.stay) {
             const content = await loadContent(r.data.hotels.map((h) => h.hotelId));
             if (!alive) return;
-            setFeatured({ stay: r.data.stay, hotels: r.data.hotels, content });
+            setFeatured({ stay: r.data.stay, hotels: r.data.hotels.slice(0, 8), content });
             offerFlights.current = r.data.flights ?? [];
           }
         } catch {
@@ -221,6 +228,19 @@ export default function EgyptView() {
   const priceBounds = useMemo<[number, number]>(() => {
     const all = base.flatMap((h) => h.offers.map((o) => o.price));
     return all.length ? [Math.min(...all), Math.max(...all)] : [0, 0];
+  }, [base]);
+
+  // The areas (cities) of the results with how many hotels and the lowest price, for the map view.
+  const areas = useMemo<Area[]>(() => {
+    const m = new Map<string, Area>();
+    for (const h of base) {
+      const city = h.info.city;
+      if (!city) continue;
+      const from = Math.min(...h.offers.map((o) => o.price));
+      const a = m.get(city);
+      m.set(city, a ? { city, count: a.count + 1, from: Math.min(a.from, from) } : { city, count: 1, from });
+    }
+    return Array.from(m.values()).sort((a, b) => b.count - a.count);
   }, [base]);
 
   const list = useMemo(() => {
@@ -356,6 +376,26 @@ export default function EgyptView() {
                   </span>
                 </p>
                 <div className="flex flex-wrap gap-2">
+                  <div className="inline-flex rounded-full border border-white/20 p-0.5" role="group">
+                    {(
+                      [
+                        ["list", t.viewList, ListIcon],
+                        ["map", t.viewMap, MapIcon],
+                      ] as const
+                    ).map(([id, name, Icon]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => setView(id)}
+                        aria-pressed={view === id}
+                        className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-4 text-sm font-bold transition ${
+                          view === id ? "bg-red-600 text-white" : "text-gray-300 hover:text-white"
+                        }`}
+                      >
+                        <Icon size={15} /> {name}
+                      </button>
+                    ))}
+                  </div>
                   <button
                     type="button"
                     onClick={() => setFiltersOpen((v) => !v)}
@@ -384,6 +424,20 @@ export default function EgyptView() {
                   <Filters t={t} lang={lang} filt={filt} setFilt={(f) => { setFilt(f); setShown(12); }} facets={facets} priceBounds={priceBounds} active={activeFilters} />
                 </aside>
                 <div className="min-w-0">
+              {view === "map" && (
+                <div className="mb-5">
+                  <ResultsMap
+                    t={t}
+                    lang={lang}
+                    areas={areas}
+                    selected={filt.cities.length === 1 ? filt.cities[0] : null}
+                    onSelect={(city) => {
+                      setFilt({ ...filt, cities: city ? [city] : [] });
+                      setShown(12);
+                    }}
+                  />
+                </div>
+              )}
               {list.length === 0 && base.length > 0 ? (
                 <p className="rounded-2xl border border-white/10 bg-neutral-900 p-6 text-center text-gray-300">{t.noMatch}</p>
               ) : list.length === 0 ? (

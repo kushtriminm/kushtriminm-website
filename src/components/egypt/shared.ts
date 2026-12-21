@@ -157,6 +157,11 @@ export const labels = {
     fAny: "Çdo distancë",
     fBeachFront: "Direkt në plazh (deri 100 m)",
     fUpTo: "Deri në",
+    viewList: "Lista",
+    viewMap: "Harta",
+    pickArea: "Zgjidh zonën",
+    allAreas: "Të gjitha zonat",
+    location: "Lokacioni",
     people: "persona",
     readMore: "Lexo më shumë",
     readLess: "Lexo më pak",
@@ -352,6 +357,11 @@ export const labels = {
     fAny: "Any distance",
     fBeachFront: "Right on the beach (up to 100 m)",
     fUpTo: "Up to",
+    viewList: "List",
+    viewMap: "Map",
+    pickArea: "Pick an area",
+    allAreas: "All areas",
+    location: "Location",
     people: "guests",
     readMore: "Read more",
     readLess: "Read less",
@@ -547,5 +557,5 @@ export const weekdaysShort: Record<Lang, string[]> = {
 };
 
 export const field =
-  "min-h-[48px] w-full rounded-xl border border-white/15 bg-black px-3 text-base text-white outline-none transition focus:border-red-500";
+  "min-h-[48px] w-full rounded-xl border border-white/20 bg-neutral-950 px-3 text-base text-white outline-none transition placeholder:text-gray-600 focus:border-red-500 focus:ring-2 focus:ring-red-600/30";
 export const labelClass = "mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-gray-400";

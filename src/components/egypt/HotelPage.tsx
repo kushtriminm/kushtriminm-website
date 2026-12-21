@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, Check, Loader2, MapPin, MessageCircle, Plane, Star } from "lucide-react";
+import { mapSrc } from "./ResultsMap";
 import { useLang } from "@/components/LanguageProvider";
 import { supabase } from "@/lib/supabase";
 import {
@@ -210,7 +211,7 @@ export default function HotelPage({
     ];
     return (
       <section className="px-5 pb-20 pt-28 sm:pt-36">
-        <div className="mx-auto max-w-xl rounded-3xl border border-white/10 bg-neutral-900 p-6 text-center sm:p-9">
+        <div className="mx-auto max-w-xl rounded-3xl border border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black shadow-[0_12px_40px_-16px_rgba(220,38,38,0.4)] p-6 text-center sm:p-9">
           <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-green-600/20 text-green-400">
             <Check size={28} />
           </span>
@@ -300,8 +301,8 @@ export default function HotelPage({
         <div className="mt-8 grid gap-8 lg:grid-cols-[1.6fr_1fr]">
           <div className="order-2 lg:order-1">
             {/* The trip */}
-            <div className="rounded-3xl border border-white/10 bg-neutral-900 p-5">
-              <h2 className="text-sm font-extrabold uppercase tracking-wider text-gray-300">{t.yourTrip}</h2>
+            <div className="rounded-3xl border border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black shadow-[0_12px_40px_-16px_rgba(220,38,38,0.4)] p-5">
+              <h2 className="flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider text-white before:h-4 before:w-1 before:rounded-full before:bg-red-600">{t.yourTrip}</h2>
               <p className="mt-2 text-sm text-gray-300">{partyText}</p>
               <ul className="mt-3 space-y-2 text-sm">
                 {out && (
@@ -326,7 +327,7 @@ export default function HotelPage({
 
             {text && (
               <div className="mt-6">
-                <h2 className="text-sm font-extrabold uppercase tracking-wider text-gray-300">{t.about}</h2>
+                <h2 className="flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider text-white before:h-4 before:w-1 before:rounded-full before:bg-red-600">{t.about}</h2>
                 <p className={`mt-2 text-sm leading-relaxed text-gray-300 ${readMore ? "" : "line-clamp-4"}`}>{text}</p>
                 {text.length > 240 && (
                   <button type="button" onClick={() => setReadMore((v) => !v)} className="mt-1 min-h-[40px] text-sm font-bold text-red-400 hover:text-red-300">
@@ -337,10 +338,10 @@ export default function HotelPage({
             )}
             {detail && detail.facilities.length > 0 && (
               <div className="mt-6">
-                <h2 className="text-sm font-extrabold uppercase tracking-wider text-gray-300">{t.facilities}</h2>
+                <h2 className="flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider text-white before:h-4 before:w-1 before:rounded-full before:bg-red-600">{t.facilities}</h2>
                 <ul className="mt-3 flex flex-wrap gap-2">
                   {(allFacs ? detail.facilities : detail.facilities.slice(0, 10)).map((f) => (
-                    <li key={f} className="rounded-full border border-white/15 px-3 py-1.5 text-xs text-gray-300">{f}</li>
+                    <li key={f} className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-gray-200">{f}</li>
                   ))}
                 </ul>
                 {detail.facilities.length > 10 && (
@@ -350,17 +351,30 @@ export default function HotelPage({
                 )}
               </div>
             )}
+
+            <div className="mt-6">
+              <h2 className="flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider text-white before:h-4 before:w-1 before:rounded-full before:bg-red-600">{t.location}</h2>
+              <div className="mt-3 overflow-hidden rounded-2xl border border-red-600/40">
+                <iframe
+                  title={info.name}
+                  src={mapSrc(`${info.name.replace(/\s*\(.*?\)/g, "")}, ${info.city ?? ""}, Egypt`, 14, lang)}
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  className="h-[240px] w-full border-0 sm:h-[300px]"
+                />
+              </div>
+            </div>
           </div>
 
           {/* Offers (first on a phone, because that is what the visitor came for) */}
           <div className="order-1 lg:order-2">
-            <h2 className="text-sm font-extrabold uppercase tracking-wider text-gray-300">{t.offersTitle}</h2>
+            <h2 className="flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider text-white before:h-4 before:w-1 before:rounded-full before:bg-red-600">{t.offersTitle}</h2>
             <ul className="mt-3 space-y-3">
               {sorted.map((o) => {
                 const on = o.id === offerId;
                 const c = cancellation(o);
                 return (
-                  <li key={o.id} className={`rounded-2xl border p-4 ${on ? "border-red-500 bg-red-600/10" : "border-white/10 bg-neutral-900"}`}>
+                  <li key={o.id} className={`rounded-2xl border p-4 transition ${on ? "border-red-500 bg-gradient-to-b from-red-950/60 to-neutral-950 shadow-[0_12px_40px_-12px_rgba(220,38,38,0.55)]" : "border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black shadow-[0_12px_40px_-16px_rgba(220,38,38,0.4)]"}`}>
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="font-bold leading-snug">{roomName(o.room)}</p>
@@ -399,11 +413,11 @@ export default function HotelPage({
         {/* Traveller form */}
         {offer && (
           <div ref={formRef} className="mt-10 scroll-mt-24">
-            <form onSubmit={submit} className="rounded-3xl border border-white/10 bg-neutral-900 p-4 sm:p-8">
+            <form onSubmit={submit} className="rounded-3xl border border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black shadow-[0_12px_40px_-16px_rgba(220,38,38,0.4)] p-4 sm:p-8">
               <h2 className="text-xl font-extrabold">{t.formTitle}</h2>
               <p className="mt-2 text-sm leading-relaxed text-gray-300">{t.formIntro}</p>
 
-              <div className="mt-5 rounded-2xl border border-white/10 bg-black/40 p-4 text-sm">
+              <div className="mt-5 rounded-2xl border border-red-600/30 bg-gradient-to-br from-red-950/40 to-black p-4 text-sm">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">{t.summary}</p>
                 <p className="mt-1 font-bold">{info.name}</p>
                 <p className="text-gray-300">{roomName(offer.room)} · {board(offer.board)}</p>
@@ -414,7 +428,7 @@ export default function HotelPage({
               </div>
 
               {/* Contact */}
-              <h3 className="mt-7 text-sm font-extrabold uppercase tracking-wider text-gray-300">{t.contact}</h3>
+              <h3 className="mt-7 flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider text-white before:h-4 before:w-1 before:rounded-full before:bg-red-600">{t.contact}</h3>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <div className="sm:col-span-2">
                   <label className={labelClass} htmlFor="eg-name">{t.fullName}</label>
@@ -435,7 +449,7 @@ export default function HotelPage({
                 const adultNo = people.slice(0, i + 1).filter((x) => x.type === "ADL").length;
                 const childNo = people.slice(0, i + 1).filter((x) => x.type === "CHD").length;
                 return (
-                  <div key={i} className="mt-6 rounded-2xl border border-white/10 p-4">
+                  <div key={i} className="mt-6 rounded-2xl border border-white/10 bg-black/30 p-4">
                     <h3 className="text-sm font-extrabold">
                       {p.type === "ADL" ? `${t.adult} ${adultNo}` : `${t.child} ${childNo} (${p.age} ${t.years})`}
                     </h3>
