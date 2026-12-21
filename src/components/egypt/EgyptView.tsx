@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { MapPin, MessageCircle, Plane, RefreshCw, SlidersHorizontal, Star } from "lucide-react";
+import { MapPin, MessageCircle, Plane, RefreshCw, SlidersHorizontal, Star, X } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { supabase } from "@/lib/supabase";
 import { Activities, FeaturedOffers, type Featured } from "./Extras";
@@ -95,6 +95,8 @@ export default function EgyptView() {
   const [filt, setFilt] = useState<Filt>(noFilt);
   const [sort, setSort] = useState<"price" | "priceDesc" | "stars" | "name">("price");
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // The floating "Filters" button on phones shows while the results are on screen.
+  const [inResults, setInResults] = useState(false);
   const [shown, setShown] = useState(12);
   const [hotelId, setHotelId] = useState<string | null>(null);
   // A hotel chosen by name in the search box: the results then show only that hotel.
@@ -149,6 +151,24 @@ export default function EgyptView() {
       alive = false;
     };
   }, [regionId]);
+
+  useEffect(() => {
+    const el = results.current;
+    if (!el || !answer) return setInResults(false);
+    const io = new IntersectionObserver(([e]) => setInResults(e.isIntersecting), { threshold: 0, rootMargin: "-80px 0px -80px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [answer, hotelId]);
+
+  // The filters sheet locks the page behind it.
+  useEffect(() => {
+    if (!filtersOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [filtersOpen]);
 
   function changeRegion(id: string) {
     if (id === regionId) return;
@@ -393,15 +413,6 @@ export default function EgyptView() {
                   </span>
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setFiltersOpen((v) => !v)}
-                    aria-expanded={filtersOpen}
-                    className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-white/25 px-4 text-sm font-bold lg:hidden"
-                  >
-                    <SlidersHorizontal size={15} /> {t.showFilters}
-                    {activeFilters > 0 && <span className="rounded-full bg-red-600 px-1.5 text-xs">{activeFilters}</span>}
-                  </button>
                   <select
                     aria-label={t.sortBy}
                     value={sort}
@@ -417,7 +428,7 @@ export default function EgyptView() {
               </div>
 
               <div className="mt-5 lg:grid lg:grid-cols-[17.5rem_1fr] lg:items-start lg:gap-6">
-                <aside className={`${filtersOpen ? "block" : "hidden"} mb-5 lg:sticky lg:top-24 lg:mb-0 lg:block lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto`}>
+                <aside className="mb-5 hidden lg:sticky lg:top-24 lg:mb-0 lg:block lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
                   <Filters t={t} lang={lang} filt={filt} setFilt={(f) => { setFilt(f); setShown(12); }} facets={facets} priceBounds={priceBounds} active={activeFilters} />
                 </aside>
                 <div className="min-w-0">
@@ -536,6 +547,44 @@ export default function EgyptView() {
 
         </div>
       </section>
+
+      {answer && (inResults || filtersOpen) && (
+        <button
+          type="button"
+          onClick={() => setFiltersOpen(true)}
+          aria-label={t.showFilters}
+          className="fixed bottom-5 left-1/2 z-[55] inline-flex min-h-[48px] -translate-x-1/2 items-center gap-2 rounded-full bg-red-600 px-6 text-sm font-bold text-white shadow-xl shadow-black/50 transition active:scale-95 lg:hidden"
+        >
+          <SlidersHorizontal size={16} /> {t.showFilters}
+          {activeFilters > 0 && <span className="rounded-full bg-white px-1.5 text-xs font-extrabold text-red-600">{activeFilters}</span>}
+        </button>
+      )}
+
+      {answer && filtersOpen && (
+        <div className="fixed inset-0 z-[90] lg:hidden" role="dialog" aria-modal="true" aria-label={t.showFilters}>
+          <div className="absolute inset-0 bg-black/70" onClick={() => setFiltersOpen(false)} />
+          <div className="absolute inset-x-0 bottom-0 flex max-h-[88vh] flex-col rounded-t-3xl border-t border-white/15 bg-neutral-950">
+            <div className="flex items-center justify-between px-5 pb-2 pt-4">
+              <p className="text-lg font-extrabold">{t.showFilters}</p>
+              <button type="button" onClick={() => setFiltersOpen(false)} aria-label="Close" className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10">
+                <X size={18} />
+              </button>
+            </div>
+            <div className="overflow-y-auto px-5 pb-4">
+              <Filters t={t} lang={lang} filt={filt} setFilt={(f) => { setFilt(f); setShown(12); }} facets={facets} priceBounds={priceBounds} active={activeFilters} />
+            </div>
+            <div className="border-t border-white/10 p-4">
+              <button
+                type="button"
+                onClick={() => setFiltersOpen(false)}
+                className="min-h-[50px] w-full rounded-full bg-red-600 text-sm font-bold text-white"
+              >
+                {t.showHotels} ({list.length})
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {!answer && <FeaturedOffers t={t} data={featured} loading={featuredLoading} onOpen={openOffer} />}
 
