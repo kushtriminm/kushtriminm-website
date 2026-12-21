@@ -234,23 +234,6 @@ export default function SearchBar({
             {departures && departures.length === 0 && <p className="text-sm text-neutral-600">{t.noDates}</p>}
             {departures && departures.length > 0 && (
               <>
-                <p className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-500">{t.howMany}</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {unionNights.map((n) => (
-                    <button
-                      key={n}
-                      type="button"
-                      onClick={() => onNights(n)}
-                      aria-pressed={n === nights}
-                      className={`min-h-[40px] rounded-full border px-4 text-sm font-bold transition ${
-                        n === nights ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 hover:border-neutral-900"
-                      }`}
-                    >
-                      {n} {t.nightsLabel}
-                    </button>
-                  ))}
-                </div>
-                <div className="my-4 border-t border-neutral-200" />
                 <DepartureCalendar key={`${regionId}-${nights}`} departures={validDeps} selected={date} onPick={onDate} lang={lang} t={t} />
                 <p className="mt-3 text-xs text-neutral-500">{t.priceNote}</p>
                 <div className="mt-3 flex items-center justify-between gap-3 border-t border-neutral-200 pt-3">
