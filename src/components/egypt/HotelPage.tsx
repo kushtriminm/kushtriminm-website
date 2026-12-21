@@ -21,6 +21,8 @@ import {
   type HotelInfo,
   type Offer,
   type PartnerInfo,
+  euro2,
+  partnerCommission,
   type Stay,
 } from "./shared";
 
@@ -211,7 +213,6 @@ export default function HotelPage({
       `${t.waPeople}: ${stay.travellers}`,
       `${t.waPrice}: ${euro(done.price)}`,
     ];
-    const commission = partner ? Math.round(done.price * partner.pct) / 100 : 0;
     return (
       <section className="px-5 pb-20 pt-28 sm:pt-36">
         <div className="mx-auto max-w-xl rounded-3xl border border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black p-6 text-center sm:p-9">
@@ -233,11 +234,6 @@ export default function HotelPage({
             <p className="text-gray-300">{partyText}</p>
             <p className="mt-1 text-gray-300">{offer ? `${roomName(offer.room)} · ${board(offer.board)}` : ""}</p>
             <p className="mt-2 text-lg font-extrabold">{euro(done.price)}</p>
-            {partner && (
-              <p className="mt-1 text-sm font-semibold text-green-400">
-                {lang === "sq" ? "Komisioni juaj" : "Your commission"}: {euro(commission)} ({partner.pct}%)
-              </p>
-            )}
           </div>
           {partner ? (
             <button
@@ -395,11 +391,6 @@ export default function HotelPage({
                       <div className="shrink-0 text-right">
                         <p className="text-xl font-extrabold leading-none">{euro(o.price)}</p>
                         <p className="mt-1 text-[11px] text-gray-400">~{euro(o.perPerson)} {t.perPerson}</p>
-                        {partner && (
-                          <p className="mt-1 text-[11px] font-bold text-green-400">
-                            {lang === "sq" ? "Komisioni" : "Commission"}: {euro((o.price * partner.pct) / 100)}
-                          </p>
-                        )}
                       </div>
                     </div>
                     <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold">
@@ -538,10 +529,22 @@ export default function HotelPage({
 
               {error && <p role="alert" className="mt-4 text-sm font-medium text-red-400">{error}</p>}
 
+              {partner && offer && (
+                <div className="mt-6 flex items-center justify-between gap-3 rounded-2xl border border-green-500/30 bg-green-500/10 px-4 py-3">
+                  <span className="text-sm font-semibold text-green-200">{lang === "sq" ? "Komisioni juaj" : "Your commission"}</span>
+                  <span className="text-lg font-extrabold text-green-300">
+                    {euro2(partnerCommission(partner, offer.price, stay.travellers))}
+                    <span className="ml-1.5 text-xs font-semibold text-green-400/80">
+                      {partner.type === "pct" ? `${partner.value}%` : `${euro2(partner.value)} ${lang === "sq" ? "për person" : "per person"}`}
+                    </span>
+                  </span>
+                </div>
+              )}
+
               <button
                 type="submit"
                 disabled={sending}
-                className="mt-6 flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full bg-red-600 px-6 text-sm font-bold uppercase tracking-wide transition hover:bg-red-500 disabled:opacity-60"
+                className={`${partner ? "mt-3" : "mt-6"} flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full bg-red-600 px-6 text-sm font-bold uppercase tracking-wide transition hover:bg-red-500 disabled:opacity-60`}
               >
                 {sending && <Loader2 size={18} className="animate-spin" />}
                 {sending ? t.sending : t.submit}

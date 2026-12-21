@@ -358,7 +358,7 @@ export default function EgyptView({ partner }: { partner?: PartnerInfo } = {}) {
   return (
     <>
       {/* Top */}
-      <section className="relative px-5 pb-10 pt-28 sm:pb-14 sm:pt-52">
+      <section className={`relative px-5 pb-10 sm:pb-14 ${partner ? "pt-44 sm:pt-60" : "pt-28 sm:pt-52"}`}>
         <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
           {/* A wide photo of the coast, slowly drifting like on the other pages */}
           <motion.div
