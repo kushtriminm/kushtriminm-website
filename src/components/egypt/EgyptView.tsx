@@ -40,6 +40,8 @@ const FEATURED_IDS = [
   "cmwzj1v6j02ziqeq12byo68ap",
   "cmwzj1vx70376qeq1hl1r31bf",
   "cmwzj1th902iuqeq1b9gd3pbz",
+  "cmwzj1w050380qeq1tgr6gzia",
+  "cmwzj1td502hiqeq1hzdxs1nr",
 ];
 
 const HOTEL_COLUMNS =
@@ -104,7 +106,7 @@ export default function EgyptView() {
         if (!first || !n) return setFeaturedLoading(false);
         try {
           const r = await callPackages<Partial<SearchAnswer>>({
-            action: "search", regionId, departure: first.date, nights: n, rooms: [{ adults: 2, childAges: [] }], top: 6, hotelIds: FEATURED_IDS,
+            action: "search", regionId, departure: first.date, nights: n, rooms: [{ adults: 2, childAges: [] }], top: 8, hotelIds: FEATURED_IDS,
           });
           if (!alive) return;
           if (r.status < 400 && r.data.hotels && r.data.stay) {
@@ -309,9 +311,9 @@ export default function EgyptView() {
             transition={reduceMotion ? { duration: 0 } : { duration: 28, repeat: Infinity, ease: "easeInOut" }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/destinations/egypt/reef.jpg" alt="" className="h-full w-full object-cover object-[center_72%]" />
+            <img src="/images/destinations/egypt/reef.jpg" alt="" className="h-full w-full object-cover object-[60%_55%]" />
           </motion.div>
-          <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/15 to-black" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/20 to-black" />
           <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/10 to-transparent" />
         </div>
         <div className="relative mx-auto max-w-6xl">
@@ -413,7 +415,7 @@ export default function EgyptView() {
                     const boards = Array.from(new Set<string>(h.offers.map((o) => o.board as string)));
                     return (
                       <li key={h.hotelId}>
-                       <Tilt max={3} className="overflow-hidden rounded-3xl border border-white/10 bg-neutral-900 transition hover:border-white/25">
+                       <Tilt max={3} className="overflow-hidden rounded-3xl border border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black shadow-[0_12px_40px_-16px_rgba(220,38,38,0.4)] transition duration-300 hover:border-red-500">
                         <div className="grid sm:grid-cols-[16rem_1fr]">
                           <div className="relative aspect-[16/10] bg-gradient-to-br from-neutral-800 to-neutral-950 sm:aspect-auto sm:min-h-[11rem]">
                             {info.photo ? (
