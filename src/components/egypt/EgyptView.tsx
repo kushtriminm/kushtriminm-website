@@ -54,11 +54,24 @@ const FEATURED_IDS = [
 const HOTEL_COLUMNS =
   "id,name,stars,photo:photos->0->>url,beach:data->beachDistanceM,city:data->address->city->name->>en,facilities:data->facilities";
 
+// Hotels already loaded in this visit are kept, so a new search or the next page does not ask for them again.
+const hotelMemory = new Map<string, HotelInfo>();
+
 async function loadContent(ids: string[]): Promise<Record<string, HotelInfo>> {
   const map: Record<string, HotelInfo> = {};
-  if (ids.length === 0) return map;
-  const { data: rows } = await supabase.from("etc_hotels").select(HOTEL_COLUMNS).in("id", ids);
-  for (const r of (rows ?? []) as unknown as HotelInfo[]) map[r.id] = r;
+  const missing: string[] = [];
+  for (const id of ids) {
+    const known = hotelMemory.get(id);
+    if (known) map[id] = known;
+    else missing.push(id);
+  }
+  if (missing.length > 0) {
+    const { data: rows } = await supabase.from("etc_hotels").select(HOTEL_COLUMNS).in("id", missing);
+    for (const r of (rows ?? []) as unknown as HotelInfo[]) {
+      hotelMemory.set(r.id, r);
+      map[r.id] = r;
+    }
+  }
   return map;
 }
 
@@ -99,6 +112,8 @@ export default function EgyptView() {
   // and the cheapest offers of that flight are shown under the search.
   useEffect(() => {
     let alive = true;
+    // The details of the offered hotels are known in advance: they load while the dates and prices are on their way.
+    const featuredContent = loadContent(FEATURED_IDS).catch(() => ({}) as Record<string, HotelInfo>);
     callPackages<{ items?: Departure[] }>({ action: "departures", regionId })
       .then(async ({ status, data }) => {
         if (!alive) return;
@@ -119,7 +134,7 @@ export default function EgyptView() {
           });
           if (!alive) return;
           if (r.status < 400 && r.data.hotels && r.data.stay) {
-            const content = await loadContent(r.data.hotels.map((h) => h.hotelId));
+            const content = { ...(await featuredContent), ...(await loadContent(r.data.hotels.map((h) => h.hotelId))) };
             if (!alive) return;
             setFeatured({ stay: r.data.stay, hotels: r.data.hotels.slice(0, 8), content });
             offerFlights.current = r.data.flights ?? [];
@@ -321,7 +336,7 @@ export default function EgyptView() {
   return (
     <>
       {/* Top */}
-      <section className="relative px-5 pb-10 pt-40 sm:pb-14 sm:pt-52">
+      <section className="relative px-5 pb-10 pt-28 sm:pb-14 sm:pt-52">
         <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
           {/* A wide photo of the coast, slowly drifting like on the other pages */}
           <motion.div

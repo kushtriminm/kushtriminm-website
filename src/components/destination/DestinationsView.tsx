@@ -92,7 +92,7 @@ export default function DestinationsView() {
                     src={item.image}
                     alt={text.name}
                     fill
-                    sizes="(min-width: 1024px) 33vw, 50vw"
+                    sizes="(min-width: 1024px) 45vw, 110vw"
                     className="object-cover transition duration-700 group-hover:scale-105"
                   />
                 )}

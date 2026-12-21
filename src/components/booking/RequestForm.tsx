@@ -322,7 +322,7 @@ export default function RequestForm() {
                     src={d.image}
                     alt={d.label[lang]}
                     fill
-                    sizes="(min-width: 1024px) 230px, 46vw"
+                    sizes="(min-width: 1024px) 560px, 110vw"
                     className="object-cover transition duration-500 group-hover:scale-105"
                   />
                 )}

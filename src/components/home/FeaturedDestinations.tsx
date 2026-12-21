@@ -97,7 +97,7 @@ export default function FeaturedDestinations() {
                     src={item.image}
                     alt={text.name}
                     fill
-                    sizes="(min-width: 768px) 33vw, 72vw"
+                    sizes="(min-width: 768px) 45vw, 160vw"
                     className="object-cover transition duration-700 group-hover:scale-105"
                   />
                 )}

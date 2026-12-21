@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -168,15 +168,15 @@ export default function Navbar() {
       {hasBanner && (
         <div
           style={{ height: BANNER_H }}
-          className="absolute inset-x-0 top-0 z-[44] flex items-center justify-center bg-gradient-to-r from-red-700 via-red-600 to-neutral-900 px-4 text-center text-[12px] font-bold leading-tight text-white sm:text-sm"
+          className="absolute inset-x-0 top-0 z-[44] hidden items-center justify-center bg-gradient-to-r from-red-700 via-red-600 to-neutral-900 px-4 text-center text-[12px] font-bold leading-tight text-white sm:flex sm:text-sm"
         >
           <span className="line-clamp-2">{t.banner}</span>
         </div>
       )}
 
       <header
-        style={{ top: hasBanner ? bannerGap : 0 }}
-        className="pointer-events-none fixed inset-x-0 z-50 px-3 pt-3 sm:px-5"
+        style={{ "--banner-gap": `${hasBanner ? bannerGap : 0}px` } as CSSProperties}
+        className="pointer-events-none fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:top-[var(--banner-gap)] sm:px-5"
       >
         <div
           className={`pointer-events-auto mx-auto max-w-7xl rounded-2xl border transition-all duration-300 ${
