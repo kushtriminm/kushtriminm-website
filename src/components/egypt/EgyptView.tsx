@@ -336,11 +336,6 @@ export default function EgyptView() {
           <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/20 to-black" />
           <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/10 to-transparent" />
         </div>
-        {/* A strip under the menu, only on this page */}
-        <div className="absolute inset-x-0 top-[78px] z-10 bg-gradient-to-r from-red-700 via-red-600 to-neutral-900 px-4 py-2.5 text-center text-[13px] font-bold text-white shadow-lg shadow-black/30 sm:top-[84px] sm:text-sm">
-          <span className="sm:hidden">{t.bannerShort}</span>
-          <span className="hidden sm:inline">{t.banner}</span>
-        </div>
         <div className="relative mx-auto max-w-6xl">
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-red-500">{t.eyebrow}</p>
           <h1 className="mt-3 max-w-3xl text-balance text-[28px] font-extrabold leading-[1.1] tracking-tight sm:text-5xl">{t.title}</h1>

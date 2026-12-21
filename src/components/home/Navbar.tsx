@@ -17,6 +17,7 @@ const labels = {
     home: "Kryefaqja",
     destinations: "Destinacionet",
     egypt: "Egjipt 2027",
+    banner: "Sharm El Sheikh po vjen! Së shpejti me fluturime direkte charter nga Shkupi",
     more: "Më shumë",
     hotels: "Ofertat",
     deals: "Të momentit",
@@ -36,6 +37,7 @@ const labels = {
     home: "Home",
     destinations: "Destinations",
     egypt: "Egypt 2027",
+    banner: "Sharm El Sheikh is coming! Soon with direct charter flights from Skopje",
     more: "More",
     hotels: "Offers",
     deals: "Hot deals",
@@ -52,6 +54,9 @@ const labels = {
     closeMenu: "Close menu",
   },
 };
+
+// The strip above the menu on the Egypt page: it scrolls away, and the menu bar slides up to the top.
+const BANNER_H = 44;
 
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -124,6 +129,8 @@ export default function Navbar() {
   const menuOpen = openOnPath === pathname;
 
   const [scrolled, setScrolled] = useState(false);
+  const hasBanner = pathname.startsWith("/egypt");
+  const [bannerGap, setBannerGap] = useState(BANNER_H);
   const [searchOpen, setSearchOpen] = useState(false);
 
   const closeMenu = () => setOpenOnPath(null);
@@ -131,7 +138,10 @@ export default function Navbar() {
 
   // The bar stays on screen. After a little scrolling it turns into a floating frosted-glass bar.
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    const onScroll = () => {
+      setScrolled(window.scrollY > 24);
+      setBannerGap(Math.max(0, BANNER_H - window.scrollY));
+    };
 
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -155,7 +165,19 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-5">
+      {hasBanner && (
+        <div
+          style={{ height: BANNER_H }}
+          className="absolute inset-x-0 top-0 z-[44] flex items-center justify-center bg-gradient-to-r from-red-700 via-red-600 to-neutral-900 px-4 text-center text-[12px] font-bold leading-tight text-white sm:text-sm"
+        >
+          <span className="line-clamp-2">{t.banner}</span>
+        </div>
+      )}
+
+      <header
+        style={{ top: hasBanner ? bannerGap : 0 }}
+        className="pointer-events-none fixed inset-x-0 z-50 px-3 pt-3 sm:px-5"
+      >
         <div
           className={`pointer-events-auto mx-auto max-w-7xl rounded-2xl border transition-all duration-300 ${
             glass
