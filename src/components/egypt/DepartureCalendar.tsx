@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { monthName, weekdaysShort, type Departure, type Labels, type Lang } from "./shared";
 
-// A month calendar where only the days with a charter flight can be tapped.
+// A light month calendar (it sits in a white pop-up). Only the days with a charter flight can be tapped.
 export default function DepartureCalendar({
   departures,
   selected,
@@ -12,7 +12,7 @@ export default function DepartureCalendar({
   lang,
   t,
 }: {
-  departures: Departure[];
+  departures: Departure[]; // only the days that have a flight for the chosen number of nights
   selected: string;
   onPick: (d: Departure) => void;
   lang: Lang;
@@ -34,56 +34,44 @@ export default function DepartureCalendar({
     ...Array.from({ length: daysInMonth }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`),
   ];
 
-  const shift = (n: number) => {
-    const d = new Date(Date.UTC(y, m - 1 + n, 1));
-    setMonth(d.toISOString().slice(0, 7));
-  };
+  const shift = (n: number) => setMonth(new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7));
   const canPrev = month > first.slice(0, 7);
   const canNext = month < last.slice(0, 7);
+  const nav =
+    "flex h-10 w-10 items-center justify-center rounded-full border border-neutral-200 text-neutral-700 transition hover:bg-neutral-100 disabled:opacity-30";
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-black/40 p-3 sm:p-4">
+    <div>
       <div className="flex items-center justify-between">
-        <button
-          type="button"
-          onClick={() => shift(-1)}
-          disabled={!canPrev}
-          aria-label={t.prevMonth}
-          className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 transition hover:bg-white/10 disabled:opacity-25"
-        >
+        <button type="button" onClick={() => shift(-1)} disabled={!canPrev} aria-label={t.prevMonth} className={nav}>
           <ChevronLeft size={18} />
         </button>
-        <p className="text-base font-extrabold capitalize">{monthName(monthStart, lang)}</p>
-        <button
-          type="button"
-          onClick={() => shift(1)}
-          disabled={!canNext}
-          aria-label={t.nextMonth}
-          className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 transition hover:bg-white/10 disabled:opacity-25"
-        >
+        <p className="text-sm font-extrabold capitalize text-neutral-900">{monthName(monthStart, lang)}</p>
+        <button type="button" onClick={() => shift(1)} disabled={!canNext} aria-label={t.nextMonth} className={nav}>
           <ChevronRight size={18} />
         </button>
       </div>
 
-      <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[10px] font-bold uppercase tracking-wide text-gray-500 sm:gap-1.5">
+      <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[10px] font-bold uppercase tracking-wide text-neutral-400">
         {weekdaysShort[lang].map((w) => (
           <span key={w}>{w}</span>
         ))}
       </div>
 
-      <div className="mt-1.5 grid grid-cols-7 gap-1 sm:gap-1.5">
+      <div className="mt-1.5 grid grid-cols-7 gap-1">
         {cells.map((iso, i) => {
           if (!iso) return <span key={`b${i}`} />;
           const dep = byDate.get(iso);
           const num = Number(iso.slice(8));
           if (!dep) {
             return (
-              <span key={iso} className="flex aspect-square items-center justify-center rounded-xl text-sm text-gray-600">
+              <span key={iso} className="flex aspect-square items-center justify-center rounded-xl text-sm text-neutral-300">
                 {num}
               </span>
             );
           }
           const on = iso === selected;
+          const few = dep.seats === "last_seats";
           return (
             <button
               key={iso}
@@ -91,23 +79,26 @@ export default function DepartureCalendar({
               onClick={() => onPick(dep)}
               aria-pressed={on}
               aria-label={`${num} ${monthName(monthStart, lang)}`}
-              className={`relative flex aspect-square min-h-[40px] items-center justify-center rounded-xl text-sm font-extrabold transition ${
-                on ? "bg-red-600 text-white shadow-lg shadow-red-900/40" : "border border-red-500/60 bg-red-600/10 text-white hover:bg-red-600/30"
+              className={`flex aspect-square min-h-[38px] items-center justify-center rounded-xl text-sm font-extrabold transition ${
+                on
+                  ? "bg-red-600 text-white"
+                  : few
+                    ? "bg-amber-100 text-amber-800 hover:bg-amber-200"
+                    : "bg-red-50 text-red-700 hover:bg-red-100"
               }`}
             >
               {num}
-              {dep.seats === "last_seats" && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-amber-400" />}
             </button>
           );
         })}
       </div>
 
-      <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-gray-400">
+      <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-neutral-500">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded border border-red-500/60 bg-red-600/10" /> {t.calendarHint}
+          <span className="h-3 w-3 rounded bg-amber-100" /> {t.legendLast}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-1.5 w-1.5 rounded-full bg-amber-400" /> {t.legendLast}
+          <span className="h-3 w-3 rounded bg-neutral-100" /> {t.legendNoCharter}
         </span>
       </p>
     </div>

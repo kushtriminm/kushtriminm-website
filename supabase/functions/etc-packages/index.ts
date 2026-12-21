@@ -108,6 +108,17 @@ function compactCancellation(c: unknown) {
   return { refundable: !!x.refundable, steps: Array.isArray(x.steps) ? x.steps : [] };
 }
 
+// "top": only the N cheapest hotels go back (used for the offers on the page; the full answer stays cached).
+function slim(result: Record<string, unknown>, top: number) {
+  if (!top) return result;
+  const hotels = ((result.hotels ?? []) as { offers: { price: number }[] }[])
+    .map((h) => ({ h, from: Math.min(...h.offers.map((o) => o.price)) }))
+    .sort((a, b) => a.from - b.from)
+    .slice(0, top)
+    .map((x) => x.h);
+  return { ...result, hotels };
+}
+
 const cut = (k: unknown) => `${String(k).slice(0, 30)}... (${String(k).length} chars)`;
 
 Deno.serve(async (req) => {
@@ -174,11 +185,12 @@ Deno.serve(async (req) => {
         return { adults, childAges };
       });
       const travellers = rooms.reduce((n, r) => n + r.adults + r.childAges.length, 0);
+      const top = Math.min(Math.max(Math.trunc(Number(body.top) || 0), 0), 12);
 
       const cacheKey = JSON.stringify(["pkg4", regionId, body.departure, nights, rooms]);
       const fresh = new Date(Date.now() - 30 * 60 * 1000).toISOString();
       const { data: cached } = await db.from("etc_search_cache").select("result").eq("key", cacheKey).gte("created_at", fresh).maybeSingle();
-      if (cached && !isOwner) return json(req, { ...(cached.result as object), cached: true });
+      if (cached && !isOwner) return json(req, { ...slim(cached.result as Record<string, unknown>, top), cached: true });
 
       const request = { regionId, departure: body.departure, nights, origin: ORIGIN, rooms, boards: BOARDS };
       // ETC sometimes answers "complete" with nothing while it is still asking the hotels, so an empty answer is tried again.
@@ -236,7 +248,7 @@ Deno.serve(async (req) => {
         await db.from("etc_offers").delete().lt("created_at", old);
         await db.from("etc_search_cache").delete().lt("created_at", old);
       }
-      return json(req, result);
+      return json(req, slim(result, top));
     }
 
     return json(req, { error: "bad_action" }, 400);

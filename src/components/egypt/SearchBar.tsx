@@ -1,0 +1,371 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Check, ChevronDown, Loader2, Minus, Plane, Plus, Search } from "lucide-react";
+import DepartureCalendar from "./DepartureCalendar";
+import { day, regions, show, weekday, type Departure, type Labels, type Lang, type RoomIn } from "./shared";
+
+type Open = null | "dest" | "date" | "nights" | "trav";
+
+const NIGHTS = Array.from({ length: 13 }, (_, i) => i + 3); // 3 to 15
+
+// A white pop-up under a pill (on a phone it opens in the flow of the page).
+function Panel({ children, wide, right }: { children: ReactNode; wide?: boolean; right?: boolean }) {
+  return (
+    <div
+      className={`mt-2 rounded-2xl bg-white p-4 text-neutral-900 shadow-2xl ring-1 ring-black/10 lg:absolute lg:top-full lg:z-40 ${
+        right ? "lg:right-0" : "lg:left-0"
+      } ${wide ? "lg:w-[22rem]" : "lg:w-72"}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+function Pill({
+  label,
+  value,
+  open,
+  onToggle,
+  children,
+  fixed,
+}: {
+  label: string;
+  value: string;
+  open?: boolean;
+  onToggle?: () => void;
+  children?: ReactNode;
+  fixed?: boolean;
+}) {
+  const inner = (
+    <>
+      <span className="block text-[10px] font-extrabold uppercase tracking-wider text-neutral-500">{label}</span>
+      <span className="mt-0.5 flex items-center justify-between gap-2 text-[15px] font-extrabold leading-tight text-neutral-900">
+        <span className="truncate">{value}</span>
+        {!fixed && <ChevronDown size={16} className={`shrink-0 text-red-600 transition ${open ? "rotate-180" : ""}`} />}
+      </span>
+    </>
+  );
+  return (
+    <div className="relative">
+      {fixed ? (
+        <div className="min-h-[64px] rounded-2xl bg-neutral-100 px-4 py-3">{inner}</div>
+      ) : (
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={open}
+          className={`min-h-[64px] w-full rounded-2xl border px-4 py-3 text-left transition ${
+            open ? "border-neutral-900 bg-white" : "border-transparent bg-neutral-100 hover:bg-neutral-200/70"
+          }`}
+        >
+          {inner}
+        </button>
+      )}
+      {open && children}
+    </div>
+  );
+}
+
+function Counter({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (n: number) => void }) {
+  const btn =
+    "flex h-10 w-10 items-center justify-center rounded-full border border-neutral-300 text-neutral-800 transition hover:bg-neutral-100 disabled:opacity-30";
+  return (
+    <div className="flex items-center justify-between py-1.5">
+      <span className="text-sm font-bold">{label}</span>
+      <span className="flex items-center gap-3">
+        <button type="button" aria-label={`${label} -`} className={btn} disabled={value <= min} onClick={() => onChange(value - 1)}>
+          <Minus size={15} />
+        </button>
+        <span className="w-5 text-center text-base font-extrabold">{value}</span>
+        <button type="button" aria-label={`${label} +`} className={btn} disabled={value >= max} onClick={() => onChange(value + 1)}>
+          <Plus size={15} />
+        </button>
+      </span>
+    </div>
+  );
+}
+
+export default function SearchBar({
+  t,
+  lang,
+  regionId,
+  onRegion,
+  departures,
+  depError,
+  date,
+  nights,
+  rooms,
+  onDate,
+  onNights,
+  onRooms,
+  loading,
+  error,
+  onSearch,
+}: {
+  t: Labels;
+  lang: Lang;
+  regionId: string;
+  onRegion: (id: string) => void;
+  departures: Departure[] | null;
+  depError: boolean;
+  date: string;
+  nights: number;
+  rooms: RoomIn[];
+  onDate: (d: Departure) => void;
+  onNights: (n: number) => void;
+  onRooms: (r: RoomIn[]) => void;
+  loading: boolean;
+  error: string;
+  onSearch: () => void;
+}) {
+  const [open, setOpen] = useState<Open>(null);
+  const box = useRef<HTMLDivElement>(null);
+
+  // Click outside, or Escape, closes the pop-up.
+  useEffect(() => {
+    const down = (e: MouseEvent) => {
+      if (box.current && !box.current.contains(e.target as Node)) setOpen(null);
+    };
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);
+    document.addEventListener("mousedown", down);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("mousedown", down);
+      document.removeEventListener("keydown", key);
+    };
+  }, []);
+
+  const region = regions.find((r) => r.id === regionId) ?? regions[0];
+  const deps = departures ?? [];
+  const toggle = (k: Exclude<Open, null>) => setOpen((o) => (o === k ? null : k));
+
+  const unionNights = useMemo(
+    () => Array.from(new Set(deps.flatMap((d) => d.stays.filter((s) => s.seats !== "sold_out").map((s) => s.nights)))).sort((a, b) => a - b),
+    [deps],
+  );
+  const validDeps = useMemo(
+    () => deps.filter((d) => d.stays.some((s) => s.nights === nights && s.seats !== "sold_out")),
+    [deps, nights],
+  );
+  const picked = deps.find((d) => d.date === date) ?? null;
+  const pickedNights = picked ? picked.stays.filter((s) => s.seats !== "sold_out").map((s) => s.nights) : unionNights;
+
+  const people = rooms.reduce((n, r) => n + r.adults + r.childAges.length, 0);
+  const adults = rooms.reduce((n, r) => n + r.adults, 0);
+  const kids = people - adults;
+  const travText =
+    `${adults} ${adults === 1 ? t.adultLower : t.adultsLower}` +
+    (kids > 0 ? `, ${kids} ${t.childLower}` : "") +
+    (rooms.length > 1 ? `, ${rooms.length} ${t.roomsLower}` : "");
+
+  const setRoom = (i: number, patch: Partial<RoomIn>) => onRooms(rooms.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  const setChildren = (i: number, n: number) =>
+    onRooms(rooms.map((r, j) => (j === i ? { ...r, childAges: Array.from({ length: n }, (_, k) => r.childAges[k] ?? 6) } : r)));
+
+  const ready = !!date && nights > 0;
+  const back = ready ? day(date, nights) : "";
+
+  return (
+    <div ref={box} className="rounded-[28px] bg-white p-3 text-neutral-900 shadow-2xl shadow-black/40 sm:p-4">
+      <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-neutral-900 px-4 py-2 text-sm font-extrabold text-white">
+        <Plane size={15} /> {t.chip}
+      </p>
+
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[0.9fr_1.4fr_1.15fr_0.9fr_1.2fr_auto]">
+        <Pill label={t.fromLabel} value={t.fromValue} fixed />
+
+        <Pill label={t.destLabel} value={region[lang]} open={open === "dest"} onToggle={() => toggle("dest")}>
+          <Panel>
+            <ul className="space-y-1">
+              {regions.map((r) => (
+                <li key={r.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onRegion(r.id);
+                      setOpen(null);
+                    }}
+                    className={`flex min-h-[52px] w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-neutral-100 ${
+                      r.id === regionId ? "bg-neutral-100" : ""
+                    }`}
+                  >
+                    <span>
+                      <span className="block text-sm font-extrabold">{r[lang]}</span>
+                      <span className="block text-xs text-neutral-500">{r.sub[lang]}</span>
+                    </span>
+                    {r.id === regionId && <Check size={16} className="shrink-0 text-red-600" />}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        </Pill>
+
+        <Pill
+          label={t.depLabel}
+          value={departures === null && !depError ? "..." : date ? show(date) : t.pickDate}
+          open={open === "date"}
+          onToggle={() => toggle("date")}
+        >
+          <Panel wide>
+            {departures === null && !depError && (
+              <p className="flex items-center gap-2 text-sm text-neutral-500">
+                <Loader2 size={16} className="animate-spin" /> {t.loadingDates}
+              </p>
+            )}
+            {depError && <p role="alert" className="text-sm font-semibold text-red-600">{t.error}</p>}
+            {departures && departures.length === 0 && <p className="text-sm text-neutral-600">{t.noDates}</p>}
+            {departures && departures.length > 0 && (
+              <>
+                <p className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-500">{t.howMany}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {unionNights.map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => onNights(n)}
+                      aria-pressed={n === nights}
+                      className={`min-h-[40px] rounded-full border px-4 text-sm font-bold transition ${
+                        n === nights ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 hover:border-neutral-900"
+                      }`}
+                    >
+                      {n} {t.nightsLabel}
+                    </button>
+                  ))}
+                </div>
+                <div className="my-4 border-t border-neutral-200" />
+                <DepartureCalendar key={`${regionId}-${nights}`} departures={validDeps} selected={date} onPick={onDate} lang={lang} t={t} />
+                <p className="mt-3 text-xs text-neutral-500">{t.priceNote}</p>
+                <div className="mt-3 flex items-center justify-between gap-3 border-t border-neutral-200 pt-3">
+                  <p className="text-sm font-extrabold leading-tight">
+                    {ready ? (
+                      <>
+                        {weekday(date, lang)} {date.slice(8, 10)}.{date.slice(5, 7)}. → {weekday(back, lang)} {back.slice(8, 10)}.{back.slice(5, 7)}.
+                        <span className="block text-xs font-medium text-neutral-500">{nights} {t.nightsLabel}</span>
+                      </>
+                    ) : (
+                      t.pickDate
+                    )}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setOpen(null)}
+                    className="min-h-[44px] rounded-full bg-red-600 px-6 text-sm font-bold text-white transition hover:bg-red-700"
+                  >
+                    {t.done}
+                  </button>
+                </div>
+              </>
+            )}
+          </Panel>
+        </Pill>
+
+        <Pill label={t.nights} value={nights ? `${nights} ${t.nightsLabel}` : "-"} open={open === "nights"} onToggle={() => toggle("nights")}>
+          <Panel>
+            <ul className="max-h-72 space-y-0.5 overflow-y-auto">
+              {NIGHTS.map((n) => {
+                const ok = pickedNights.includes(n);
+                return (
+                  <li key={n}>
+                    <button
+                      type="button"
+                      disabled={!ok}
+                      onClick={() => {
+                        onNights(n);
+                        setOpen(null);
+                      }}
+                      className={`flex min-h-[42px] w-full items-center justify-between rounded-xl px-3 text-left text-sm transition ${
+                        ok ? "font-bold hover:bg-neutral-100" : "cursor-not-allowed text-neutral-400"
+                      } ${n === nights ? "bg-neutral-100" : ""}`}
+                    >
+                      <span className={ok ? "" : "line-through"}>{n} {t.nightsLabel}</span>
+                      {ok ? n === nights && <Check size={16} className="text-red-600" /> : <span className="text-xs font-semibold">{t.noReturn}</span>}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </Panel>
+        </Pill>
+
+        <Pill label={t.travellers} value={travText} open={open === "trav"} onToggle={() => toggle("trav")}>
+          <Panel wide right>
+            <div className="space-y-3">
+              {rooms.map((r, i) => (
+                <div key={i} className={i > 0 ? "border-t border-neutral-200 pt-3" : ""}>
+                  {rooms.length > 1 && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-extrabold uppercase tracking-wider text-neutral-500">{t.room} {i + 1}</span>
+                      <button
+                        type="button"
+                        onClick={() => onRooms(rooms.filter((_, j) => j !== i))}
+                        className="min-h-[32px] text-xs font-bold text-red-600 hover:underline"
+                      >
+                        {t.removeRoom}
+                      </button>
+                    </div>
+                  )}
+                  <Counter label={t.adults} value={r.adults} min={1} max={6} onChange={(n) => setRoom(i, { adults: n })} />
+                  <Counter label={t.children} value={r.childAges.length} min={0} max={3} onChange={(n) => setChildren(i, n)} />
+                  {r.childAges.length > 0 && (
+                    <div className="mt-2 grid grid-cols-3 gap-2">
+                      {r.childAges.map((age, k) => (
+                        <label key={k} className="block text-[10px] font-bold uppercase tracking-wide text-neutral-500">
+                          {t.childAge} {k + 1}
+                          <select
+                            value={age}
+                            onChange={(e) => setRoom(i, { childAges: r.childAges.map((a, j) => (j === k ? Number(e.target.value) : a)) })}
+                            className="mt-1 min-h-[42px] w-full rounded-xl border border-neutral-300 bg-white px-2 text-sm font-semibold normal-case text-neutral-900"
+                          >
+                            {Array.from({ length: 18 }, (_, n) => (
+                              <option key={n} value={n}>{n} {t.years}</option>
+                            ))}
+                          </select>
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+              {rooms.length < 3 ? (
+                <button
+                  type="button"
+                  onClick={() => onRooms([...rooms, { adults: 2, childAges: [] }])}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-bold text-red-600 hover:underline"
+                >
+                  <Plus size={14} /> {t.addRoom}
+                </button>
+              ) : (
+                <p className="text-xs text-neutral-500">{t.noRoomsHint}</p>
+              )}
+              <button
+                type="button"
+                onClick={() => setOpen(null)}
+                className="min-h-[44px] w-full rounded-full bg-red-600 text-sm font-bold text-white transition hover:bg-red-700"
+              >
+                {t.done}
+              </button>
+            </div>
+          </Panel>
+        </Pill>
+
+        <button
+          type="button"
+          onClick={() => {
+            setOpen(null);
+            onSearch();
+          }}
+          disabled={loading || !ready}
+          className="flex min-h-[64px] items-center justify-center gap-2 rounded-2xl bg-red-600 px-7 text-base font-extrabold text-white transition hover:bg-red-700 disabled:opacity-50 sm:col-span-2 lg:col-span-1"
+        >
+          {loading ? <Loader2 size={18} className="animate-spin" /> : <Search size={18} />}
+          {loading ? t.searching : t.search}
+        </button>
+      </div>
+
+      {loading && <p className="mt-3 px-1 text-xs leading-relaxed text-neutral-500">{t.searchingLong}</p>}
+      {error && <p role="alert" className="mt-3 px-1 text-sm font-semibold text-red-600">{error}</p>}
+    </div>
+  );
+}

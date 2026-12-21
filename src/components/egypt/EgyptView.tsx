@@ -1,63 +1,43 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import Image from "next/image";
-import { Loader2, MapPin, MessageCircle, Minus, Plane, Plus, RefreshCw, Search, SlidersHorizontal, Star } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { MapPin, MessageCircle, Plane, RefreshCw, SlidersHorizontal, Star } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { supabase } from "@/lib/supabase";
-import DepartureCalendar from "./DepartureCalendar";
+import { Activities, FeaturedOffers, type Featured } from "./Extras";
 import Filters, { noFilt, type Facets, type Filt } from "./Filters";
 import HotelPage from "./HotelPage";
+import SearchBar from "./SearchBar";
 import {
   WHATSAPP,
-  boardNames,
   callPackages,
   euro,
   labels,
   regions,
   roomType,
   roomTypes,
-  type RoomType,
   show,
-  day,
+  boardNames,
   type Departure,
   type Flight,
   type Found,
   type HotelInfo,
   type RoomIn,
+  type RoomType,
   type Stay,
 } from "./shared";
 
 type SearchAnswer = { stay: Stay; flights: Flight[]; hotels: Found[] };
 
-function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <h2 className="mb-3 flex items-center gap-3 text-sm font-extrabold uppercase tracking-wider">
-        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-red-600 text-xs">{n}</span>
-        {title}
-      </h2>
-      {children}
-    </div>
-  );
-}
+const HOTEL_COLUMNS =
+  "id,name,stars,photo:photos->0->>url,beach:data->beachDistanceM,city:data->address->city->name->>en,facilities:data->facilities";
 
-function Stepper({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (n: number) => void }) {
-  const btn = "flex h-12 w-12 items-center justify-center rounded-full border border-white/20 text-lg transition hover:bg-white/10 disabled:opacity-30";
-  return (
-    <div className="flex items-center justify-between rounded-2xl border border-white/10 px-3 py-2">
-      <span className="text-sm font-semibold">{label}</span>
-      <span className="flex items-center gap-3">
-        <button type="button" aria-label={`${label} -`} className={btn} disabled={value <= min} onClick={() => onChange(value - 1)}>
-          <Minus size={16} />
-        </button>
-        <span className="w-5 text-center text-lg font-extrabold">{value}</span>
-        <button type="button" aria-label={`${label} +`} className={btn} disabled={value >= max} onClick={() => onChange(value + 1)}>
-          <Plus size={16} />
-        </button>
-      </span>
-    </div>
-  );
+async function loadContent(ids: string[]): Promise<Record<string, HotelInfo>> {
+  const map: Record<string, HotelInfo> = {};
+  if (ids.length === 0) return map;
+  const { data: rows } = await supabase.from("etc_hotels").select(HOTEL_COLUMNS).in("id", ids);
+  for (const r of (rows ?? []) as unknown as HotelInfo[]) map[r.id] = r;
+  return map;
 }
 
 export default function EgyptView() {
@@ -82,15 +62,47 @@ export default function EgyptView() {
   const [shown, setShown] = useState(12);
   const [hotelId, setHotelId] = useState<string | null>(null);
   const results = useRef<HTMLDivElement>(null);
+  const offerFlights = useRef<Flight[]>([]);
 
-  // The real flight dates of the chosen place.
+  const [featured, setFeatured] = useState<Featured | null>(null);
+  const [featuredLoading, setFeaturedLoading] = useState(true);
+  const [fromFeatured, setFromFeatured] = useState(false);
+
+  const isOpen = (d: Departure, n: number) => d.stays.some((s) => s.nights === n && s.seats !== "sold_out");
+
+  // The real flight dates of the chosen place. The first date and a usual number of nights are chosen at once,
+  // and the cheapest offers of that flight are shown under the search.
   useEffect(() => {
     let alive = true;
     callPackages<{ items?: Departure[] }>({ action: "departures", regionId })
-      .then(({ status, data }) => {
+      .then(async ({ status, data }) => {
         if (!alive) return;
         if (status >= 400 || !data.items) return setDepError(true);
-        setDepartures(data.items);
+        const items = data.items;
+        setDepartures(items);
+
+        const all = Array.from(new Set(items.flatMap((d) => d.stays.filter((x) => x.seats !== "sold_out").map((x) => x.nights)))).sort((a, b) => a - b);
+        const n = all.includes(7) ? 7 : all.includes(6) ? 6 : (all[0] ?? 0);
+        const first = items.find((d) => isOpen(d, n));
+        setNights(n);
+        setDate(first?.date ?? "");
+
+        if (!first || !n) return setFeaturedLoading(false);
+        try {
+          const r = await callPackages<Partial<SearchAnswer>>({
+            action: "search", regionId, departure: first.date, nights: n, rooms: [{ adults: 2, childAges: [] }], top: 6,
+          });
+          if (!alive) return;
+          if (r.status < 400 && r.data.hotels && r.data.stay) {
+            const content = await loadContent(r.data.hotels.map((h) => h.hotelId));
+            if (!alive) return;
+            setFeatured({ stay: r.data.stay, hotels: r.data.hotels, content });
+            offerFlights.current = r.data.flights ?? [];
+          }
+        } catch {
+          /* the offers are only a bonus */
+        }
+        if (alive) setFeaturedLoading(false);
       })
       .catch(() => alive && setDepError(true));
     return () => {
@@ -108,34 +120,41 @@ export default function EgyptView() {
     setAnswer(null);
     setHotelId(null);
     setError("");
+    setFeatured(null);
+    setFeaturedLoading(true);
   }
 
-  const people = rooms.reduce((n, r) => n + r.adults + r.childAges.length, 0);
-  const picked = departures?.find((d) => d.date === date) ?? null;
-  const stays = (picked?.stays ?? []).filter((s) => s.seats !== "sold_out");
+  // A different number of nights: keep the date if it has that stay, otherwise take the next date that has it.
+  function changeNights(n: number) {
+    setNights(n);
+    const cur = departures?.find((d) => d.date === date);
+    if (cur && isOpen(cur, n)) return;
+    const next = (departures ?? []).find((d) => d.date >= date && isOpen(d, n)) ?? (departures ?? []).find((d) => isOpen(d, n));
+    setDate(next?.date ?? "");
+  }
 
   function pickDate(d: Departure) {
     setDate(d.date);
-    const open = d.stays.filter((s) => s.seats !== "sold_out");
-    // Keep the same number of nights if the new date has it; otherwise the first one.
-    setNights(open.find((s) => s.nights === nights)?.nights ?? open[0]?.nights ?? 0);
   }
 
-  function setRoom(i: number, patch: Partial<RoomIn>) {
-    setRooms((prev) => prev.map((r, j) => (j === i ? { ...r, ...patch } : r)));
-  }
-  function setChildren(i: number, n: number) {
-    setRooms((prev) => prev.map((r, j) => (j === i ? { ...r, childAges: Array.from({ length: n }, (_, k) => r.childAges[k] ?? 6) } : r)));
+  // The offers under the search open straight on the hotel page.
+  function openOffer(id: string) {
+    if (!featured) return;
+    setContent((prev) => ({ ...prev, ...featured.content }));
+    setAnswer({ stay: featured.stay, flights: offerFlights.current, hotels: featured.hotels });
+    setFromFeatured(true);
+    setHotelId(id);
+    window.scrollTo({ top: 0 });
   }
 
-  async function search(e?: FormEvent) {
-    e?.preventDefault();
+  async function search() {
     if (loading) return;
     setError("");
     if (!date || !nights) return setError(t.pickDate);
 
     setLoading(true);
     setHotelId(null);
+    setFromFeatured(false);
     try {
       const { status, data } = await callPackages<Partial<SearchAnswer>>({ action: "search", regionId, departure: date, nights, rooms });
       if (status === 429 || data.error === "too_many" || data.error === "rate_limited") throw new Error("tooMany");
@@ -143,16 +162,7 @@ export default function EgyptView() {
       if (data.error === "stays_per_day") throw new Error("stayLimit");
       if (status >= 400 || !data.hotels || !data.stay) throw new Error("error");
 
-      const ids = data.hotels.map((h) => h.hotelId);
-      const map: Record<string, HotelInfo> = {};
-      if (ids.length > 0) {
-        const { data: rows } = await supabase
-          .from("etc_hotels")
-          .select("id,name,stars,photo:photos->0->>url,beach:data->beachDistanceM,city:data->address->city->name->>en,facilities:data->facilities")
-          .in("id", ids);
-        for (const r of (rows ?? []) as unknown as HotelInfo[]) map[r.id] = r;
-      }
-      setContent(map);
+      setContent(await loadContent(data.hotels.map((h) => h.hotelId)));
       setAnswer({ stay: data.stay, flights: data.flights ?? [], hotels: data.hotels });
       setFilt(noFilt);
       setShown(12);
@@ -254,7 +264,13 @@ export default function EgyptView() {
         flights={answer.flights}
         onBack={() => {
           setHotelId(null);
-          setTimeout(() => results.current?.scrollIntoView({ block: "start" }), 30);
+          if (fromFeatured) {
+            setAnswer(null);
+            setFromFeatured(false);
+            window.scrollTo({ top: 0 });
+          } else {
+            setTimeout(() => results.current?.scrollIntoView({ block: "start" }), 30);
+          }
         }}
         onExpired={() => {
           setHotelId(null);
@@ -269,174 +285,42 @@ export default function EgyptView() {
   return (
     <>
       {/* Top */}
-      <section className="relative overflow-hidden px-5 pb-8 pt-28 sm:pb-12 sm:pt-40">
-        <Image
-          src="/images/destinations/egypt/hero.jpg"
-          alt=""
-          aria-hidden="true"
-          fill
-          priority
-          sizes="100vw"
-          className="object-cover opacity-40"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/60 to-black" />
-        <div className="relative mx-auto max-w-5xl">
+      <section className="relative px-5 pb-10 pt-28 sm:pb-14 sm:pt-40">
+        <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/destinations/egypt/hero.jpg" alt="" className="h-full w-full object-cover opacity-45" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/55 to-black" />
+        </div>
+        <div className="relative mx-auto max-w-6xl">
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-red-500">{t.eyebrow}</p>
-          <h1 className="mt-3 text-balance text-[28px] font-extrabold leading-[1.1] tracking-tight sm:text-5xl">{t.title}</h1>
+          <h1 className="mt-3 max-w-3xl text-balance text-[28px] font-extrabold leading-[1.1] tracking-tight sm:text-5xl">{t.title}</h1>
           <p className="mt-4 max-w-2xl text-sm leading-relaxed text-gray-200 sm:text-base">{t.intro}</p>
 
-          <form onSubmit={search} className="mt-7 space-y-7 rounded-3xl border border-white/10 bg-neutral-900/90 p-4 backdrop-blur sm:p-6">
-            {/* 1. Where */}
-            <Step n={1} title={t.where}>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {regions.map((r) => (
-                  <button
-                    key={r.id}
-                    type="button"
-                    onClick={() => changeRegion(r.id)}
-                    aria-pressed={regionId === r.id}
-                    className={`min-h-[60px] rounded-2xl border px-4 py-2 text-left transition ${
-                      regionId === r.id ? "border-red-500 bg-red-600/15" : "border-white/15 hover:border-white/40"
-                    }`}
-                  >
-                    <span className="block text-sm font-bold">{r[lang]}</span>
-                    <span className="block text-xs text-gray-400">{r.sub[lang]}</span>
-                  </button>
-                ))}
-              </div>
-            </Step>
-
-            {/* 2. Date, on a calendar */}
-            <Step n={2} title={t.pickDate}>
-              {departures === null && !depError && (
-                <p className="flex items-center gap-2 text-sm text-gray-400">
-                  <Loader2 size={16} className="animate-spin" /> {t.loadingDates}
-                </p>
-              )}
-              {depError && <p role="alert" className="text-sm font-medium text-red-400">{t.error}</p>}
-              {departures && departures.length === 0 && (
-                <p className="rounded-2xl border border-white/10 p-4 text-sm text-gray-300">{t.noDates}</p>
-              )}
-              {departures && departures.length > 0 && (
-                <div className="max-w-md">
-                  <DepartureCalendar key={regionId} departures={departures} selected={date} onPick={pickDate} lang={lang} t={t} />
-                </div>
-              )}
-            </Step>
-
-            {/* 3. Nights, with the return day of each */}
-            {picked && stays.length > 0 && (
-              <Step n={3} title={t.pickNights}>
-                <div className="flex flex-wrap gap-2">
-                  {stays.map((s) => (
-                    <button
-                      key={s.nights}
-                      type="button"
-                      onClick={() => setNights(s.nights)}
-                      aria-pressed={nights === s.nights}
-                      className={`min-h-[56px] rounded-2xl border px-5 py-2 text-center transition ${
-                        nights === s.nights ? "border-red-500 bg-red-600 text-white" : "border-white/15 hover:border-white/50"
-                      }`}
-                    >
-                      <span className="block text-base font-extrabold leading-tight">{s.nights} {t.nightsLabel}</span>
-                      {s.returnDate && <span className="block text-[11px] opacity-75">{t.returns} {show(s.returnDate)}</span>}
-                    </button>
-                  ))}
-                </div>
-                {picked.outbound?.[0] && (
-                  <p className="mt-3 flex items-center gap-2 text-xs text-gray-400">
-                    <Plane size={14} className="text-red-500" />
-                    {t.flight} {picked.outbound[0].flightNo} · {picked.outbound[0].departTime} → {picked.outbound[0].arriveTime}
-                  </p>
-                )}
-              </Step>
-            )}
-
-            {/* 4. Travellers */}
-            <Step n={picked && stays.length > 0 ? 4 : 3} title={t.travellers}>
-              <div className="space-y-3">
-                {rooms.map((r, i) => (
-                  <div key={i} className="rounded-2xl border border-white/10 bg-black/30 p-4">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-bold">{rooms.length > 1 ? `${t.room} ${i + 1}` : t.room}</span>
-                      {rooms.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => setRooms((prev) => prev.filter((_, j) => j !== i))}
-                          className="inline-flex min-h-[36px] items-center gap-1 text-xs font-bold text-gray-400 hover:text-white"
-                        >
-                          <Minus size={12} /> {t.removeRoom}
-                        </button>
-                      )}
-                    </div>
-                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                      <Stepper label={t.adults} value={r.adults} min={1} max={6} onChange={(n) => setRoom(i, { adults: n })} />
-                      <Stepper label={t.children} value={r.childAges.length} min={0} max={3} onChange={(n) => setChildren(i, n)} />
-                    </div>
-                    {r.childAges.length > 0 && (
-                      <div className="mt-3 grid grid-cols-3 gap-3 sm:max-w-md">
-                        {r.childAges.map((age, k) => (
-                          <div key={k}>
-                            <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-gray-400" htmlFor={`eg-age-${i}-${k}`}>
-                              {t.childAge} {k + 1}
-                            </label>
-                            <select
-                              id={`eg-age-${i}-${k}`}
-                              value={age}
-                              onChange={(e) => setRoom(i, { childAges: r.childAges.map((a, j) => (j === k ? Number(e.target.value) : a)) })}
-                              className="min-h-[48px] w-full rounded-xl border border-white/15 bg-black px-3 text-base text-white outline-none focus:border-red-500"
-                            >
-                              {Array.from({ length: 18 }, (_, n) => (
-                                <option key={n} value={n}>{n} {t.years}</option>
-                              ))}
-                            </select>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
-                {rooms.length < 3 ? (
-                  <button
-                    type="button"
-                    onClick={() => setRooms((prev) => [...prev, { adults: 2, childAges: [] }])}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-bold text-gray-300 hover:text-white"
-                  >
-                    <Plus size={14} /> {t.addRoom}
-                  </button>
-                ) : (
-                  <p className="text-xs text-gray-500">{t.noRoomsHint}</p>
-                )}
-              </div>
-            </Step>
-
-            {/* Choice and search */}
-            <div className="rounded-2xl border border-white/10 bg-black/40 p-4">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">{t.yourChoice}</p>
-              <p className="mt-1 text-sm font-semibold">
-                {region[lang]}
-                {date && nights > 0 && ` · ${show(date)} - ${show(day(date, nights))} · ${nights} ${t.nightsLabel}`}
-                {` · ${people} 👤`}
-              </p>
-              <button
-                type="submit"
-                disabled={loading || !date || !nights}
-                className="mt-4 flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full bg-red-600 px-6 text-sm font-bold uppercase tracking-wide transition hover:bg-red-500 disabled:opacity-40"
-              >
-                {loading ? <Loader2 size={18} className="animate-spin" /> : <Search size={18} />}
-                {loading ? t.searching : t.search}
-              </button>
-              {loading && <p className="mt-3 text-center text-xs leading-relaxed text-gray-400">{t.searchingLong}</p>}
-              {!date && !loading && <p className="mt-3 text-center text-xs text-gray-500">{t.pickDate}</p>}
-              {error && <p role="alert" className="mt-3 text-center text-sm font-medium text-red-400">{error}</p>}
-            </div>
-          </form>
+          <div className="mt-7">
+            <SearchBar
+              t={t}
+              lang={lang}
+              regionId={regionId}
+              onRegion={changeRegion}
+              departures={departures}
+              depError={depError}
+              date={date}
+              nights={nights}
+              rooms={rooms}
+              onDate={pickDate}
+              onNights={changeNights}
+              onRooms={setRooms}
+              loading={loading}
+              error={error}
+              onSearch={search}
+            />
+          </div>
         </div>
       </section>
 
       {/* Results */}
       <section ref={results} className="scroll-mt-24 px-5 pb-16">
-        <div className="mx-auto max-w-5xl">
+        <div className="mx-auto max-w-6xl">
           {answer && (
             <>
               <div className="flex flex-wrap items-end justify-between gap-3">
@@ -503,7 +387,7 @@ export default function EgyptView() {
                 <ul className="space-y-4">
                   {list.slice(0, shown).map((h) => {
                     const info = h.info;
-                    const boards = Array.from(new Set(h.offers.map((o) => o.board)));
+                    const boards = Array.from(new Set<string>(h.offers.map((o) => o.board as string)));
                     return (
                       <li key={h.hotelId} className="overflow-hidden rounded-3xl border border-white/10 bg-neutral-900">
                         <div className="grid sm:grid-cols-[16rem_1fr]">
@@ -586,20 +470,27 @@ export default function EgyptView() {
             </>
           )}
 
-          {/* Always there: a person is one tap away */}
-          <div className="mt-12 rounded-3xl border border-white/10 bg-neutral-900 p-6 text-center sm:p-8">
-            <h2 className="text-xl font-extrabold">{t.askTitle}</h2>
-            <p className="mx-auto mt-2 max-w-md text-sm text-gray-300">{t.askText}</p>
-            <a
-              href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(t.askMessage)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-5 inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-green-600 px-6 text-sm font-bold text-white transition hover:bg-green-700"
-            >
-              <MessageCircle size={16} />
-              {t.ask}
-            </a>
-          </div>
+        </div>
+      </section>
+
+      {!answer && <FeaturedOffers t={t} data={featured} loading={featuredLoading} onOpen={openOffer} />}
+
+      <Activities t={t} lang={lang} />
+
+      {/* Always there: a person is one tap away */}
+      <section className="px-5 pb-16">
+        <div className="mx-auto max-w-6xl rounded-3xl border border-white/10 bg-neutral-900 p-6 text-center sm:p-8">
+          <h2 className="text-xl font-extrabold">{t.askTitle}</h2>
+          <p className="mx-auto mt-2 max-w-md text-sm text-gray-300">{t.askText}</p>
+          <a
+            href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(t.askMessage)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-5 inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-green-600 px-6 text-sm font-bold text-white transition hover:bg-green-700"
+          >
+            <MessageCircle size={16} />
+            {t.ask}
+          </a>
         </div>
       </section>
     </>

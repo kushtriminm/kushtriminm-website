@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Search, X } from "lucide-react";
+import { Check as CheckIcon, Search, X } from "lucide-react";
 import { boardNames, type Labels, type Lang, type RoomType } from "./shared";
 
 export type Filt = {
@@ -40,10 +40,19 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Check({ label, count, on, onChange }: { label: string; count?: number; on: boolean; onChange: () => void }) {
+// Check boxes and radio buttons are drawn by hand so they look the same in every browser.
+function Check({ label, count, on, onChange, radio }: { label: string; count?: number; on: boolean; onChange: () => void; radio?: boolean }) {
   return (
-    <label className="flex min-h-[36px] cursor-pointer items-center gap-3 text-sm text-gray-200">
-      <input type="checkbox" checked={on} onChange={onChange} className="h-4 w-4 shrink-0 accent-red-600" />
+    <label className="flex min-h-[38px] cursor-pointer items-center gap-3 text-sm text-gray-200">
+      <input type={radio ? "radio" : "checkbox"} name={radio ? "eg-beach" : undefined} checked={on} onChange={onChange} className="peer sr-only" />
+      <span
+        aria-hidden="true"
+        className={`flex h-5 w-5 shrink-0 items-center justify-center border transition peer-focus-visible:ring-2 peer-focus-visible:ring-red-500 ${
+          radio ? "rounded-full" : "rounded-md"
+        } ${on ? "border-red-600 bg-red-600" : "border-white/30 bg-transparent"}`}
+      >
+        {on && (radio ? <span className="h-2 w-2 rounded-full bg-white" /> : <CheckIcon size={13} strokeWidth={3} className="text-white" />)}
+      </span>
       <span className="min-w-0 flex-1 leading-snug">{label}</span>
       {count !== undefined && <span className="text-xs text-gray-500">{count}</span>}
     </label>
@@ -184,10 +193,7 @@ export default function Filters({
 
       <Group title={t.fBeach}>
         {beachOptions.map(([v, label]) => (
-          <label key={label} className="flex min-h-[36px] cursor-pointer items-center gap-3 text-sm text-gray-200">
-            <input type="radio" name="eg-beach" checked={filt.beach === v} onChange={() => set({ beach: v })} className="h-4 w-4 shrink-0 accent-red-600" />
-            {label}
-          </label>
+          <Check key={label} radio label={label} on={filt.beach === v} onChange={() => set({ beach: v })} />
         ))}
       </Group>
 
