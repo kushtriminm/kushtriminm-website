@@ -70,6 +70,8 @@ export default function HotelPage({
 
   const [detail, setDetail] = useState<Detail | null>(null);
   const [photo, setPhoto] = useState(0);
+  const [readMore, setReadMore] = useState(false);
+  const [allFacs, setAllFacs] = useState(false);
   const [offerId, setOfferId] = useState<string | null>(null);
   const formRef = useRef<HTMLDivElement>(null);
 
@@ -194,7 +196,7 @@ export default function HotelPage({
     return `${t.cancelTitle} ${steps.map((s) => `${s.percent}% ${t.cancelFrom} ${show(s.from)}`).join(", ")}. ${t.cancelFree}`;
   }
 
-  const partyText = `${stay.travellers} 👤 · ${stay.nights} ${t.nightsLabel} · ${show(stay.departure)} - ${show(returnDate)}`;
+  const partyText = `${stay.travellers} ${t.people} · ${stay.nights} ${t.nightsLabel} · ${show(stay.departure)} - ${show(returnDate)}`;
 
   // ---------- after sending ----------
   if (done) {
@@ -238,7 +240,7 @@ export default function HotelPage({
   }
 
   return (
-    <section className="px-5 pb-20 pt-24 sm:pt-32">
+    <section className="px-4 pb-20 pt-24 sm:px-5 sm:pt-32">
       <div className="mx-auto max-w-5xl">
         <button
           type="button"
@@ -296,7 +298,7 @@ export default function HotelPage({
         </div>
 
         <div className="mt-8 grid gap-8 lg:grid-cols-[1.6fr_1fr]">
-          <div>
+          <div className="order-2 lg:order-1">
             {/* The trip */}
             <div className="rounded-3xl border border-white/10 bg-neutral-900 p-5">
               <h2 className="text-sm font-extrabold uppercase tracking-wider text-gray-300">{t.yourTrip}</h2>
@@ -325,23 +327,33 @@ export default function HotelPage({
             {text && (
               <div className="mt-6">
                 <h2 className="text-sm font-extrabold uppercase tracking-wider text-gray-300">{t.about}</h2>
-                <p className="mt-2 text-sm leading-relaxed text-gray-300">{text}</p>
+                <p className={`mt-2 text-sm leading-relaxed text-gray-300 ${readMore ? "" : "line-clamp-4"}`}>{text}</p>
+                {text.length > 240 && (
+                  <button type="button" onClick={() => setReadMore((v) => !v)} className="mt-1 min-h-[40px] text-sm font-bold text-red-400 hover:text-red-300">
+                    {readMore ? t.readLess : t.readMore}
+                  </button>
+                )}
               </div>
             )}
             {detail && detail.facilities.length > 0 && (
               <div className="mt-6">
                 <h2 className="text-sm font-extrabold uppercase tracking-wider text-gray-300">{t.facilities}</h2>
                 <ul className="mt-3 flex flex-wrap gap-2">
-                  {detail.facilities.map((f) => (
+                  {(allFacs ? detail.facilities : detail.facilities.slice(0, 10)).map((f) => (
                     <li key={f} className="rounded-full border border-white/15 px-3 py-1.5 text-xs text-gray-300">{f}</li>
                   ))}
                 </ul>
+                {detail.facilities.length > 10 && (
+                  <button type="button" onClick={() => setAllFacs((v) => !v)} className="mt-2 min-h-[40px] text-sm font-bold text-red-400 hover:text-red-300">
+                    {allFacs ? t.showLessFac : t.showMoreFac}
+                  </button>
+                )}
               </div>
             )}
           </div>
 
-          {/* Offers */}
-          <div>
+          {/* Offers (first on a phone, because that is what the visitor came for) */}
+          <div className="order-1 lg:order-2">
             <h2 className="text-sm font-extrabold uppercase tracking-wider text-gray-300">{t.offersTitle}</h2>
             <ul className="mt-3 space-y-3">
               {sorted.map((o) => {
@@ -387,7 +399,7 @@ export default function HotelPage({
         {/* Traveller form */}
         {offer && (
           <div ref={formRef} className="mt-10 scroll-mt-24">
-            <form onSubmit={submit} className="rounded-3xl border border-white/10 bg-neutral-900 p-5 sm:p-8">
+            <form onSubmit={submit} className="rounded-3xl border border-white/10 bg-neutral-900 p-4 sm:p-8">
               <h2 className="text-xl font-extrabold">{t.formTitle}</h2>
               <p className="mt-2 text-sm leading-relaxed text-gray-300">{t.formIntro}</p>
 

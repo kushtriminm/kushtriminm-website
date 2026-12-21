@@ -120,12 +120,13 @@ function compactCancellation(c: unknown) {
 
 // "top": only the N cheapest hotels go back (used for the offers on the page; the full answer stays cached).
 // "best": only 5-star hotels with a photo are counted.
-function slim(result: Record<string, unknown>, top: number, only: Set<string> | null = null) {
+// "hotelIds": a chosen list of hotels, answered in the order of the list.
+function slim(result: Record<string, unknown>, top: number, only: Set<string> | null = null, order: string[] | null = null) {
   if (!top) return result;
   const hotels = ((result.hotels ?? []) as { hotelId: string; offers: { price: number }[] }[])
     .filter((h) => !only || only.has(String(h.hotelId)))
     .map((h) => ({ h, from: Math.min(...h.offers.map((o) => o.price)) }))
-    .sort((a, b) => a.from - b.from)
+    .sort((a, b) => (order ? order.indexOf(String(a.h.hotelId)) - order.indexOf(String(b.h.hotelId)) : a.from - b.from))
     .slice(0, top)
     .map((x) => x.h);
   return { ...result, hotels };
@@ -198,12 +199,14 @@ Deno.serve(async (req) => {
       });
       const travellers = rooms.reduce((n, r) => n + r.adults + r.childAges.length, 0);
       const top = Math.min(Math.max(Math.trunc(Number(body.top) || 0), 0), 12);
-      const only = top && body.best === true ? await bestHotels() : null;
+      const chosen = Array.isArray(body.hotelIds) ? body.hotelIds.filter((x): x is string => typeof x === "string").slice(0, 12) : [];
+      const order = top && chosen.length > 0 ? chosen : null;
+      const only = order ? new Set(order) : top && body.best === true ? await bestHotels() : null;
 
       const cacheKey = JSON.stringify(["pkg4", regionId, body.departure, nights, rooms]);
       const fresh = new Date(Date.now() - 30 * 60 * 1000).toISOString();
       const { data: cached } = await db.from("etc_search_cache").select("result").eq("key", cacheKey).gte("created_at", fresh).maybeSingle();
-      if (cached && !isOwner) return json(req, { ...slim(cached.result as Record<string, unknown>, top, only), cached: true });
+      if (cached && !isOwner) return json(req, { ...slim(cached.result as Record<string, unknown>, top, only, order), cached: true });
 
       const request = { regionId, departure: body.departure, nights, origin: ORIGIN, rooms, boards: BOARDS };
       // ETC sometimes answers "complete" with nothing while it is still asking the hotels, so an empty answer is tried again.
@@ -261,7 +264,7 @@ Deno.serve(async (req) => {
         await db.from("etc_offers").delete().lt("created_at", old);
         await db.from("etc_search_cache").delete().lt("created_at", old);
       }
-      return json(req, slim(result, top, only));
+      return json(req, slim(result, top, only, order));
     }
 
     return json(req, { error: "bad_action" }, 400);

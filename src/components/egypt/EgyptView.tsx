@@ -6,6 +6,7 @@ import { MapPin, MessageCircle, Plane, RefreshCw, SlidersHorizontal, Star } from
 import { useLang } from "@/components/LanguageProvider";
 import { supabase } from "@/lib/supabase";
 import { Activities, FeaturedOffers, type Featured } from "./Extras";
+import Tilt from "@/components/ui/Tilt";
 import Filters, { noFilt, type Facets, type Filt } from "./Filters";
 import HotelPage from "./HotelPage";
 import SearchBar from "./SearchBar";
@@ -29,6 +30,17 @@ import {
 } from "./shared";
 
 type SearchAnswer = { stay: Stay; flights: Flight[]; hotels: Found[] };
+
+// The hotels shown as offers under the search (Serry Beach, Jaz Elite Asteria, Pickalbatros Citadel,
+// Rixos Premium Magawish, Steigenberger Aldau Beach, Jaz Elite Casa Del Mar Beach).
+const FEATURED_IDS = [
+  "cmwzj1vl4033oqeq12qfh4qd1",
+  "cmwzj1tgr02ioqeq1hzir5u4a",
+  "cmwzj1un802u6qeq1za34ikw0",
+  "cmwzj1v6j02ziqeq12byo68ap",
+  "cmwzj1vx70376qeq1hl1r31bf",
+  "cmwzj1th902iuqeq1b9gd3pbz",
+];
 
 const HOTEL_COLUMNS =
   "id,name,stars,photo:photos->0->>url,beach:data->beachDistanceM,city:data->address->city->name->>en,facilities:data->facilities";
@@ -92,7 +104,7 @@ export default function EgyptView() {
         if (!first || !n) return setFeaturedLoading(false);
         try {
           const r = await callPackages<Partial<SearchAnswer>>({
-            action: "search", regionId, departure: first.date, nights: n, rooms: [{ adults: 2, childAges: [] }], top: 6, best: true,
+            action: "search", regionId, departure: first.date, nights: n, rooms: [{ adults: 2, childAges: [] }], top: 6, hotelIds: FEATURED_IDS,
           });
           if (!alive) return;
           if (r.status < 400 && r.data.hotels && r.data.stay) {
@@ -297,10 +309,10 @@ export default function EgyptView() {
             transition={reduceMotion ? { duration: 0 } : { duration: 28, repeat: Infinity, ease: "easeInOut" }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/destinations/egypt/reef.jpg" alt="" className="h-full w-full object-cover object-[center_38%]" />
+            <img src="/images/destinations/egypt/reef.jpg" alt="" className="h-full w-full object-cover object-[center_72%]" />
           </motion.div>
-          <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black" />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-transparent to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/15 to-black" />
+          <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/10 to-transparent" />
         </div>
         <div className="relative mx-auto max-w-6xl">
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-red-500">{t.eyebrow}</p>
@@ -338,7 +350,7 @@ export default function EgyptView() {
                 <p className="text-sm font-semibold text-gray-300">
                   {list.length} {t.shownOf} {base.length} {base.length === 1 ? t.foundOne : t.found}
                   <span className="font-normal text-gray-500">
-                    {" "}· {region[lang]} · {show(answer.stay.departure)} · {answer.stay.nights} {t.nightsLabel} · {answer.stay.travellers} 👤
+                    {" "}· {region[lang]} · {show(answer.stay.departure)} · {answer.stay.nights} {t.nightsLabel} · {answer.stay.travellers} {t.people}
                   </span>
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -400,7 +412,8 @@ export default function EgyptView() {
                     const info = h.info;
                     const boards = Array.from(new Set<string>(h.offers.map((o) => o.board as string)));
                     return (
-                      <li key={h.hotelId} className="overflow-hidden rounded-3xl border border-white/10 bg-neutral-900">
+                      <li key={h.hotelId}>
+                       <Tilt max={3} className="overflow-hidden rounded-3xl border border-white/10 bg-neutral-900 transition hover:border-white/25">
                         <div className="grid sm:grid-cols-[16rem_1fr]">
                           <div className="relative aspect-[16/10] bg-gradient-to-br from-neutral-800 to-neutral-950 sm:aspect-auto sm:min-h-[11rem]">
                             {info.photo ? (
@@ -451,12 +464,13 @@ export default function EgyptView() {
                             <button
                               type="button"
                               onClick={() => openHotel(h.hotelId)}
-                              className="mt-4 inline-flex min-h-[46px] items-center justify-center gap-2 self-start rounded-full bg-red-600 px-6 text-sm font-bold transition hover:bg-red-500"
+                              className="mt-4 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-red-600 px-6 text-sm font-bold transition hover:bg-red-500 sm:w-auto sm:self-start"
                             >
                               {t.view}
                             </button>
                           </div>
                         </div>
+                       </Tilt>
                       </li>
                     );
                   })}

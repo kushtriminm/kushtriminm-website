@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Check, ChevronDown, Loader2, Minus, Plane, Plus, Search } from "lucide-react";
+import { Check, ChevronDown, Loader2, Minus, Plane, Plus, Search, X } from "lucide-react";
 import DepartureCalendar from "./DepartureCalendar";
 import { day, regions, show, weekday, type Departure, type Labels, type Lang, type RoomIn } from "./shared";
 
@@ -9,16 +9,26 @@ type Open = null | "dest" | "date" | "nights" | "trav";
 
 const NIGHTS = Array.from({ length: 13 }, (_, i) => i + 3); // 3 to 15
 
-// A white pop-up under a pill (on a phone it opens in the flow of the page).
-function Panel({ children, wide, right }: { children: ReactNode; wide?: boolean; right?: boolean }) {
+// A white pop-up. On a phone it is a sheet from the bottom of the screen (easy to reach with a thumb);
+// on a large screen it drops down under its pill.
+function Panel({ children, wide, right, onClose }: { children: ReactNode; wide?: boolean; right?: boolean; onClose: () => void }) {
   return (
-    <div
-      className={`mt-2 rounded-2xl bg-white p-4 text-neutral-900 shadow-2xl ring-1 ring-black/10 lg:absolute lg:top-full lg:z-40 ${
-        right ? "lg:right-0" : "lg:left-0"
-      } ${wide ? "lg:w-[22rem]" : "lg:w-72"}`}
-    >
-      {children}
-    </div>
+    <>
+      <div aria-hidden="true" onClick={onClose} className="fixed inset-0 z-[60] bg-black/60 lg:hidden" />
+      <div
+        role="dialog"
+        className={`fixed inset-x-0 bottom-0 z-[70] max-h-[85vh] overflow-y-auto rounded-t-3xl bg-white p-5 pb-8 text-neutral-900 shadow-2xl lg:absolute lg:inset-x-auto lg:bottom-auto lg:top-full lg:z-40 lg:mt-2 lg:max-h-none lg:overflow-visible lg:rounded-2xl lg:p-4 lg:ring-1 lg:ring-black/10 ${
+          right ? "lg:right-0 lg:left-auto" : "lg:left-0"
+        } ${wide ? "lg:w-[22rem]" : "lg:w-72"}`}
+      >
+        <div className="mb-3 flex justify-end lg:hidden">
+          <button type="button" onClick={onClose} aria-label="Close" className="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-100 text-neutral-700">
+            <X size={18} />
+          </button>
+        </div>
+        {children}
+      </div>
+    </>
   );
 }
 
@@ -29,6 +39,7 @@ function Pill({
   onToggle,
   children,
   fixed,
+  className = "",
 }: {
   label: string;
   value: string;
@@ -36,6 +47,7 @@ function Pill({
   onToggle?: () => void;
   children?: ReactNode;
   fixed?: boolean;
+  className?: string;
 }) {
   const inner = (
     <>
@@ -47,7 +59,7 @@ function Pill({
     </>
   );
   return (
-    <div className="relative">
+    <div className={`relative ${className}`}>
       {fixed ? (
         <div className="min-h-[64px] rounded-2xl bg-neutral-100 px-4 py-3">{inner}</div>
       ) : (
@@ -168,15 +180,18 @@ export default function SearchBar({
 
   return (
     <div ref={box} className="rounded-[28px] bg-white p-3 text-neutral-900 shadow-2xl shadow-black/40 sm:p-4">
-      <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-neutral-900 px-4 py-2 text-sm font-extrabold text-white">
-        <Plane size={15} /> {t.chip}
-      </p>
+      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <p className="inline-flex items-center gap-2 rounded-full bg-neutral-900 px-4 py-2 text-sm font-extrabold text-white">
+          <Plane size={15} /> {t.chip}
+        </p>
+        <span className="text-sm font-bold text-neutral-600 sm:hidden">{t.fromValue}</span>
+      </div>
 
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[0.9fr_1.4fr_1.15fr_0.9fr_1.2fr_auto]">
-        <Pill label={t.fromLabel} value={t.fromValue} fixed />
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-[0.9fr_1.4fr_1.15fr_0.9fr_1.2fr_auto]">
+        <Pill label={t.fromLabel} value={t.fromValue} fixed className="hidden sm:block" />
 
-        <Pill label={t.destLabel} value={region[lang]} open={open === "dest"} onToggle={() => toggle("dest")}>
-          <Panel>
+        <Pill className="col-span-2 sm:col-span-1" label={t.destLabel} value={region[lang]} open={open === "dest"} onToggle={() => toggle("dest")}>
+          <Panel onClose={() => setOpen(null)}>
             <ul className="space-y-1">
               {regions.map((r) => (
                 <li key={r.id}>
@@ -203,12 +218,13 @@ export default function SearchBar({
         </Pill>
 
         <Pill
+          className="col-span-1"
           label={t.depLabel}
           value={departures === null && !depError ? "..." : date ? show(date) : t.pickDate}
           open={open === "date"}
           onToggle={() => toggle("date")}
         >
-          <Panel wide>
+          <Panel wide onClose={() => setOpen(null)}>
             {departures === null && !depError && (
               <p className="flex items-center gap-2 text-sm text-neutral-500">
                 <Loader2 size={16} className="animate-spin" /> {t.loadingDates}
@@ -261,8 +277,8 @@ export default function SearchBar({
           </Panel>
         </Pill>
 
-        <Pill label={t.nights} value={nights ? `${nights} ${t.nightsLabel}` : "-"} open={open === "nights"} onToggle={() => toggle("nights")}>
-          <Panel>
+        <Pill className="col-span-1" label={t.nights} value={nights ? `${nights} ${t.nightsLabel}` : "-"} open={open === "nights"} onToggle={() => toggle("nights")}>
+          <Panel onClose={() => setOpen(null)}>
             <ul className="max-h-72 space-y-0.5 overflow-y-auto">
               {NIGHTS.map((n) => {
                 const ok = pickedNights.includes(n);
@@ -289,8 +305,8 @@ export default function SearchBar({
           </Panel>
         </Pill>
 
-        <Pill label={t.travellers} value={travText} open={open === "trav"} onToggle={() => toggle("trav")}>
-          <Panel wide right>
+        <Pill className="col-span-2 sm:col-span-1" label={t.travellers} value={travText} open={open === "trav"} onToggle={() => toggle("trav")}>
+          <Panel wide right onClose={() => setOpen(null)}>
             <div className="space-y-3">
               {rooms.map((r, i) => (
                 <div key={i} className={i > 0 ? "border-t border-neutral-200 pt-3" : ""}>
@@ -357,7 +373,7 @@ export default function SearchBar({
             onSearch();
           }}
           disabled={loading || !ready}
-          className="flex min-h-[64px] items-center justify-center gap-2 rounded-2xl bg-red-600 px-7 text-base font-extrabold text-white transition hover:bg-red-700 disabled:opacity-50 sm:col-span-2 lg:col-span-1"
+          className="flex min-h-[64px] items-center justify-center gap-2 rounded-2xl bg-red-600 px-7 text-base font-extrabold text-white transition hover:bg-red-700 disabled:opacity-50 col-span-2 lg:col-span-1"
         >
           {loading ? <Loader2 size={18} className="animate-spin" /> : <Search size={18} />}
           {loading ? t.searching : t.search}
