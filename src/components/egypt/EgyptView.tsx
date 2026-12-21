@@ -2,12 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { List as ListIcon, Map as MapIcon, MapPin, MessageCircle, Plane, RefreshCw, SlidersHorizontal, Star } from "lucide-react";
+import { MapPin, MessageCircle, Plane, RefreshCw, SlidersHorizontal, Star } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { supabase } from "@/lib/supabase";
 import { Activities, FeaturedOffers, type Featured } from "./Extras";
 import Tilt from "@/components/ui/Tilt";
-import ResultsMap, { type Area } from "./ResultsMap";
 import Filters, { noFilt, type Facets, type Filt } from "./Filters";
 import HotelPage from "./HotelPage";
 import SearchBar from "./SearchBar";
@@ -81,7 +80,6 @@ export default function EgyptView() {
   const [filt, setFilt] = useState<Filt>(noFilt);
   const [sort, setSort] = useState<"price" | "priceDesc" | "stars" | "name">("price");
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [view, setView] = useState<"list" | "map">("list");
   const [shown, setShown] = useState(12);
   const [hotelId, setHotelId] = useState<string | null>(null);
   const results = useRef<HTMLDivElement>(null);
@@ -230,19 +228,6 @@ export default function EgyptView() {
     return all.length ? [Math.min(...all), Math.max(...all)] : [0, 0];
   }, [base]);
 
-  // The areas (cities) of the results with how many hotels and the lowest price, for the map view.
-  const areas = useMemo<Area[]>(() => {
-    const m = new Map<string, Area>();
-    for (const h of base) {
-      const city = h.info.city;
-      if (!city) continue;
-      const from = Math.min(...h.offers.map((o) => o.price));
-      const a = m.get(city);
-      m.set(city, a ? { city, count: a.count + 1, from: Math.min(a.from, from) } : { city, count: 1, from });
-    }
-    return Array.from(m.values()).sort((a, b) => b.count - a.count);
-  }, [base]);
-
   const list = useMemo(() => {
     const q = plain(filt.name.trim());
     const min = filt.min ? Number(filt.min) : null;
@@ -376,26 +361,6 @@ export default function EgyptView() {
                   </span>
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  <div className="inline-flex rounded-full border border-white/20 p-0.5" role="group">
-                    {(
-                      [
-                        ["list", t.viewList, ListIcon],
-                        ["map", t.viewMap, MapIcon],
-                      ] as const
-                    ).map(([id, name, Icon]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => setView(id)}
-                        aria-pressed={view === id}
-                        className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-4 text-sm font-bold transition ${
-                          view === id ? "bg-red-600 text-white" : "text-gray-300 hover:text-white"
-                        }`}
-                      >
-                        <Icon size={15} /> {name}
-                      </button>
-                    ))}
-                  </div>
                   <button
                     type="button"
                     onClick={() => setFiltersOpen((v) => !v)}
@@ -424,20 +389,6 @@ export default function EgyptView() {
                   <Filters t={t} lang={lang} filt={filt} setFilt={(f) => { setFilt(f); setShown(12); }} facets={facets} priceBounds={priceBounds} active={activeFilters} />
                 </aside>
                 <div className="min-w-0">
-              {view === "map" && list.length > 0 && (
-                <ResultsMap
-                  t={t}
-                  lang={lang}
-                  areas={areas}
-                  hotels={list.map((h) => ({ id: h.hotelId, name: h.info.name, city: h.info.city ?? null, stars: h.info.stars ?? null, photo: h.info.photo ?? null, from: h.from }))}
-                  selected={filt.cities.length === 1 ? filt.cities[0] : null}
-                  onSelect={(city) => {
-                    setFilt({ ...filt, cities: city ? [city] : [] });
-                    setShown(12);
-                  }}
-                  onOpen={openHotel}
-                />
-              )}
               {list.length === 0 && base.length > 0 ? (
                 <p className="rounded-2xl border border-white/10 bg-neutral-900 p-6 text-center text-gray-300">{t.noMatch}</p>
               ) : list.length === 0 ? (
@@ -463,7 +414,7 @@ export default function EgyptView() {
                   </div>
                 </div>
               ) : (
-                <ul className={view === "map" ? "hidden" : "space-y-4"}>
+                <ul className="space-y-4">
                   {list.slice(0, shown).map((h) => {
                     const info = h.info;
                     const boards = Array.from(new Set<string>(h.offers.map((o) => o.board as string)));
@@ -533,7 +484,7 @@ export default function EgyptView() {
                 </ul>
               )}
 
-              {view === "list" && list.length > shown && (
+              {list.length > shown && (
                 <button
                   type="button"
                   onClick={() => setShown((n) => n + 12)}

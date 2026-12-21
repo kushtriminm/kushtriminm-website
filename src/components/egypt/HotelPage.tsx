@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, Check, Loader2, MapPin, MessageCircle, Plane, Star } from "lucide-react";
-import { mapSrc } from "./ResultsMap";
 import { useLang } from "@/components/LanguageProvider";
 import { supabase } from "@/lib/supabase";
 import {
@@ -352,18 +351,6 @@ export default function HotelPage({
               </div>
             )}
 
-            <div className="mt-6">
-              <h2 className="flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider text-white before:h-4 before:w-1 before:rounded-full before:bg-red-600">{t.location}</h2>
-              <div className="mt-3 overflow-hidden rounded-2xl border border-red-600/40">
-                <iframe
-                  title={info.name}
-                  src={mapSrc(`${info.name.replace(/\s*\(.*?\)/g, "")}, ${info.city ?? ""}, Egypt`, 14, lang)}
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                  className="h-[240px] w-full border-0 sm:h-[300px]"
-                />
-              </div>
-            </div>
           </div>
 
           {/* Offers (first on a phone, because that is what the visitor came for) */}
