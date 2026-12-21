@@ -553,7 +553,7 @@ export default function EgyptView() {
           type="button"
           onClick={() => setFiltersOpen(true)}
           aria-label={t.showFilters}
-          className="fixed bottom-5 left-1/2 z-[55] inline-flex min-h-[48px] -translate-x-1/2 items-center gap-2 rounded-full bg-red-600 px-6 text-sm font-bold text-white shadow-xl shadow-black/50 transition active:scale-95 lg:hidden"
+          className="fixed bottom-5 left-1/2 z-40 inline-flex min-h-[48px] -translate-x-1/2 items-center gap-2 rounded-full bg-red-600 px-6 text-sm font-bold text-white shadow-xl shadow-black/50 transition active:scale-95 lg:hidden"
         >
           <SlidersHorizontal size={16} /> {t.showFilters}
           {activeFilters > 0 && <span className="rounded-full bg-white px-1.5 text-xs font-extrabold text-red-600">{activeFilters}</span>}
