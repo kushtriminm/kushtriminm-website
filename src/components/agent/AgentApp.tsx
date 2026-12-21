@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { Bell, BellOff, BedDouble, Gift, LogOut, Megaphone, Plane, Ticket } from "lucide-react";
+import { Bell, BellOff, BedDouble, Gift, LogOut, Megaphone, Plane, Ticket, Users } from "lucide-react";
 import { getSupabase } from "@/lib/supabase-browser";
 import { adminPushState, disableAdminPush, enableAdminPush } from "@/lib/admin-push";
 import type { PushState } from "@/lib/push";
@@ -11,6 +11,7 @@ import OffersPanel from "./OffersPanel";
 import LoyaltyPanel from "./LoyaltyPanel";
 import GiftPanel from "./GiftPanel";
 import EgyptPanel from "./EgyptPanel";
+import PartnersPanel from "./PartnersPanel";
 import { btnRed, card, field, label } from "./ui";
 
 // The private agent panel. It covers the whole screen (no website menu or buttons),
@@ -20,7 +21,7 @@ export default function AgentApp({ hotels }: { hotels: AgentHotel[] }) {
   const [session, setSession] = useState<Session | null>(null);
   const [checking, setChecking] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [tab, setTab] = useState<"offers" | "hotels" | "club" | "gifts" | "egypt">("offers");
+  const [tab, setTab] = useState<"offers" | "hotels" | "club" | "gifts" | "egypt" | "partners">("offers");
 
   useEffect(() => {
     if (!sb) return;
@@ -83,7 +84,11 @@ export default function AgentApp({ hotels }: { hotels: AgentHotel[] }) {
   } else {
     body = (
       <>
-        <div className="mb-6 flex gap-1 rounded-full border border-white/10 bg-neutral-900 p-1">
+        {/* Phones: tab bar fixed at the bottom (thumb reach). Bigger screens: pills at the top. */}
+        <nav
+          aria-label="Sections"
+          className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-6 border-t border-white/10 bg-black/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:static sm:mb-6 sm:flex sm:gap-1 sm:rounded-full sm:border sm:bg-neutral-900 sm:p-1 sm:pb-1"
+        >
           {(
             [
               ["offers", "Offers", Megaphone],
@@ -91,32 +96,37 @@ export default function AgentApp({ hotels }: { hotels: AgentHotel[] }) {
               ["club", "Club", Gift],
               ["gifts", "Gifts", Ticket],
               ["egypt", "Egypt", Plane],
+              ["partners", "Partners", Users],
             ] as const
           ).map(([id, name, Icon]) => (
             <button
               key={id}
               type="button"
-              onClick={() => setTab(id)}
+              onClick={() => {
+                setTab(id);
+                document.getElementById("agent-scroll")?.scrollTo({ top: 0 });
+              }}
               aria-pressed={tab === id}
-              className={`flex min-h-[44px] flex-1 items-center justify-center gap-1 rounded-full text-xs font-bold transition sm:gap-2 sm:text-sm ${
-                tab === id ? "bg-red-600 text-white" : "text-gray-300 hover:text-white"
+              className={`flex min-h-[58px] flex-col items-center justify-center gap-1 text-[10px] font-bold transition sm:min-h-[44px] sm:flex-1 sm:flex-row sm:gap-2 sm:rounded-full sm:text-sm ${
+                tab === id ? "text-red-500 sm:bg-red-600 sm:text-white" : "text-gray-400 hover:text-white sm:text-gray-300"
               }`}
             >
-              <Icon size={17} aria-hidden="true" /> {name}
+              <Icon size={20} aria-hidden="true" /> {name}
             </button>
           ))}
-        </div>
+        </nav>
         {tab === "offers" && <OffersPanel sb={sb} />}
         {tab === "hotels" && <HotelsPanel sb={sb} hotels={hotels} />}
         {tab === "club" && <LoyaltyPanel sb={sb} />}
         {tab === "gifts" && <GiftPanel sb={sb} />}
         {tab === "egypt" && <EgyptPanel sb={sb} />}
+        {tab === "partners" && <PartnersPanel sb={sb} />}
       </>
     );
   }
 
   return (
-    <div className="fixed inset-0 z-[1000] overflow-y-auto bg-black text-white">
+    <div id="agent-scroll" className="fixed inset-0 z-[1000] overflow-y-auto bg-black text-white">
       <header className="sticky top-0 z-10 border-b border-white/10 bg-black/90 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
           <p className="text-sm font-extrabold uppercase tracking-[0.2em]">
@@ -130,27 +140,28 @@ export default function AgentApp({ hotels }: { hotels: AgentHotel[] }) {
               disabled={pushBusy || push === "denied"}
               title={push === "denied" ? "Notifications are blocked in this browser's settings" : undefined}
               aria-pressed={push === "on"}
-              className={`flex min-h-[40px] items-center gap-2 rounded-full px-3 text-sm font-semibold transition hover:bg-white/10 disabled:opacity-50 ${
+              className={`flex min-h-[44px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition sm:gap-2 sm:text-sm hover:bg-white/10 disabled:opacity-50 ${
                 push === "on" ? "text-green-400" : "text-gray-300 hover:text-white"
               }`}
             >
-              {push === "on" ? <Bell size={16} /> : <BellOff size={16} />}
-              {push === "on" ? "Alerts on" : push === "denied" ? "Alerts blocked" : "Turn on alerts"}
+              {push === "on" ? <Bell size={18} /> : <BellOff size={18} />}
+              <span className="hidden sm:inline">{push === "on" ? "Alerts on" : push === "denied" ? "Alerts blocked" : "Turn on alerts"}</span>
+              <span className="sm:hidden">{push === "on" ? "On" : "Alerts"}</span>
             </button>
           )}
           {session && sb && (
             <button
               type="button"
               onClick={() => sb.auth.signOut()}
-              className="flex min-h-[40px] items-center gap-2 rounded-full px-3 text-sm text-gray-300 transition hover:bg-white/10 hover:text-white"
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full px-3 text-sm text-gray-300 transition hover:bg-white/10 hover:text-white"
             >
-              <LogOut size={16} /> Sign out
+              <LogOut size={18} aria-label="Sign out" /> <span className="hidden sm:inline">Sign out</span>
             </button>
           )}
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-5xl px-4 pb-24 pt-6">{body}</main>
+      <main className="mx-auto max-w-5xl px-4 pb-28 pt-5 sm:pb-24 sm:pt-6">{body}</main>
     </div>
   );
 }

@@ -38,6 +38,8 @@ type Req = {
   sent_at: string | null;
   last_error: string | null;
   etc_payment: Payment | null;
+  agency: { name: string; email: string | null } | null;   // a partner agency (B2B), or null for our own client
+  commission_pct: number | null;
   etc_note: string | null;
 };
 
@@ -128,7 +130,7 @@ export default function EgyptPanel({ sb }: { sb: SupabaseClient }) {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data, error: err } = await sb.from("egypt_requests").select("*").order("created_at", { ascending: false }).limit(300);
+    const { data, error: err } = await sb.from("egypt_requests").select("*, agency:agencies(name,email)").order("created_at", { ascending: false }).limit(300);
     if (err) setError("Could not load the requests.");
     else {
       setError("");
@@ -217,7 +219,7 @@ export default function EgyptPanel({ sb }: { sb: SupabaseClient }) {
             {count("new") + count("failed")} to send · {count("sent")} at ETC · {count("confirmed")} confirmed
           </p>
         </div>
-        <button type="button" onClick={load} className={btnLine} disabled={loading}>
+        <button type="button" onClick={load} className={`${btnLine} w-full sm:w-auto`} disabled={loading}>
           <RefreshCw size={16} className={loading ? "animate-spin" : ""} aria-hidden="true" /> Refresh
         </button>
       </div>
@@ -236,7 +238,7 @@ export default function EgyptPanel({ sb }: { sb: SupabaseClient }) {
       {words.length > 0 && <p className="text-xs text-gray-500">Searching in all requests.</p>}
 
       {words.length === 0 && (
-        <div className="flex flex-wrap gap-2">
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 [&>*]:shrink-0">
           {filters.map(([id, name]) => (
             <button
               key={id}
@@ -276,6 +278,18 @@ export default function EgyptPanel({ sb }: { sb: SupabaseClient }) {
               <span className={`rounded-full px-3 py-1 text-xs font-bold uppercase ${badge[r.status]}`}>{statusName[r.status]}</span>
             </div>
 
+            {r.agency && (
+              <p className="rounded-xl border border-blue-400/30 bg-blue-500/10 px-3 py-2 text-sm text-blue-100">
+                <span className="font-bold">Partner: {r.agency.name}</span>
+                {r.agency.email ? ` · ${r.agency.email}` : ""}
+                {r.commission_pct != null && (
+                  <span className="block text-xs text-blue-200">
+                    Commission {r.commission_pct}% = €{((r.price_eur * r.commission_pct) / 100).toFixed(2)}. Talk to the agency, not the client.
+                  </span>
+                )}
+              </p>
+            )}
+
             <div className="text-sm">
               <p className="font-bold">{r.hotel_name}</p>
               <p className="text-gray-300">{[r.room?.split(" · ")[0], r.board].filter(Boolean).join(" · ")}</p>
@@ -285,7 +299,7 @@ export default function EgyptPanel({ sb }: { sb: SupabaseClient }) {
               <p className="mt-1 text-lg font-extrabold">
                 €{r.price_eur}
                 {net !== null && (
-                  <span className="ml-2 text-xs font-medium text-gray-400">
+                  <span className="block text-xs font-medium text-gray-400 sm:ml-2 sm:inline">
                     ETC net €{net.toFixed(2)} · your margin €{(r.price_eur - net).toFixed(2)}
                   </span>
                 )}
@@ -293,8 +307,8 @@ export default function EgyptPanel({ sb }: { sb: SupabaseClient }) {
             </div>
 
             <div className="rounded-xl bg-black/40 p-3 text-sm">
-              <p className="font-bold">{r.lead.name}</p>
-              <p className="text-gray-300">
+              <p className="break-words font-bold">{r.lead.name}</p>
+              <p className="break-all text-gray-300">
                 {r.lead.phone}
                 {r.lead.email ? ` · ${r.lead.email}` : ""}
               </p>
@@ -346,7 +360,7 @@ export default function EgyptPanel({ sb }: { sb: SupabaseClient }) {
             )}
             {r.last_error && <p className="text-xs font-medium text-red-300">{r.last_error}</p>}
 
-            <div className="flex flex-wrap gap-2 pt-1">
+            <div className="grid grid-cols-2 gap-2 pt-1 sm:flex sm:flex-wrap [&>*]:w-full sm:[&>*]:w-auto [&>*:first-child:nth-last-child(odd)]:col-span-2">
               {canSend && (
                 <button type="button" onClick={() => send(r)} disabled={working} className={btnRed}>
                   <Send size={16} aria-hidden="true" /> {working ? "Sending..." : "Send to ETC"}
@@ -367,6 +381,7 @@ export default function EgyptPanel({ sb }: { sb: SupabaseClient }) {
                   <RefreshCw size={16} aria-hidden="true" /> Check status
                 </button>
               )}
+              {!r.agency && (
               <a
                 href={`https://wa.me/${digits(r.lead.phone)}?text=${encodeURIComponent(waText)}`}
                 target="_blank"
@@ -375,6 +390,7 @@ export default function EgyptPanel({ sb }: { sb: SupabaseClient }) {
               >
                 <MessageCircle size={16} aria-hidden="true" /> WhatsApp client
               </a>
+              )}
               {(r.status === "new" || r.status === "failed" || r.status === "cancelled" || r.status === "declined") && (
                 <button type="button" onClick={() => remove(r)} disabled={working} className={btnLine}>
                   <Trash2 size={16} aria-hidden="true" /> Delete
