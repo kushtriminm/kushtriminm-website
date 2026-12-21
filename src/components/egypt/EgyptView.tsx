@@ -26,6 +26,7 @@ import {
   type Found,
   type HotelInfo,
   type HotelOption,
+  type PartnerInfo,
   type RoomIn,
   type RoomType,
   type Stay,
@@ -75,7 +76,7 @@ async function loadContent(ids: string[]): Promise<Record<string, HotelInfo>> {
   return map;
 }
 
-export default function EgyptView() {
+export default function EgyptView({ partner }: { partner?: PartnerInfo } = {}) {
   const { lang } = useLang();
   const t = labels[lang];
   const reduceMotion = useReducedMotion();
@@ -333,6 +334,7 @@ export default function EgyptView() {
         offers={open.offers}
         stay={answer.stay}
         flights={answer.flights}
+        partner={partner}
         onBack={() => {
           setHotelId(null);
           if (fromFeatured) {
@@ -372,7 +374,7 @@ export default function EgyptView() {
           <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/10 to-transparent" />
         </div>
         <div className="relative mx-auto max-w-6xl">
-          <p className="text-xs font-bold uppercase tracking-[0.25em] text-red-500">{t.eyebrow}</p>
+          <p className="text-xs font-bold uppercase tracking-[0.25em] text-red-500">{partner ? `Partner · ${partner.name}` : t.eyebrow}</p>
           <h1 className="mt-3 max-w-3xl text-balance text-[28px] font-extrabold leading-[1.1] tracking-tight sm:text-5xl">{t.title}</h1>
           <p className="mt-4 max-w-2xl text-sm leading-relaxed text-gray-200 sm:text-base">{t.intro}</p>
 
@@ -541,7 +543,7 @@ export default function EgyptView() {
 
               <p className="mt-8 text-center text-xs leading-relaxed text-gray-500">{t.note}</p>
               <p className="mt-2 text-center text-xs leading-relaxed text-gray-500">{t.skopje}</p>
-              <p className="mt-2 text-center text-[11px] uppercase tracking-wider text-gray-600">{t.powered}</p>
+              {!partner && <p className="mt-2 text-center text-[11px] uppercase tracking-wider text-gray-600">{t.powered}</p>}
             </>
           )}
 

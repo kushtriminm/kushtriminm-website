@@ -5,6 +5,9 @@ import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/live-types";
 
 export const WHATSAPP = "38349833888";
 
+// A logged-in partner agency (B2B): its own Supabase connection (with its session), its name and its commission.
+export type PartnerInfo = { sb: import("@supabase/supabase-js").SupabaseClient; name: string; pct: number };
+
 export const labels = {
   sq: {
     eyebrow: "Egjipt",

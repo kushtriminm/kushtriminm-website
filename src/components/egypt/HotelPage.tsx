@@ -20,6 +20,7 @@ import {
   type Flight,
   type HotelInfo,
   type Offer,
+  type PartnerInfo,
   type Stay,
 } from "./shared";
 
@@ -56,6 +57,7 @@ export default function HotelPage({
   flights,
   onBack,
   onExpired,
+  partner,
 }: {
   info: HotelInfo;
   offers: Offer[];
@@ -63,6 +65,7 @@ export default function HotelPage({
   flights: Flight[];
   onBack: () => void;
   onExpired: () => void;
+  partner?: PartnerInfo;
 }) {
   const { lang } = useLang();
   const t = labels[lang];
@@ -159,7 +162,7 @@ export default function HotelPage({
     setError("");
     setSending(true);
     try {
-      const { data, error: err } = await supabase.rpc("egypt_request_create", {
+      const { data, error: err } = await (partner ? partner.sb : supabase).rpc(partner ? "egypt_partner_request_create" : "egypt_request_create", {
         p_offer: offer.id,
         p_lead: { name: name.trim(), phone: phone.trim(), email: email.trim() || null },
         p_travellers: people.map((p) => ({
@@ -208,6 +211,7 @@ export default function HotelPage({
       `${t.waPeople}: ${stay.travellers}`,
       `${t.waPrice}: ${euro(done.price)}`,
     ];
+    const commission = partner ? Math.round(done.price * partner.pct) / 100 : 0;
     return (
       <section className="px-5 pb-20 pt-28 sm:pt-36">
         <div className="mx-auto max-w-xl rounded-3xl border border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black p-6 text-center sm:p-9">
@@ -215,7 +219,13 @@ export default function HotelPage({
             <Check size={28} />
           </span>
           <h1 className="mt-5 text-2xl font-extrabold">{t.doneTitle}</h1>
-          <p className="mt-3 text-sm leading-relaxed text-gray-300">{t.doneText}</p>
+          <p className="mt-3 text-sm leading-relaxed text-gray-300">
+            {partner
+              ? lang === "sq"
+                ? "Kërkesa u dërgua te Kushtrimi NM. Do t'ju njoftojmë sapo të konfirmohet. Statusin e shihni te \"Kërkesat e mia\"."
+                : "The request was sent to Kushtrimi NM. We will let you know as soon as it is confirmed. You can follow the status under \"My requests\"."
+              : t.doneText}
+          </p>
           <div className="mt-6 rounded-2xl border border-white/10 bg-black/40 p-4 text-left text-sm">
             <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">{t.refLabel}</p>
             <p className="mt-1 text-2xl font-extrabold tracking-wider">{done.ref}</p>
@@ -223,7 +233,21 @@ export default function HotelPage({
             <p className="text-gray-300">{partyText}</p>
             <p className="mt-1 text-gray-300">{offer ? `${roomName(offer.room)} · ${board(offer.board)}` : ""}</p>
             <p className="mt-2 text-lg font-extrabold">{euro(done.price)}</p>
+            {partner && (
+              <p className="mt-1 text-sm font-semibold text-green-400">
+                {lang === "sq" ? "Komisioni juaj" : "Your commission"}: {euro(commission)} ({partner.pct}%)
+              </p>
+            )}
           </div>
+          {partner ? (
+            <button
+              type="button"
+              onClick={onBack}
+              className="mt-6 inline-flex min-h-[52px] w-full items-center justify-center rounded-full bg-red-600 px-6 text-sm font-bold text-white transition hover:bg-red-700"
+            >
+              {lang === "sq" ? "Kthehu te kërkimi" : "Back to search"}
+            </button>
+          ) : (
           <a
             href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(lines.join("\n"))}`}
             target="_blank"
@@ -233,7 +257,8 @@ export default function HotelPage({
             <MessageCircle size={18} />
             {t.doneWa}
           </a>
-          <p className="mt-6 text-[11px] uppercase tracking-wider text-gray-600">{t.powered}</p>
+          )}
+          {!partner && <p className="mt-6 text-[11px] uppercase tracking-wider text-gray-600">{t.powered}</p>}
         </div>
       </section>
     );
@@ -370,6 +395,11 @@ export default function HotelPage({
                       <div className="shrink-0 text-right">
                         <p className="text-xl font-extrabold leading-none">{euro(o.price)}</p>
                         <p className="mt-1 text-[11px] text-gray-400">~{euro(o.perPerson)} {t.perPerson}</p>
+                        {partner && (
+                          <p className="mt-1 text-[11px] font-bold text-green-400">
+                            {lang === "sq" ? "Komisioni" : "Commission"}: {euro((o.price * partner.pct) / 100)}
+                          </p>
+                        )}
                       </div>
                     </div>
                     <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold">
@@ -517,7 +547,7 @@ export default function HotelPage({
                 {sending ? t.sending : t.submit}
               </button>
               <p className="mt-3 text-center text-xs text-gray-500">{t.noPayment}</p>
-              <p className="mt-4 text-center text-[11px] uppercase tracking-wider text-gray-600">{t.powered}</p>
+              {!partner && <p className="mt-4 text-center text-[11px] uppercase tracking-wider text-gray-600">{t.powered}</p>}
             </form>
           </div>
         )}
