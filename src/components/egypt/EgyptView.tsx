@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { MapPin, MessageCircle, Plane, RefreshCw, SlidersHorizontal, Star } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { supabase } from "@/lib/supabase";
@@ -43,6 +44,7 @@ async function loadContent(ids: string[]): Promise<Record<string, HotelInfo>> {
 export default function EgyptView() {
   const { lang } = useLang();
   const t = labels[lang];
+  const reduceMotion = useReducedMotion();
 
   const [regionId, setRegionId] = useState(regions[0].id);
   const [departures, setDepartures] = useState<Departure[] | null>(null);
@@ -90,7 +92,7 @@ export default function EgyptView() {
         if (!first || !n) return setFeaturedLoading(false);
         try {
           const r = await callPackages<Partial<SearchAnswer>>({
-            action: "search", regionId, departure: first.date, nights: n, rooms: [{ adults: 2, childAges: [] }], top: 6,
+            action: "search", regionId, departure: first.date, nights: n, rooms: [{ adults: 2, childAges: [] }], top: 6, best: true,
           });
           if (!alive) return;
           if (r.status < 400 && r.data.hotels && r.data.stay) {
@@ -287,9 +289,18 @@ export default function EgyptView() {
       {/* Top */}
       <section className="relative px-5 pb-10 pt-28 sm:pb-14 sm:pt-40">
         <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/destinations/egypt/hero.jpg" alt="" className="h-full w-full object-cover opacity-45" />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/55 to-black" />
+          {/* A wide photo of the coast, slowly drifting like on the other pages */}
+          <motion.div
+            className="absolute inset-0"
+            initial={{ scale: 1.12 }}
+            animate={reduceMotion ? { scale: 1.04 } : { scale: [1.04, 1.12, 1.04] }}
+            transition={reduceMotion ? { duration: 0 } : { duration: 28, repeat: Infinity, ease: "easeInOut" }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/images/destinations/egypt/reef.jpg" alt="" className="h-full w-full object-cover object-[center_38%]" />
+          </motion.div>
+          <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black" />
+          <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-transparent to-transparent" />
         </div>
         <div className="relative mx-auto max-w-6xl">
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-red-500">{t.eyebrow}</p>
@@ -476,23 +487,6 @@ export default function EgyptView() {
       {!answer && <FeaturedOffers t={t} data={featured} loading={featuredLoading} onOpen={openOffer} />}
 
       <Activities t={t} lang={lang} />
-
-      {/* Always there: a person is one tap away */}
-      <section className="px-5 pb-16">
-        <div className="mx-auto max-w-6xl rounded-3xl border border-white/10 bg-neutral-900 p-6 text-center sm:p-8">
-          <h2 className="text-xl font-extrabold">{t.askTitle}</h2>
-          <p className="mx-auto mt-2 max-w-md text-sm text-gray-300">{t.askText}</p>
-          <a
-            href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(t.askMessage)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-5 inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-green-600 px-6 text-sm font-bold text-white transition hover:bg-green-700"
-          >
-            <MessageCircle size={16} />
-            {t.ask}
-          </a>
-        </div>
-      </section>
     </>
   );
 }

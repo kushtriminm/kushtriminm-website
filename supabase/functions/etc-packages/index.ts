@@ -69,6 +69,16 @@ async function allowedHotels(): Promise<Set<string>> {
   return ids;
 }
 
+// The 5-star hotels that have a photo (for the offers on the page).
+let bestCache: { at: number; ids: Set<string> } | null = null;
+async function bestHotels(): Promise<Set<string>> {
+  if (bestCache && Date.now() - bestCache.at < 5 * 60 * 1000) return bestCache.ids;
+  const { data } = await db.from("etc_hotels").select("id").eq("stars", 5).not("photos->0->>url", "is", null).limit(2000);
+  const ids = new Set(((data ?? []) as { id: string }[]).map((r) => String(r.id)));
+  if (ids.size > 0) bestCache = { at: Date.now(), ids };
+  return ids;
+}
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // The price shown is ETC's own public price (the one on etc.mk), in whole euros. ETC amounts are in cents.
@@ -109,9 +119,11 @@ function compactCancellation(c: unknown) {
 }
 
 // "top": only the N cheapest hotels go back (used for the offers on the page; the full answer stays cached).
-function slim(result: Record<string, unknown>, top: number) {
+// "best": only 5-star hotels with a photo are counted.
+function slim(result: Record<string, unknown>, top: number, only: Set<string> | null = null) {
   if (!top) return result;
-  const hotels = ((result.hotels ?? []) as { offers: { price: number }[] }[])
+  const hotels = ((result.hotels ?? []) as { hotelId: string; offers: { price: number }[] }[])
+    .filter((h) => !only || only.has(String(h.hotelId)))
     .map((h) => ({ h, from: Math.min(...h.offers.map((o) => o.price)) }))
     .sort((a, b) => a.from - b.from)
     .slice(0, top)
@@ -186,11 +198,12 @@ Deno.serve(async (req) => {
       });
       const travellers = rooms.reduce((n, r) => n + r.adults + r.childAges.length, 0);
       const top = Math.min(Math.max(Math.trunc(Number(body.top) || 0), 0), 12);
+      const only = top && body.best === true ? await bestHotels() : null;
 
       const cacheKey = JSON.stringify(["pkg4", regionId, body.departure, nights, rooms]);
       const fresh = new Date(Date.now() - 30 * 60 * 1000).toISOString();
       const { data: cached } = await db.from("etc_search_cache").select("result").eq("key", cacheKey).gte("created_at", fresh).maybeSingle();
-      if (cached && !isOwner) return json(req, { ...slim(cached.result as Record<string, unknown>, top), cached: true });
+      if (cached && !isOwner) return json(req, { ...slim(cached.result as Record<string, unknown>, top, only), cached: true });
 
       const request = { regionId, departure: body.departure, nights, origin: ORIGIN, rooms, boards: BOARDS };
       // ETC sometimes answers "complete" with nothing while it is still asking the hotels, so an empty answer is tried again.
@@ -248,7 +261,7 @@ Deno.serve(async (req) => {
         await db.from("etc_offers").delete().lt("created_at", old);
         await db.from("etc_search_cache").delete().lt("created_at", old);
       }
-      return json(req, slim(result, top));
+      return json(req, slim(result, top, only));
     }
 
     return json(req, { error: "bad_action" }, 400);

@@ -1,9 +1,28 @@
 "use client";
 
 import Image from "next/image";
+import { motion, useReducedMotion } from "framer-motion";
+import FadeIn from "@/components/ui/FadeIn";
 import { MapPin, MessageCircle, Plane, Star } from "lucide-react";
 import { destinationPages } from "@/data/destination-pages";
 import { WHATSAPP, euro, show, day, type HotelInfo, type Found, type Labels, type Lang, type Stay } from "./shared";
+
+// Cards rise into view one after another and lift a little when touched (like the other pages).
+function Card({ i, children }: { i: number; children: React.ReactNode }) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.li
+      initial={{ opacity: 0, y: reduce ? 0 : 30 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      whileHover={reduce ? undefined : { y: -8 }}
+      viewport={{ once: true, amount: 0.15 }}
+      transition={{ duration: reduce ? 0 : 0.55, delay: reduce ? 0 : (i % 3) * 0.09, ease: [0.22, 1, 0.36, 1] }}
+      className="flex"
+    >
+      {children}
+    </motion.li>
+  );
+}
 
 export type Featured = { stay: Stay; hotels: Found[]; content: Record<string, HotelInfo> };
 
@@ -26,13 +45,15 @@ export function FeaturedOffers({
   return (
     <section className="px-5 pb-14">
       <div className="mx-auto max-w-5xl">
-        <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{t.offersHead}</h2>
+        <FadeIn>
+          <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{t.offersHead}</h2>
         {data && (
           <p className="mt-1 text-sm text-gray-400">
             {show(data.stay.departure)} - {show(day(data.stay.departure, data.stay.nights))} · {data.stay.nights} {t.nightsLabel} · {data.stay.travellers} 👤 · {t.included}
           </p>
         )}
         {!data && <p className="mt-1 text-sm text-gray-400">{t.offersLoading}</p>}
+        </FadeIn>
 
         <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {!data &&
@@ -43,11 +64,11 @@ export function FeaturedOffers({
             const info = data!.content[h.hotelId];
             const best = [...h.offers].sort((a, b) => a.price - b.price)[0];
             return (
-              <li key={h.hotelId}>
+              <Card key={h.hotelId} i={hotels.indexOf(h)}>
                 <button
                   type="button"
                   onClick={() => onOpen(h.hotelId)}
-                  className="group block w-full overflow-hidden rounded-3xl border border-white/10 bg-neutral-900 text-left transition hover:border-white/30"
+                  className="group block w-full overflow-hidden rounded-3xl border border-white/10 bg-neutral-900 text-left transition hover:border-red-500/60 hover:shadow-2xl hover:shadow-red-900/20"
                 >
                   <span className="relative block aspect-[16/10] bg-gradient-to-br from-neutral-800 to-neutral-950">
                     {info.photo && (
@@ -79,7 +100,7 @@ export function FeaturedOffers({
                     </span>
                   </span>
                 </button>
-              </li>
+              </Card>
             );
           })}
         </ul>
@@ -101,13 +122,16 @@ export function Activities({ t, lang }: { t: Labels; lang: Lang }) {
   return (
     <section className="px-5 pb-14">
       <div className="mx-auto max-w-5xl">
-        <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{t.actTitle}</h2>
-        <p className="mt-1 text-sm text-gray-400">{t.actSub}</p>
+        <FadeIn>
+          <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{t.actTitle}</h2>
+          <p className="mt-1 text-sm text-gray-400">{t.actSub}</p>
+        </FadeIn>
         <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {items.map((a) => (
-            <li key={a.title} className="flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-neutral-900">
-              <div className="relative aspect-[4/3] bg-neutral-800">
-                {a.image && <Image src={a.image} alt={a.title} fill sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" className="object-cover" />}
+          {items.map((a, i) => (
+            <Card key={a.title} i={i}>
+              <div className="group flex w-full flex-col overflow-hidden rounded-3xl border border-white/10 bg-neutral-900 transition hover:border-red-500/60 hover:shadow-2xl hover:shadow-red-900/20">
+              <div className="relative aspect-[4/3] overflow-hidden bg-neutral-800">
+                {a.image && <Image src={a.image} alt={a.title} fill sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" className="object-cover transition duration-700 group-hover:scale-110" />}
               </div>
               <div className="flex flex-1 flex-col p-4">
                 <h3 className="text-base font-extrabold leading-tight">{a.title}</h3>
@@ -122,7 +146,8 @@ export function Activities({ t, lang }: { t: Labels; lang: Lang }) {
                   {t.actAsk}
                 </a>
               </div>
-            </li>
+              </div>
+            </Card>
           ))}
         </ul>
       </div>

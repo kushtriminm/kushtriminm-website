@@ -59,6 +59,66 @@ function Check({ label, count, on, onChange, radio }: { label: string; count?: n
   );
 }
 
+// A bar with two handles: drag them to set the lowest and the highest price.
+function PriceSlider({ bounds, lo, hi, onChange }: { bounds: [number, number]; lo: number; hi: number; onChange: (lo: number, hi: number) => void }) {
+  const step = bounds[1] - bounds[0] > 2000 ? 50 : 10;
+  // The ends are rounded to the step so the handle can reach the highest and the lowest price.
+  const min = Math.floor(bounds[0] / step) * step;
+  const max = Math.max(Math.ceil(bounds[1] / step) * step, min + step);
+  const span = max - min;
+  const a = Math.min(Math.max(lo, min), max);
+  const b = Math.min(Math.max(hi, min), max);
+  const pct = (v: number) => ((v - min) / span) * 100;
+  const out = (x: number, y: number) => onChange(x <= min ? bounds[0] : x, y >= max ? bounds[1] : y);
+  const money = (v: number) => `€${Math.round(v).toLocaleString("en-US")}`;
+  return (
+    <div>
+      <style>{`
+        .eg-range{-webkit-appearance:none;appearance:none;background:transparent;pointer-events:none;position:absolute;left:0;top:0;width:100%;height:28px;margin:0}
+        .eg-range::-webkit-slider-runnable-track{background:transparent;height:28px}
+        .eg-range::-moz-range-track{background:transparent;height:28px}
+        .eg-range::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;cursor:grab;height:24px;width:24px;margin-top:2px;border-radius:9999px;background:#fff;border:3px solid #dc2626;box-shadow:0 1px 6px rgba(0,0,0,.5)}
+        .eg-range::-moz-range-thumb{pointer-events:auto;cursor:grab;height:18px;width:18px;border-radius:9999px;background:#fff;border:3px solid #dc2626;box-shadow:0 1px 6px rgba(0,0,0,.5)}
+        .eg-range:focus-visible::-webkit-slider-thumb{outline:2px solid #fff;outline-offset:2px}
+      `}</style>
+      <div className="flex items-center justify-between text-sm font-extrabold">
+        <span>{money(a)}</span>
+        <span>{money(b)}</span>
+      </div>
+      <div className="relative mt-3 h-7">
+        <div className="absolute left-0 right-0 top-[12px] h-1 rounded-full bg-white/15" />
+        <div className="absolute top-[12px] h-1 rounded-full bg-red-600" style={{ left: `${pct(a)}%`, right: `${100 - pct(b)}%` }} />
+        <input
+          type="range"
+          aria-label="min"
+          className="eg-range"
+          min={min}
+          max={max}
+          step={step}
+          value={a}
+          onChange={(e) => out(Math.min(Number(e.target.value), b), b)}
+          style={{ zIndex: a > max - span * 0.1 ? 5 : 3 }}
+        />
+        <input
+          type="range"
+          aria-label="max"
+          className="eg-range"
+          min={min}
+          max={max}
+          step={step}
+          value={b}
+          onChange={(e) => out(a, Math.max(Number(e.target.value), a))}
+          style={{ zIndex: 4 }}
+        />
+      </div>
+      <div className="mt-1 flex justify-between text-[11px] text-gray-500">
+        <span>{money(min)}</span>
+        <span>{money(max)}</span>
+      </div>
+    </div>
+  );
+}
+
 const input =
   "min-h-[44px] w-full rounded-xl border border-white/15 bg-black px-3 text-sm text-white outline-none placeholder:text-gray-500 focus:border-red-500";
 
@@ -137,34 +197,12 @@ export default function Filters({
       )}
 
       <Group title={t.fPrice}>
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="mb-1 block text-[11px] text-gray-500" htmlFor="eg-pmin">{t.fMin}</label>
-            <input
-              id="eg-pmin"
-              type="number"
-              inputMode="numeric"
-              min={0}
-              value={filt.min}
-              placeholder={String(priceBounds[0])}
-              onChange={(e) => set({ min: e.target.value })}
-              className={input}
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-[11px] text-gray-500" htmlFor="eg-pmax">{t.fMax}</label>
-            <input
-              id="eg-pmax"
-              type="number"
-              inputMode="numeric"
-              min={0}
-              value={filt.max}
-              placeholder={String(priceBounds[1])}
-              onChange={(e) => set({ max: e.target.value })}
-              className={input}
-            />
-          </div>
-        </div>
+        <PriceSlider
+          bounds={priceBounds}
+          lo={filt.min ? Number(filt.min) : priceBounds[0]}
+          hi={filt.max ? Number(filt.max) : priceBounds[1]}
+          onChange={(lo, hi) => set({ min: lo <= priceBounds[0] ? "" : String(lo), max: hi >= priceBounds[1] ? "" : String(hi) })}
+        />
       </Group>
 
       {facets.rooms.length > 1 && (
