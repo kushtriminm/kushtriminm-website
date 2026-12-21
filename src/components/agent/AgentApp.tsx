@@ -2,12 +2,15 @@
 
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { BedDouble, Gift, LogOut, Megaphone, Ticket } from "lucide-react";
+import { Bell, BellOff, BedDouble, Gift, LogOut, Megaphone, Plane, Ticket } from "lucide-react";
 import { getSupabase } from "@/lib/supabase-browser";
+import { adminPushState, disableAdminPush, enableAdminPush } from "@/lib/admin-push";
+import type { PushState } from "@/lib/push";
 import HotelsPanel, { type AgentHotel } from "./HotelsPanel";
 import OffersPanel from "./OffersPanel";
 import LoyaltyPanel from "./LoyaltyPanel";
 import GiftPanel from "./GiftPanel";
+import EgyptPanel from "./EgyptPanel";
 import { btnRed, card, field, label } from "./ui";
 
 // The private agent panel. It covers the whole screen (no website menu or buttons),
@@ -17,7 +20,7 @@ export default function AgentApp({ hotels }: { hotels: AgentHotel[] }) {
   const [session, setSession] = useState<Session | null>(null);
   const [checking, setChecking] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [tab, setTab] = useState<"offers" | "hotels" | "club" | "gifts">("offers");
+  const [tab, setTab] = useState<"offers" | "hotels" | "club" | "gifts" | "egypt">("offers");
 
   useEffect(() => {
     if (!sb) return;
@@ -44,6 +47,19 @@ export default function AgentApp({ hotels }: { hotels: AgentHotel[] }) {
     };
   }, [sb, session]);
 
+  // Notifications of new requests on this phone / computer
+  const [push, setPush] = useState<PushState>("off");
+  const [pushBusy, setPushBusy] = useState(false);
+  useEffect(() => {
+    if (isAdmin) adminPushState().then(setPush);
+  }, [isAdmin]);
+  async function togglePush() {
+    if (pushBusy) return;
+    setPushBusy(true);
+    setPush(push === "on" ? await disableAdminPush() : await enableAdminPush());
+    setPushBusy(false);
+  }
+
   let body;
   if (!sb) {
     body = (
@@ -67,13 +83,14 @@ export default function AgentApp({ hotels }: { hotels: AgentHotel[] }) {
   } else {
     body = (
       <>
-        <div className="mb-6 flex gap-2 rounded-full border border-white/10 bg-neutral-900 p-1">
+        <div className="mb-6 flex gap-1 rounded-full border border-white/10 bg-neutral-900 p-1">
           {(
             [
               ["offers", "Offers", Megaphone],
               ["hotels", "Hotels", BedDouble],
               ["club", "Club", Gift],
               ["gifts", "Gifts", Ticket],
+              ["egypt", "Egypt", Plane],
             ] as const
           ).map(([id, name, Icon]) => (
             <button
@@ -81,7 +98,7 @@ export default function AgentApp({ hotels }: { hotels: AgentHotel[] }) {
               type="button"
               onClick={() => setTab(id)}
               aria-pressed={tab === id}
-              className={`flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full text-sm font-bold transition ${
+              className={`flex min-h-[44px] flex-1 items-center justify-center gap-1 rounded-full text-xs font-bold transition sm:gap-2 sm:text-sm ${
                 tab === id ? "bg-red-600 text-white" : "text-gray-300 hover:text-white"
               }`}
             >
@@ -93,6 +110,7 @@ export default function AgentApp({ hotels }: { hotels: AgentHotel[] }) {
         {tab === "hotels" && <HotelsPanel sb={sb} hotels={hotels} />}
         {tab === "club" && <LoyaltyPanel sb={sb} />}
         {tab === "gifts" && <GiftPanel sb={sb} />}
+        {tab === "egypt" && <EgyptPanel sb={sb} />}
       </>
     );
   }
@@ -104,6 +122,22 @@ export default function AgentApp({ hotels }: { hotels: AgentHotel[] }) {
           <p className="text-sm font-extrabold uppercase tracking-[0.2em]">
             Kushtrimi <span className="text-red-500">Agent</span>
           </p>
+          <div className="flex items-center gap-1">
+          {isAdmin && push !== "unsupported" && (
+            <button
+              type="button"
+              onClick={togglePush}
+              disabled={pushBusy || push === "denied"}
+              title={push === "denied" ? "Notifications are blocked in this browser's settings" : undefined}
+              aria-pressed={push === "on"}
+              className={`flex min-h-[40px] items-center gap-2 rounded-full px-3 text-sm font-semibold transition hover:bg-white/10 disabled:opacity-50 ${
+                push === "on" ? "text-green-400" : "text-gray-300 hover:text-white"
+              }`}
+            >
+              {push === "on" ? <Bell size={16} /> : <BellOff size={16} />}
+              {push === "on" ? "Alerts on" : push === "denied" ? "Alerts blocked" : "Turn on alerts"}
+            </button>
+          )}
           {session && sb && (
             <button
               type="button"
@@ -113,6 +147,7 @@ export default function AgentApp({ hotels }: { hotels: AgentHotel[] }) {
               <LogOut size={16} /> Sign out
             </button>
           )}
+          </div>
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-4 pb-24 pt-6">{body}</main>

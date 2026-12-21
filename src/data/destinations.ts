@@ -41,7 +41,7 @@ export const destinations: Destination[] = [
     en: { description: "Charter flights for summer 2027. Ask about early offers", season: "Summer 2027" },
     active: true,
     image: "/images/destinations/egypt/hero.jpg",
-    href: "/destinations/egypt",
+    href: "/egypt",
   },
   {
     name: "Dubai",
