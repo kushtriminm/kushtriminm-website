@@ -158,6 +158,13 @@ export const labels = {
     fBeachFront: "Direkt në plazh (deri 100 m)",
     fUpTo: "Deri në",
     ageHint: "Mosha në datën e kthimit",
+    banner: "Egjipt 2027: fluturime direkte charter nga Shkupi. Fluturim + hotel + transfer, All Inclusive.",
+    bannerShort: "Egjipt 2027 · charter direkt nga Shkupi",
+    hotelSearch: "Kërko hotel ose zonë",
+    hotelsHead: "Hotele",
+    regionsHead: "Zona",
+    hotelOnly: "Vetëm hoteli",
+    hotelNone: "Asnjë hotel me këtë emër",
     viewList: "Lista",
     viewMap: "Harta",
     pickArea: "Zgjidh zonën",
@@ -359,6 +366,13 @@ export const labels = {
     fBeachFront: "Right on the beach (up to 100 m)",
     fUpTo: "Up to",
     ageHint: "Age on the return date",
+    banner: "Egypt 2027: direct charter flights from Skopje. Flight + hotel + transfer, All Inclusive.",
+    bannerShort: "Egypt 2027 · direct charter from Skopje",
+    hotelSearch: "Search hotel or area",
+    hotelsHead: "Hotels",
+    regionsHead: "Areas",
+    hotelOnly: "Hotel only",
+    hotelNone: "No hotel with this name",
     viewList: "List",
     viewMap: "Map",
     pickArea: "Pick an area",
@@ -430,6 +444,17 @@ export const regions: { id: string; sq: string; en: string; sub: { sq: string; e
     sub: { sq: "Sinai i Jugut", en: "South Sinai" },
   },
 ];
+
+// A hotel of the catalogue, to find it by name in the search.
+export type HotelOption = { id: string; name: string; stars: number | null; city: string | null };
+
+// Which charter region a city belongs to (Cairo and Luxor are not charter destinations).
+export function regionOfCity(city: string | null): string | null {
+  if (!city) return null;
+  if (city === "Sharm El Sheikh") return "reg_south_sinai";
+  if (city === "Cairo" || city === "Luxor") return null;
+  return regions[0].id;
+}
 
 export const boardNames: Record<string, { sq: string; en: string }> = {
   AI: { sq: "All Inclusive", en: "All Inclusive" },

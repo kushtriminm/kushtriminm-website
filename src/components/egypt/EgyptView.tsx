@@ -15,6 +15,7 @@ import {
   callPackages,
   euro,
   labels,
+  regionOfCity,
   regions,
   roomType,
   roomTypes,
@@ -24,6 +25,7 @@ import {
   type Flight,
   type Found,
   type HotelInfo,
+  type HotelOption,
   type RoomIn,
   type RoomType,
   type Stay,
@@ -82,6 +84,8 @@ export default function EgyptView() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [shown, setShown] = useState(12);
   const [hotelId, setHotelId] = useState<string | null>(null);
+  // A hotel chosen by name in the search box: the results then show only that hotel.
+  const [pick, setPick] = useState<HotelOption | null>(null);
   const results = useRef<HTMLDivElement>(null);
   const offerFlights = useRef<Flight[]>([]);
 
@@ -145,6 +149,12 @@ export default function EgyptView() {
     setFeaturedLoading(true);
   }
 
+  function chooseHotel(h: HotelOption | null) {
+    setPick(h);
+    const r = h ? regionOfCity(h.city) : null;
+    if (r) changeRegion(r);
+  }
+
   // A different number of nights: keep the date if it has that stay, otherwise take the next date that has it.
   function changeNights(n: number) {
     setNights(n);
@@ -190,7 +200,7 @@ export default function EgyptView() {
 
       setContent(await loadContent(data.hotels.map((h) => h.hotelId)));
       setAnswer({ stay: data.stay, flights: data.flights ?? [], hotels: data.hotels });
-      setFilt(noFilt);
+      setFilt(pick ? { ...noFilt, name: pick.name } : noFilt);
       setShown(12);
       setTimeout(() => results.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
     } catch (err) {
@@ -311,7 +321,7 @@ export default function EgyptView() {
   return (
     <>
       {/* Top */}
-      <section className="relative px-5 pb-10 pt-28 sm:pb-14 sm:pt-40">
+      <section className="relative px-5 pb-10 pt-40 sm:pb-14 sm:pt-52">
         <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
           {/* A wide photo of the coast, slowly drifting like on the other pages */}
           <motion.div
@@ -326,6 +336,11 @@ export default function EgyptView() {
           <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/20 to-black" />
           <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/10 to-transparent" />
         </div>
+        {/* A strip under the menu, only on this page */}
+        <div className="absolute inset-x-0 top-[78px] z-10 bg-gradient-to-r from-red-700 via-red-600 to-neutral-900 px-4 py-2.5 text-center text-[13px] font-bold text-white shadow-lg shadow-black/30 sm:top-[84px] sm:text-sm">
+          <span className="sm:hidden">{t.bannerShort}</span>
+          <span className="hidden sm:inline">{t.banner}</span>
+        </div>
         <div className="relative mx-auto max-w-6xl">
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-red-500">{t.eyebrow}</p>
           <h1 className="mt-3 max-w-3xl text-balance text-[28px] font-extrabold leading-[1.1] tracking-tight sm:text-5xl">{t.title}</h1>
@@ -337,6 +352,8 @@ export default function EgyptView() {
               lang={lang}
               regionId={regionId}
               onRegion={changeRegion}
+              pick={pick}
+              onHotel={chooseHotel}
               departures={departures}
               depError={depError}
               date={date}

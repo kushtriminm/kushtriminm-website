@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronDown, Loader2, Minus, Plane, Plus, Search, X } from "lucide-react";
 import DepartureCalendar from "./DepartureCalendar";
-import { day, regions, show, weekday, type Departure, type Labels, type Lang, type RoomIn } from "./shared";
+import { supabase } from "@/lib/supabase";
+import { day, regionOfCity, regions, show, weekday, type Departure, type HotelOption, type Labels, type Lang, type RoomIn } from "./shared";
 
 type Open = null | "dest" | "date" | "nights" | "trav";
 
@@ -103,6 +104,8 @@ export default function SearchBar({
   lang,
   regionId,
   onRegion,
+  pick,
+  onHotel,
   departures,
   depError,
   date,
@@ -119,6 +122,8 @@ export default function SearchBar({
   lang: Lang;
   regionId: string;
   onRegion: (id: string) => void;
+  pick: HotelOption | null;
+  onHotel: (h: HotelOption | null) => void;
   departures: Departure[] | null;
   depError: boolean;
   date: string;
@@ -133,6 +138,33 @@ export default function SearchBar({
 }) {
   const [open, setOpen] = useState<Open>(null);
   const box = useRef<HTMLDivElement>(null);
+
+  // The hotels of the catalogue (4 and 5 stars, charter areas), loaded once when the destination box is first opened.
+  const [hotels, setHotels] = useState<HotelOption[] | null>(null);
+  const [q, setQ] = useState("");
+  useEffect(() => {
+    if (open !== "dest" || hotels) return;
+    let alive = true;
+    supabase
+      .from("etc_hotels")
+      .select("id,name,stars,city:data->address->city->name->>en")
+      .gte("stars", 4)
+      .limit(1000)
+      .then(({ data }) => {
+        if (!alive) return;
+        setHotels(((data ?? []) as unknown as HotelOption[]).filter((h) => regionOfCity(h.city)));
+      });
+    return () => {
+      alive = false;
+    };
+  }, [open, hotels]);
+  const plainText = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const query = plainText(q.trim());
+  const foundHotels = useMemo(
+    () => (query.length < 2 || !hotels ? [] : hotels.filter((h) => plainText(h.name).includes(query)).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 8)),
+    [hotels, query],
+  );
+  const foundRegions = regions.filter((r) => query.length >= 1 && plainText(`${r.sq} ${r.en} ${r.sub.sq} ${r.sub.en}`).includes(query));
 
   // Click outside, or Escape, closes the pop-up.
   useEffect(() => {
@@ -190,30 +222,80 @@ export default function SearchBar({
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-[0.9fr_1.4fr_1.15fr_0.9fr_1.2fr_auto]">
         <Pill label={t.fromLabel} value={t.fromValue} fixed className="hidden sm:block" />
 
-        <Pill className="col-span-2 sm:col-span-1" label={t.destLabel} value={region[lang]} open={open === "dest"} onToggle={() => toggle("dest")}>
-          <Panel onClose={() => setOpen(null)}>
-            <ul className="space-y-1">
-              {regions.map((r) => (
-                <li key={r.id}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onRegion(r.id);
-                      setOpen(null);
-                    }}
-                    className={`flex min-h-[52px] w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-neutral-100 ${
-                      r.id === regionId ? "bg-neutral-100" : ""
-                    }`}
-                  >
-                    <span>
-                      <span className="block text-sm font-extrabold">{r[lang]}</span>
-                      <span className="block text-xs text-neutral-500">{r.sub[lang]}</span>
-                    </span>
-                    {r.id === regionId && <Check size={16} className="shrink-0 text-red-600" />}
-                  </button>
-                </li>
-              ))}
-            </ul>
+        <Pill className="col-span-2 sm:col-span-1" label={t.destLabel} value={pick ? pick.name : region[lang]} open={open === "dest"} onToggle={() => toggle("dest")}>
+          <Panel wide onClose={() => setOpen(null)}>
+            <div className="relative">
+              <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
+              <input
+                type="search"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder={t.hotelSearch}
+                aria-label={t.hotelSearch}
+                className="h-11 w-full rounded-xl border border-neutral-300 bg-white pl-9 pr-3 text-sm font-semibold text-neutral-900 outline-none placeholder:font-medium placeholder:text-neutral-400 focus:border-neutral-900"
+              />
+            </div>
+
+            {query.length >= 2 && (
+              <div className="mt-3">
+                <p className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-500">{t.hotelsHead}</p>
+                <ul className="mt-1 space-y-0.5">
+                  {foundHotels.map((h) => (
+                    <li key={h.id}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onHotel(h);
+                          setQ("");
+                          setOpen(null);
+                        }}
+                        className={`flex min-h-[48px] w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-neutral-100 ${pick?.id === h.id ? "bg-neutral-100" : ""}`}
+                      >
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-extrabold">{h.name}</span>
+                          <span className="block text-xs text-neutral-500">{h.city}</span>
+                        </span>
+                        <span className="shrink-0 text-xs font-bold text-amber-600">{"★".repeat(h.stars ?? 0)}</span>
+                      </button>
+                    </li>
+                  ))}
+                  {hotels && foundHotels.length === 0 && <li className="px-3 py-2 text-sm text-neutral-500">{t.hotelNone}</li>}
+                  {!hotels && (
+                    <li className="flex items-center gap-2 px-3 py-2 text-sm text-neutral-500">
+                      <Loader2 size={14} className="animate-spin" />
+                    </li>
+                  )}
+                </ul>
+              </div>
+            )}
+
+            <div className="mt-3">
+              {query.length >= 2 && <p className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-500">{t.regionsHead}</p>}
+              <ul className="mt-1 space-y-1">
+                {(query.length >= 1 ? foundRegions : regions).map((r) => (
+                  <li key={r.id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onHotel(null);
+                        onRegion(r.id);
+                        setQ("");
+                        setOpen(null);
+                      }}
+                      className={`flex min-h-[52px] w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-neutral-100 ${
+                        r.id === regionId && !pick ? "bg-neutral-100" : ""
+                      }`}
+                    >
+                      <span>
+                        <span className="block text-sm font-extrabold">{r[lang]}</span>
+                        <span className="block text-xs text-neutral-500">{r.sub[lang]}</span>
+                      </span>
+                      {r.id === regionId && !pick && <Check size={16} className="shrink-0 text-red-600" />}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </Panel>
         </Pill>
 
