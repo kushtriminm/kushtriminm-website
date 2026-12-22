@@ -12,6 +12,7 @@ import ScrollRow from "@/components/booking/ScrollRow";
 import Tilt from "@/components/ui/Tilt";
 import Tr from "@/components/Tr";
 import WhatsAppLink from "@/components/WhatsAppLink";
+import DestinationActivities from "@/components/activities/DestinationActivities";
 
 // w("albanian", "english") shows the text in the language chosen in the menu.
 const w = (sq: string, en: string) => <Tr sq={sq} en={en} />;
@@ -329,6 +330,9 @@ export default async function DestinationPageView({ data }: { data: DestinationP
           </div>
         </section>
       )}
+
+      {/* Tours and tickets (GetYourGuide) for the places of this destination */}
+      {data.gyg && <DestinationActivities destination={data.gyg} className={experiences.length > 0 && !(hasHotels && areas.length > 0) ? section : sectionAlt} />}
 
       {/* FAQ */}
       <section className={section}>

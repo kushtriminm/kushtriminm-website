@@ -5,7 +5,8 @@ import { motion, useReducedMotion } from "framer-motion";
 import { MapPin, MessageCircle, Plane, RefreshCw, SlidersHorizontal, Star, X } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { supabase } from "@/lib/supabase";
-import { Activities, FeaturedOffers, type Featured } from "./Extras";
+import { FeaturedOffers, type Featured } from "./Extras";
+import DestinationActivities from "@/components/activities/DestinationActivities";
 import Tilt from "@/components/ui/Tilt";
 import Filters, { noFilt, type Facets, type Filt } from "./Filters";
 import HotelPage from "./HotelPage";
@@ -358,7 +359,7 @@ export default function EgyptView({ partner }: { partner?: PartnerInfo } = {}) {
   return (
     <>
       {/* Top */}
-      <section className="relative px-5 pb-10 pt-28 sm:pb-14 sm:pt-52">
+      <section className={`relative px-5 pb-10 sm:pb-14 ${partner ? "pt-44 sm:pt-60" : "pt-28 sm:pt-52"}`}>
         <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
           {/* A wide photo of the coast, slowly drifting like on the other pages */}
           <motion.div
@@ -590,7 +591,7 @@ export default function EgyptView({ partner }: { partner?: PartnerInfo } = {}) {
 
       {!answer && <FeaturedOffers t={t} data={featured} loading={featuredLoading} onOpen={openOffer} />}
 
-      <Activities t={t} lang={lang} />
+      {!partner && <DestinationActivities destination="egypt" />}
     </>
   );
 }

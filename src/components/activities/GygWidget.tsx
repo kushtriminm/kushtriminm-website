@@ -60,10 +60,13 @@ export default function GygWidget({ query, locationId, campaign = "website" }: {
     };
   }, [query, locationId, campaign]);
 
+  // The widget is made for 560 px and wider. On a phone it is kept at that width and the visitor swipes sideways.
   return (
     <div>
       {loading && <p className="py-10 text-center text-sm font-medium text-gray-500">...</p>}
-      <div ref={box} className="w-full" />
+      <div className="-mx-3 overflow-x-auto overscroll-x-contain px-3 pb-1 [scrollbar-width:thin] sm:mx-0 sm:px-0">
+        <div ref={box} className="w-full min-w-[640px]" />
+      </div>
     </div>
   );
 }

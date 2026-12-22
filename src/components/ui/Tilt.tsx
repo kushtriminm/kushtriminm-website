@@ -16,6 +16,7 @@ type Props = {
   className?: string;
   id?: string;
   as?: "div" | "article";
+  onClick?: () => void; // makes the whole card clickable
   // How far the card leans, in degrees.
   max?: number;
 };
@@ -24,7 +25,7 @@ const spring = { stiffness: 220, damping: 22, mass: 0.4 };
 
 // A card that leans toward the mouse and catches a soft light.
 // Only reacts to a real mouse (not touch) and stays still for people who turned animations off.
-export default function Tilt({ children, className = "", id, as = "div", max = 7 }: Props) {
+export default function Tilt({ children, className = "", id, as = "div", max = 7, onClick }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
 
@@ -41,7 +42,7 @@ export default function Tilt({ children, className = "", id, as = "div", max = 7
   if (reduce) {
     const Plain = as;
     return (
-      <Plain id={id} className={`relative ${className}`}>
+      <Plain id={id} onClick={onClick} className={`relative ${className}`}>
         {children}
       </Plain>
     );
@@ -62,6 +63,7 @@ export default function Tilt({ children, className = "", id, as = "div", max = 7
   return (
     <Comp
       id={id}
+      onClick={onClick}
       ref={ref as never}
       onPointerMove={onMove}
       onPointerLeave={onLeave}

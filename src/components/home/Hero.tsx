@@ -185,6 +185,8 @@ export default function Hero({ firstImage = 0 }: { firstImage?: number }) {
   // The highest step whose photo has finished loading.
   const [loadedStep, setLoadedStep] = useState(-1);
   const nextReady = loadedStep > imageStep;
+  // The step whose fade-in has finished: from then on the photo before it is no longer needed.
+  const [settledStep, setSettledStep] = useState(0);
 
   // Move to the next photo IMAGE_SECONDS after it has loaded in the background,
   // so a slow connection never shows a half-loaded or empty photo.
@@ -194,11 +196,18 @@ export default function Hero({ firstImage = 0 }: { firstImage?: number }) {
     return () => clearTimeout(id);
   }, [imageOrder, imageStep, nextReady]);
 
+  useEffect(() => {
+    if (imageStep === 0) return;
+    const id = setTimeout(() => setSettledStep(imageStep), (reduce ? 0.4 : FADE_SECONDS) * 1000 + 400);
+    return () => clearTimeout(id);
+  }, [imageStep, reduce]);
+
   // On screen at once: the previous photo (underneath), the current one fading in over it,
   // and the next one loading invisibly on top (only after the current one has loaded).
   // Step 0 is the photo picked on the server, so it is already in the page when it opens.
   const layers: number[] = [];
-  if (imageStep > 0) layers.push(imageStep - 1);
+  // The photo before stays underneath only while the new one fades in.
+  if (imageStep > 0 && settledStep < imageStep) layers.push(imageStep - 1);
   layers.push(imageStep);
   if (imageOrder && loadedStep >= imageStep) layers.push(imageStep + 1);
   const imageAt = (step: number) =>
@@ -284,13 +293,19 @@ export default function Hero({ firstImage = 0 }: { firstImage?: number }) {
                 loading="eager"
                 fetchPriority={step === 0 ? "high" : "low"}
                 onLoad={() => setLoadedStep((s) => Math.max(s, step))}
+                // A photo that was already in the cache can finish loading before the page is ready, and then "onLoad" never comes.
+                ref={(el) => {
+                  if (el?.complete && el.naturalWidth > 0) setLoadedStep((s) => Math.max(s, step));
+                }}
                 style={{ objectPosition: image.focus }}
-                className="object-cover opacity-75 sm:opacity-[0.78]"
+                className="object-cover"
               />
             </motion.div>
           </motion.div>
         );
       })}
+      {/* The photos are fully solid (a see-through photo would show the one under it as a ghost). This layer darkens them. */}
+      <div className="absolute inset-0 bg-black/25" />
       {/* Dark fade over the photo. It reaches full black a little before the bottom and
           overhangs the edge by a few pixels, so no thin line of photo shows on phones. */}
       <div className="absolute inset-x-0 -bottom-1 top-0 bg-[linear-gradient(to_bottom,rgba(0,0,0,0.5),rgba(0,0,0,0.25)_45%,#000_94%)]" />

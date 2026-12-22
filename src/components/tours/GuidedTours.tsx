@@ -164,7 +164,7 @@ function buildCards(lang: Lang, today: string): Card[] {
 // A row that swipes sideways on phones and becomes a grid from tablet size up.
 const rowClass =
   "-mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:grid md:grid-cols-2 md:gap-5 md:overflow-visible md:px-0 lg:grid-cols-3";
-const cardWidth = "w-[78%] shrink-0 snap-center sm:w-[60%] md:w-auto";
+const cardWidth = "w-[72%] shrink-0 snap-center sm:w-[52%] md:w-auto";
 
 export default function GuidedTours({
   variant = "home",
@@ -291,9 +291,10 @@ export default function GuidedTours({
       <Tilt as="article"
         key={`${card.kind}-${card.slug}`}
         id={`${idPrefix}-offer-${card.kind}-${card.slug}`}
-        className={`flex scroll-mt-28 flex-col overflow-hidden rounded-2xl border border-white/10 bg-neutral-900 transition duration-300 hover:border-red-500/60 hover:shadow-[0_0_30px_rgba(220,38,38,0.2)] ${width}`}
+        onClick={() => setOpen({ kind: card.kind, slug: card.slug })}
+        className={`flex scroll-mt-28 cursor-pointer flex-col overflow-hidden rounded-2xl border border-white/10 bg-neutral-900 transition duration-300 hover:border-red-500/60 hover:shadow-[0_0_30px_rgba(220,38,38,0.2)] ${width}`}
       >
-        <div className="relative aspect-[16/10] w-full bg-gradient-to-br from-red-950/60 to-neutral-950">
+        <div className="relative aspect-[16/9] w-full bg-gradient-to-br from-red-950/60 to-neutral-950">
           {card.image && (
             <Image
               src={card.image}
@@ -310,50 +311,43 @@ export default function GuidedTours({
           </span>
         </div>
 
-        <div className="flex flex-1 flex-col p-4">
-          <h3 className="break-words text-balance text-lg font-extrabold uppercase leading-tight tracking-wide text-white">
+        <div className="flex flex-1 flex-col p-3.5">
+          <h3 className="line-clamp-2 break-words text-balance text-[15px] font-extrabold uppercase leading-tight tracking-wide text-white">
             {card.title}
           </h3>
 
-          <p className="mt-2 flex flex-wrap items-baseline gap-x-1.5">
+          <p className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5">
             {card.varies && <span className="text-xs text-gray-400">{t.from}</span>}
-            <span className="text-3xl font-black text-red-500">{card.min}€</span>
+            <span className="text-2xl font-black text-red-500">{card.min}€</span>
             <span className="text-xs text-gray-400">{t.perPerson}</span>
           </p>
 
-          <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            {card.dates.slice(0, 3).map((d) => (
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            {card.dates.slice(0, 2).map((d) => (
               <span key={d} className="rounded-full bg-black px-2 py-1 text-[11px] font-bold text-white">
                 {niceDate(d, lang)}
               </span>
             ))}
-            {card.dates.length > 3 && (
-              <span className="text-[11px] text-gray-400">+{card.dates.length - 3}</span>
+            {card.dates.length > 2 && (
+              <span className="text-[11px] text-gray-400">+{card.dates.length - 2}</span>
             )}
           </div>
 
-          <ul className="mt-3 space-y-1 text-[13px] text-gray-200">
-            {card.lines.map((line) => (
+          <ul className="mt-2.5 space-y-0.5 text-xs text-gray-300">
+            {card.lines.slice(0, 3).map((line) => (
               <li key={line} className="flex gap-2">
-                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" />
-                <span className="min-w-0 break-words">{line}</span>
+                <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-red-500" />
+                <span className="min-w-0 truncate">{line}</span>
               </li>
             ))}
           </ul>
           {card.kind === "plane" && <p className="mt-2 text-xs text-gray-500">{t.fromTirana}</p>}
 
-          <div className="mt-auto grid grid-cols-2 gap-2 pt-4">
+          <div className="mt-auto pt-3">
             <button
               type="button"
               onClick={() => setOpen({ kind: card.kind, slug: card.slug })}
-              className="min-h-[44px] rounded-full border border-white/30 px-2 text-xs font-bold leading-tight text-white transition hover:bg-white hover:text-black"
-            >
-              {t.details}
-            </button>
-            <button
-              type="button"
-              onClick={() => setOpen({ kind: card.kind, slug: card.slug })}
-              className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-red-600 px-2 text-xs font-bold leading-tight text-white transition hover:bg-red-700"
+              className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-full bg-red-600 px-2 text-xs font-bold leading-tight text-white transition hover:bg-red-700"
             >
               <MessageCircle size={14} className="shrink-0" />
               {t.book}
