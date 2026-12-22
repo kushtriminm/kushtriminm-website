@@ -17,6 +17,7 @@ const labels = {
     home: "Kryefaqja",
     destinations: "Destinacionet",
     egypt: "Egjipt 2027",
+    antalya: "Antalya 2027",
     banner: "Sharm El Sheikh po vjen! Së shpejti me fluturime direkte charter nga Shkupi",
     more: "Më shumë",
     hotels: "Ofertat",
@@ -38,6 +39,7 @@ const labels = {
     home: "Home",
     destinations: "Destinations",
     egypt: "Egypt 2027",
+    antalya: "Antalya 2027",
     banner: "Sharm El Sheikh is coming! Soon with direct charter flights from Skopje",
     more: "More",
     hotels: "Offers",
@@ -84,9 +86,10 @@ export default function Navbar() {
     { name: t.home, href: "/" },
     { name: t.destinations, href: "/destinations" },
     { name: t.egypt, href: "/egypt" },
-    { name: t.hotels, href: "/offers" },
+    { name: t.antalya, href: "/destinations/antalya" },
   ];
   const moreLinks = [
+    { name: t.hotels, href: "/offers" },
     { name: t.deals, href: "/deals" },
     { name: t.activities, href: "/aktivitete" },
     { name: t.club, href: "/klubi" },
@@ -94,6 +97,9 @@ export default function Navbar() {
     { name: t.about, href: "/about" },
     { name: t.contact, href: "/contact" },
   ];
+  // "Destinations" is not lit on the Antalya page: it has its own link.
+  const isActive = (href: string) =>
+    href === "/" ? pathname === "/" : href === "/destinations" ? pathname.startsWith("/destinations") && !pathname.startsWith("/destinations/antalya") : pathname.startsWith(href);
   const desktopLinks = mainLinks.filter((link) => link.href !== "/");
   const moreActive = moreLinks.some((l) => pathname.startsWith(l.href));
 
@@ -206,7 +212,7 @@ export default function Navbar() {
 
           <nav className="hidden items-center gap-8 xl:flex">
             {desktopLinks.map((link) => {
-              const active = pathname.startsWith(link.href);
+              const active = isActive(link.href);
 
               return (
                 <Link
@@ -357,10 +363,7 @@ export default function Navbar() {
                 className="flex flex-col gap-1"
               >
                 {mainLinks.map((link) => {
-                  const active =
-                    link.href === "/"
-                      ? pathname === "/"
-                      : pathname.startsWith(link.href);
+                  const active = isActive(link.href);
 
                   return (
                     <motion.div key={link.href} variants={itemVariants}>
