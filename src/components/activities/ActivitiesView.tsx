@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MapPin, Search } from "lucide-react";
+import { ExternalLink, MapPin, Search } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
-import { GYG_CITIES } from "@/lib/gyg";
+import { GYG_PLACES, gygSearchUrl, type GygPlace } from "@/lib/gyg";
 import GygWidget from "./GygWidget";
 
 const words = {
@@ -12,16 +12,22 @@ const words = {
     title: "Ture dhe aktivitete",
     text: "Gjej ture me guidë, bileta hyrjeje dhe përvoja në qytetin ku po shkon.",
     placeholder: "Kërko qytetin, p.sh. Romë, Paris, Stamboll",
-    none: "Nuk gjetëm këtë qytet",
+    searchFor: "Kërko në GetYourGuide:",
     showing: "Po shfaqen aktivitetet për",
+    all: "Shiko të gjitha aktivitetet",
+    howTitle: "Si funksionon",
+    how: ["Zgjidh vendin dhe hap aktivitetin që të pëlqen.", "Në faqen e aktivitetit zgjedh datën dhe numrin e personave.", "Paguan dhe merr biletën me email, e sigurt dhe e konfirmuar."],
   },
   en: {
     eyebrow: "Activities",
     title: "Tours and activities",
     text: "Find guided tours, entry tickets and experiences in the city you are visiting.",
     placeholder: "Search a city, e.g. Rome, Paris, Istanbul",
-    none: "We did not find this city",
+    searchFor: "Search GetYourGuide:",
     showing: "Showing activities for",
+    all: "See all activities",
+    howTitle: "How it works",
+    how: ["Pick the place and open an activity you like.", "On the activity page choose the date and the number of people.", "Pay and get your ticket by email, safe and confirmed."],
   },
 };
 
@@ -31,19 +37,21 @@ const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").
 export default function ActivitiesView() {
   const { lang } = useLang();
   const t = words[lang];
-  const [city, setCity] = useState(GYG_CITIES[0].id);
+  const [sel, setSel] = useState<{ label: string; q: string; id?: number }>({ label: GYG_PLACES[0].sq, q: GYG_PLACES[0].q, id: GYG_PLACES[0].id });
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const box = useRef<HTMLDivElement>(null);
 
-  const current = GYG_CITIES.find((c) => c.id === city) ?? GYG_CITIES[0];
-
+  // The list of suggestions; when something else is typed, the last line searches that on GetYourGuide.
   const results = useMemo(() => {
     const q = plain(query);
-    if (!q) return GYG_CITIES;
-    return GYG_CITIES.filter((c) => plain(c.sq).includes(q) || plain(c.en).includes(q));
+    const found: GygPlace[] = q
+      ? GYG_PLACES.filter((c) => plain(c.sq).includes(q) || plain(c.en).includes(q) || (c.alias ?? []).some((a) => plain(a).includes(q)))
+      : GYG_PLACES;
+    return { found, free: query.trim().length >= 2 && !found.some((c) => plain(c.sq) === q || plain(c.en) === q) };
   }, [query]);
+  const rows = results.found.length + (results.free ? 1 : 0);
 
   // Close the list on a click outside.
   useEffect(() => {
@@ -54,8 +62,9 @@ export default function ActivitiesView() {
     return () => document.removeEventListener("mousedown", away);
   }, []);
 
-  function choose(id: number) {
-    setCity(id);
+  function choose(i: number) {
+    const c = results.found[i];
+    setSel(c ? { label: c[lang], q: c.q, id: c.id } : { label: query.trim(), q: query.trim() });
     setQuery("");
     setOpen(false);
   }
@@ -64,13 +73,13 @@ export default function ActivitiesView() {
     if (e.key === "ArrowDown") {
       e.preventDefault();
       setOpen(true);
-      setActive((a) => Math.min(a + 1, Math.max(results.length - 1, 0)));
+      setActive((a) => Math.min(a + 1, Math.max(rows - 1, 0)));
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setActive((a) => Math.max(a - 1, 0));
     } else if (e.key === "Enter") {
       e.preventDefault();
-      if (results[active]) choose(results[active].id);
+      if (active < rows) choose(active);
     } else if (e.key === "Escape") {
       setOpen(false);
     }
@@ -117,12 +126,11 @@ export default function ActivitiesView() {
                 role="listbox"
                 className="absolute left-0 right-0 top-[68px] z-20 max-h-72 overflow-y-auto rounded-2xl border border-white/10 bg-neutral-950 p-2 shadow-2xl shadow-black/60"
               >
-                {results.length === 0 && <li className="px-4 py-3 text-sm text-gray-400">{t.none}</li>}
-                {results.map((c, i) => (
-                  <li key={c.id} role="option" aria-selected={c.id === city}>
+                {results.found.map((c, i) => (
+                  <li key={c.q} role="option" aria-selected={c.q === sel.q}>
                     <button
                       type="button"
-                      onClick={() => choose(c.id)}
+                      onClick={() => choose(i)}
                       onMouseEnter={() => setActive(i)}
                       className={`flex min-h-[48px] w-full items-center gap-3 rounded-xl px-4 text-left text-sm font-semibold transition ${
                         i === active ? "bg-red-600 text-white" : "text-gray-200"
@@ -133,6 +141,21 @@ export default function ActivitiesView() {
                     </button>
                   </li>
                 ))}
+                {results.free && (
+                  <li role="option" aria-selected={false}>
+                    <button
+                      type="button"
+                      onClick={() => choose(results.found.length)}
+                      onMouseEnter={() => setActive(results.found.length)}
+                      className={`flex min-h-[48px] w-full items-center gap-3 rounded-xl px-4 text-left text-sm font-semibold transition ${
+                        active === results.found.length ? "bg-red-600 text-white" : "text-gray-200"
+                      }`}
+                    >
+                      <Search size={16} className="shrink-0 opacity-70" aria-hidden="true" />
+                      {t.searchFor} {query.trim()}
+                    </button>
+                  </li>
+                )}
               </ul>
             )}
           </div>
@@ -141,12 +164,31 @@ export default function ActivitiesView() {
 
       <section className="relative -mt-20 px-4 pb-24 sm:-mt-28 sm:px-5">
         <div className="mx-auto max-w-6xl">
-          <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-300">
-            <MapPin size={16} className="text-red-500" aria-hidden="true" />
-            {t.showing} <span className="font-extrabold text-white">{current[lang]}</span>
-          </p>
-          <div className="overflow-hidden rounded-3xl bg-white p-3 shadow-2xl shadow-black/60 sm:p-5">
-            <GygWidget locationId={city} campaign="kushtriminm_aktivitete" />
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="flex items-center gap-2 text-sm font-semibold text-gray-300">
+              <MapPin size={16} className="text-red-500" aria-hidden="true" />
+              {t.showing} <span className="font-extrabold text-white">{sel.label}</span>
+            </p>
+            <a
+              href={gygSearchUrl(sel.q)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-white/25 px-4 text-sm font-bold text-white transition hover:bg-white hover:text-black"
+            >
+              {t.all} <ExternalLink size={14} aria-hidden="true" />
+            </a>
+          </div>
+          <div className="rounded-3xl bg-white p-3 shadow-2xl shadow-black/60 sm:p-5">
+            <GygWidget query={sel.q} locationId={sel.id} campaign="kushtriminm_aktivitete" />
+          </div>
+
+          <div className="mt-10 grid gap-3 sm:grid-cols-3">
+            {t.how.map((step, i) => (
+              <div key={i} className="flex items-start gap-4 rounded-2xl border border-white/10 bg-neutral-900 p-5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-600 text-sm font-extrabold">{i + 1}</span>
+                <p className="text-sm leading-relaxed text-gray-300">{step}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>

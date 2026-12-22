@@ -3,21 +3,37 @@
 export const GYG_PARTNER_ID = "9G3GPKK";
 export const GYG_SCRIPT = "https://widget.getyourguide.com/dist/pa.umd.production.min.js";
 
-// A city is added with the number at the end of its GetYourGuide address:
-// https://www.getyourguide.com/paris-l16/  ->  id 16.   (Dubai, Vienna, Madrid, Antalya, Hurghada: add them here once you have the number.)
-export const GYG_CITIES: { id: number; sq: string; en: string }[] = [
-  { id: 33, sq: "Romë", en: "Rome" },
-  { id: 16, sq: "Paris", en: "Paris" },
-  { id: 56, sq: "Stamboll", en: "Istanbul" },
-  { id: 45, sq: "Barcelonë", en: "Barcelona" },
-  { id: 29, sq: "Budapest", en: "Budapest" },
-  { id: 36, sq: "Amsterdam", en: "Amsterdam" },
-  { id: 91, sq: "Athinë", en: "Athens" },
-  { id: 57, sq: "Londër", en: "London" },
-  { id: 139, sq: "Milano", en: "Milan" },
-  { id: 35, sq: "Venecia", en: "Venice" },
-  { id: 32, sq: "Firence", en: "Florence" },
-  { id: 162, sq: "Napoli", en: "Naples" },
-  { id: 10, sq: "Pragë", en: "Prague" },
-  { id: 42, sq: "Lisbonë", en: "Lisbon" },
+// A suggestion in the search box. "q" is what GetYourGuide is asked for (any place name works).
+// "id" is the number at the end of the GetYourGuide address (paris-l16 -> 16); it is only used if the activities widget does not load.
+// "alias" are other names people may type.
+export type GygPlace = { q: string; sq: string; en: string; id?: number; alias?: string[] };
+
+export const GYG_PLACES: GygPlace[] = [
+  { q: "Rome", sq: "Romë", en: "Rome", id: 33 },
+  { q: "Paris", sq: "Paris", en: "Paris", id: 16 },
+  { q: "Istanbul", sq: "Stamboll", en: "Istanbul", id: 56 },
+  { q: "Barcelona", sq: "Barcelonë", en: "Barcelona", id: 45 },
+  { q: "Budapest", sq: "Budapest", en: "Budapest", id: 29 },
+  { q: "Amsterdam", sq: "Amsterdam", en: "Amsterdam", id: 36 },
+  { q: "Athens", sq: "Athinë", en: "Athens", id: 91 },
+  { q: "London", sq: "Londër", en: "London", id: 57 },
+  { q: "Milan", sq: "Milano", en: "Milan", id: 139 },
+  { q: "Venice", sq: "Venecia", en: "Venice", id: 35 },
+  { q: "Florence", sq: "Firence", en: "Florence", id: 32 },
+  { q: "Naples", sq: "Napoli", en: "Naples", id: 162 },
+  { q: "Prague", sq: "Pragë", en: "Prague", id: 10 },
+  { q: "Lisbon", sq: "Lisbonë", en: "Lisbon", id: 42 },
+  { q: "Dubai", sq: "Dubai", en: "Dubai", alias: ["emiratet", "abu dhabi"] },
+  { q: "Vienna", sq: "Vjenë", en: "Vienna", alias: ["wien", "austri"] },
+  { q: "Madrid", sq: "Madrid", en: "Madrid", alias: ["spanje", "spain"] },
+  { q: "Antalya", sq: "Antalya", en: "Antalya", alias: ["turqi", "turkey"] },
+  { q: "Hurghada", sq: "Hurghada", en: "Hurghada", alias: ["egjipt", "egypt"] },
+  { q: "Sharm El Sheikh", sq: "Sharm El Sheikh", en: "Sharm El Sheikh", alias: ["egjipt", "egypt"] },
+  { q: "Malta", sq: "Maltë", en: "Malta" },
+  { q: "Dubrovnik", sq: "Dubrovnik", en: "Dubrovnik", alias: ["kroaci", "croatia"] },
+  { q: "Brussels", sq: "Bruksel", en: "Brussels", alias: ["belgjike", "belgium"] },
 ];
+
+// A link to the GetYourGuide search for a place, with our partner code (we earn the commission on what is booked from it).
+export const gygSearchUrl = (q: string, campaign = "kushtriminm_aktivitete") =>
+  `https://www.getyourguide.com/s/?q=${encodeURIComponent(q)}&partner_id=${GYG_PARTNER_ID}&cmp=${encodeURIComponent(campaign)}`;
