@@ -25,7 +25,7 @@ export default function TileGrid({ tiles, campaign, layout = "row" }: { tiles: G
           href={gygSearchUrl(tile.q, campaign)}
           target="_blank"
           rel="noopener noreferrer sponsored"
-          className={`group relative block aspect-[4/5] overflow-hidden rounded-2xl border border-white/10 bg-neutral-900 transition duration-300 hover:border-red-500/60 ${size}`}
+          className={`group relative block aspect-[3/4] sm:aspect-[4/5] overflow-hidden rounded-2xl border border-white/10 bg-neutral-900 transition duration-300 hover:border-red-500/60 ${size}`}
         >
           <Image
             src={tile.image}
@@ -43,6 +43,9 @@ export default function TileGrid({ tiles, campaign, layout = "row" }: { tiles: G
               <p className="text-[11px] font-bold uppercase tracking-wider text-red-400">{lang === "sq" ? tile.tagSq : tile.tagEn}</p>
             )}
             <h3 className="mt-1 text-balance text-lg font-extrabold leading-tight text-white sm:text-xl">{tile[lang]}</h3>
+            {(tile.textSq || tile.textEn) && (
+              <p className="mt-1 line-clamp-3 text-xs leading-snug text-gray-300 sm:text-sm">{lang === "sq" ? tile.textSq : tile.textEn}</p>
+            )}
           </div>
         </a>
       ))}

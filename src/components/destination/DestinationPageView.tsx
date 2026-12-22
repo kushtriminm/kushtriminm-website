@@ -39,8 +39,9 @@ export default async function DestinationPageView({ data }: { data: DestinationP
   const live = await loadLiveHotels();
   const hotels = allHotels.filter((hotel) => hotel.country === data.country);
   const hasHotels = hotels.length > 0;
-  const areas = data.areas ?? [];
-  const experiences = data.experiences ?? [];
+  // With tours and tickets (GetYourGuide) the activities are shown once, in that section (it carries the same photos and texts).
+  const areas = data.gyg === "greece" || data.gyg === "italy" ? [] : data.areas ?? [];
+  const experiences = data.gyg ? [] : data.experiences ?? [];
   const titleSq = data.titleSq ?? data.title;
   const titleEn = data.title;
   const seasonEn =
@@ -332,7 +333,7 @@ export default async function DestinationPageView({ data }: { data: DestinationP
       )}
 
       {/* Tours and tickets (GetYourGuide) for the places of this destination */}
-      {data.gyg && <DestinationActivities destination={data.gyg} className={experiences.length > 0 && !(hasHotels && areas.length > 0) ? section : sectionAlt} />}
+      {data.gyg && <DestinationActivities destination={data.gyg} className={hasHotels && areas.length > 0 ? section : sectionAlt} />}
 
       {/* FAQ */}
       <section className={section}>
