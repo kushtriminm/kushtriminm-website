@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ExternalLink, MapPin, Search } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { GYG_PLACES, gygSearchUrl, type GygPlace } from "@/lib/gyg";
-import GygWidget from "./GygWidget";
+import ActivityCards from "./ActivityCards";
 
 const words = {
   sq: {
@@ -37,7 +37,7 @@ const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").
 export default function ActivitiesView() {
   const { lang } = useLang();
   const t = words[lang];
-  const [sel, setSel] = useState<{ label: string; q: string; id?: number }>({ label: GYG_PLACES[0].sq, q: GYG_PLACES[0].q, id: GYG_PLACES[0].id });
+  const [sel, setSel] = useState<Pick<GygPlace, "q" | "sq" | "en">>(GYG_PLACES[0]);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -64,7 +64,8 @@ export default function ActivitiesView() {
 
   function choose(i: number) {
     const c = results.found[i];
-    setSel(c ? { label: c[lang], q: c.q, id: c.id } : { label: query.trim(), q: query.trim() });
+    const typed = query.trim();
+    setSel(c ?? { q: typed, sq: typed, en: typed });
     setQuery("");
     setOpen(false);
   }
@@ -167,7 +168,7 @@ export default function ActivitiesView() {
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <p className="flex items-center gap-2 text-sm font-semibold text-gray-300">
               <MapPin size={16} className="text-red-500" aria-hidden="true" />
-              {t.showing} <span className="font-extrabold text-white">{sel.label}</span>
+              {t.showing} <span className="font-extrabold text-white">{sel[lang]}</span>
             </p>
             <a
               href={gygSearchUrl(sel.q)}
@@ -178,9 +179,7 @@ export default function ActivitiesView() {
               {t.all} <ExternalLink size={14} aria-hidden="true" />
             </a>
           </div>
-          <div className="rounded-3xl bg-white p-3 shadow-2xl shadow-black/60 sm:p-5">
-            <GygWidget query={sel.q} locationId={sel.id} campaign="kushtriminm_aktivitete" />
-          </div>
+          <ActivityCards query={sel.q} label={sel[lang]} campaign="kushtriminm_aktivitete" />
 
           <div className="mt-10 grid gap-3 sm:grid-cols-3">
             {t.how.map((step, i) => (

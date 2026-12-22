@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Bus, MessageCircle, Plane } from "lucide-react";
 import { busTours } from "@/data/bus-tours";
-import { offers, perPerson, planeHighlights, type Region } from "@/data/offers";
+import { offers, perPerson, type Region } from "@/data/offers";
 import { useLang, type Lang } from "@/components/LanguageProvider";
 import BusDialog from "./BusDialog";
 import PlaneDialog from "./PlaneDialog";
@@ -33,7 +33,6 @@ type Card = {
   min: number;
   varies: boolean;
   dates: string[];
-  lines: string[];
 };
 
 // All the words here, in both languages. Change them here.
@@ -53,7 +52,7 @@ const labels = {
     book: "Rezervo",
     seeAll: "Shiko të gjitha ofertat",
     none: "Asnjë ofertë për këtë zgjedhje.",
-    fromTirana: "Nisja nga Tirana",
+    fromTirana: "nga Tirana",
     type: "Lloji",
     filters: "Filtra",
     clear: "Pastro",
@@ -80,7 +79,7 @@ const labels = {
     book: "Book",
     seeAll: "See all offers",
     none: "No offers for this choice.",
-    fromTirana: "Departs from Tirana",
+    fromTirana: "from Tirana",
     type: "Type",
     filters: "Filters",
     clear: "Clear",
@@ -131,7 +130,6 @@ function buildCards(lang: Lang, today: string): Card[] {
       min: Math.min(...prices),
       varies: new Set(prices).size > 1,
       dates: upcoming.map((d) => d.start),
-      lines: text.highlights,
     });
   }
 
@@ -153,7 +151,6 @@ function buildCards(lang: Lang, today: string): Card[] {
       min: Math.min(...prices),
       varies: new Set(prices).size > 1,
       dates: upcoming.map((d) => d.start),
-      lines: planeHighlights(offer).map((x) => x[lang]),
     });
   }
 
@@ -307,22 +304,27 @@ export default function GuidedTours({
           <span className="absolute left-2.5 top-2.5 flex max-w-[85%] items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white backdrop-blur-sm">
             <Icon size={12} aria-hidden="true" className="shrink-0" />
             <span className="sr-only">{t[card.kind]}: </span>
-            <span className="truncate">{card.duration}</span>
+            <span className="truncate">
+              {card.duration}
+              {card.kind === "plane" && ` · ${t.fromTirana}`}
+            </span>
           </span>
+          {/* The name sits on the photo, so a long one does not make its card taller than the others. */}
+          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-neutral-900 via-neutral-900/80 to-transparent px-3.5 pb-1 pt-14">
+            <h3 className="line-clamp-2 break-words text-balance text-[15px] font-extrabold uppercase leading-tight tracking-wide text-white">
+              {card.title}
+            </h3>
+          </div>
         </div>
 
-        <div className="flex flex-1 flex-col p-3.5">
-          <h3 className="line-clamp-2 break-words text-balance text-[15px] font-extrabold uppercase leading-tight tracking-wide text-white">
-            {card.title}
-          </h3>
-
-          <p className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5">
+        <div className="p-3.5 pt-1.5">
+          <p className="flex items-baseline gap-x-1.5 whitespace-nowrap">
             {card.varies && <span className="text-xs text-gray-400">{t.from}</span>}
             <span className="text-2xl font-black text-red-500">{card.min}€</span>
             <span className="text-xs text-gray-400">{t.perPerson}</span>
           </p>
 
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <div className="mt-2 flex items-center gap-1.5 overflow-hidden whitespace-nowrap">
             {card.dates.slice(0, 2).map((d) => (
               <span key={d} className="rounded-full bg-black px-2 py-1 text-[11px] font-bold text-white">
                 {niceDate(d, lang)}
@@ -333,21 +335,17 @@ export default function GuidedTours({
             )}
           </div>
 
-          <ul className="mt-2.5 space-y-0.5 text-xs text-gray-300">
-            {card.lines.slice(0, 3).map((line) => (
-              <li key={line} className="flex gap-2">
-                <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-red-500" />
-                <span className="min-w-0 truncate">{line}</span>
-              </li>
-            ))}
-          </ul>
-          {card.kind === "plane" && <p className="mt-2 text-xs text-gray-500">{t.fromTirana}</p>}
-
-          <div className="mt-auto pt-3">
+          {/* A tap anywhere on the card opens the trip, so the buttons need no click handler of their own. */}
+          <div className="mt-3 grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={() => setOpen({ kind: card.kind, slug: card.slug })}
-              className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-full bg-red-600 px-2 text-xs font-bold leading-tight text-white transition hover:bg-red-700"
+              className="min-h-[44px] rounded-full border border-white/30 px-2 text-xs font-bold leading-tight text-white transition hover:bg-white hover:text-black"
+            >
+              {t.details}
+            </button>
+            <button
+              type="button"
+              className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-red-600 px-2 text-xs font-bold leading-tight text-white transition hover:bg-red-700"
             >
               <MessageCircle size={14} className="shrink-0" />
               {t.book}

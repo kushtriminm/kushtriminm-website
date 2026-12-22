@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { GYG_BY_DESTINATION, gygSearchUrl } from "@/lib/gyg";
-import GygWidget from "./GygWidget";
+import ActivityCards from "./ActivityCards";
 
 const words = {
   sq: {
@@ -12,14 +12,12 @@ const words = {
     title: "Ture dhe bileta",
     text: "Zgjidh aktivitetin, datën dhe numrin e personave, dhe rezervo online.",
     all: "Shiko të gjitha",
-    swipe: "Rrëshqit anash për më shumë",
   },
   en: {
     eyebrow: "During your holiday",
     title: "Tours and tickets",
     text: "Choose the activity, the date and the number of people, and book online.",
     all: "See all",
-    swipe: "Swipe sideways for more",
   },
 };
 
@@ -69,10 +67,9 @@ export default function DestinationActivities({ destination, className = "px-5 p
           </a>
         </div>
 
-        <div className="mt-5 rounded-3xl bg-white p-3 sm:p-5">
-          <GygWidget query={place.q} locationId={place.id} campaign={`kushtriminm_${destination}`} />
+        <div className="mt-5">
+          <ActivityCards query={place.q} label={place[lang]} campaign={`kushtriminm_${destination}`} />
         </div>
-        <p className="mt-2 text-xs text-gray-500 sm:hidden">{t.swipe} &rarr;</p>
       </div>
     </section>
   );

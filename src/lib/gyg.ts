@@ -1,10 +1,9 @@
-// GetYourGuide partner (affiliate) settings. Tours and activities are shown with GetYourGuide's own widget;
+// GetYourGuide partner (affiliate) settings. Our own cards link to the GetYourGuide search;
 // the booking and the payment happen on GetYourGuide, and the commission goes to this partner account.
 export const GYG_PARTNER_ID = "9G3GPKK";
-export const GYG_SCRIPT = "https://widget.getyourguide.com/dist/pa.umd.production.min.js";
 
 // A suggestion in the search box. "q" is what GetYourGuide is asked for (any place name works).
-// "id" is the number at the end of the GetYourGuide address (paris-l16 -> 16); it is only used if the activities widget does not load.
+// "id" is the number at the end of the GetYourGuide address (paris-l16 -> 16). It is not used at the moment (the cards search by name).
 // "alias" are other names people may type.
 export type GygPlace = { q: string; sq: string; en: string; id?: number; alias?: string[] };
 
