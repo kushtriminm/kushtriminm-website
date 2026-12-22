@@ -6,20 +6,21 @@ import { Loader2, LogOut, RefreshCw } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { getPartnerSupabase } from "@/lib/supabase-partner";
 import EgyptView from "@/components/egypt/EgyptView";
-import { euro, show, type PartnerInfo } from "@/components/egypt/shared";
+import SavaView from "@/components/sava/SavaView";
+import { euro2, show, type PartnerInfo } from "@/components/egypt/shared";
 
-type Agency = { id: string; name: string; commission_pct: number };
+type Agency = { id: string; name: string; commission_type: "pct" | "per_person"; commission_value: number };
 type Row = {
   ref: string; created_at: string; status: string; hotel_name: string | null; room: string | null; board: string | null;
-  price_eur: number; commission_pct: number | null; departure: string; nights: number; travellers: number; client: string;
+  price_eur: number; commission_eur: number | null; kind?: string; departure: string; nights: number; travellers: number; client: string;
 };
 
 const words = {
   sq: {
     title: "Hyrje për agjenci partnere",
-    intro: "Rezervoni paketat charter për Egjipt me çmimin e Kushtrimi NM dhe fitoni komision për çdo rezervim të konfirmuar.",
+    intro: "Rezervoni paketat charter për Egjipt dhe Antalya 2027 me çmimin e Kushtrimi NM. Për Egjiptin fitoni komision për çdo rezervim të konfirmuar.",
     email: "Email", password: "Fjalëkalimi", login: "Hyr", wrong: "Email ose fjalëkalim i gabuar.", noAgency: "Kjo llogari nuk është agjenci partnere ose është çaktivizuar.",
-    out: "Dil", book: "Rezervo", mine: "Kërkesat e mia", commission: "Komisioni", refresh: "Rifresko", none: "Ende nuk keni kërkesa.",
+    out: "Dil", book: "Egjipt", antalya: "Antalya", requests: "Kërkesat", noCommission: "Pa komision (çmim si klientët)", mine: "Kërkesat e mia", commission: "Komisioni", refresh: "Rifresko", none: "Ende nuk keni kërkesa.",
     client: "Klienti", price: "Çmimi", yourCommission: "Komisioni juaj", loading: "Duke ngarkuar...",
     status: {
       new: "Në pritje te Kushtrimi NM", sent: "Në proces, në pritje të konfirmimit", confirmed: "Konfirmuar. Kushtrimi NM do t'ju dërgojë të dhënat e pagesës.",
@@ -29,9 +30,9 @@ const words = {
   },
   en: {
     title: "Partner agency login",
-    intro: "Book Egypt charter packages at the Kushtrimi NM price and earn a commission on every confirmed booking.",
+    intro: "Book charter packages for Egypt and Antalya 2027 at the Kushtrimi NM price. For Egypt you earn a commission on every confirmed booking.",
     email: "Email", password: "Password", login: "Log in", wrong: "Wrong email or password.", noAgency: "This account is not a partner agency, or it is switched off.",
-    out: "Log out", book: "Book", mine: "My requests", commission: "Commission", refresh: "Refresh", none: "You have no requests yet.",
+    out: "Log out", book: "Egypt", antalya: "Antalya", requests: "Requests", noCommission: "No commission (customer price)", mine: "My requests", commission: "Commission", refresh: "Refresh", none: "You have no requests yet.",
     client: "Client", price: "Price", yourCommission: "Your commission", loading: "Loading...",
     status: {
       new: "Waiting for Kushtrimi NM", sent: "In progress, waiting for confirmation", confirmed: "Confirmed. Kushtrimi NM will send you the payment details.",
@@ -49,7 +50,7 @@ export default function PartnerView() {
   const [session, setSession] = useState<Session | null>(null);
   const [checking, setChecking] = useState(true);
   const [agency, setAgency] = useState<Agency | null | undefined>(undefined); // undefined = not asked yet
-  const [tab, setTab] = useState<"book" | "mine">("book");
+  const [tab, setTab] = useState<"book" | "antalya" | "mine">("book");
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -140,38 +141,48 @@ export default function PartnerView() {
     );
   }
 
-  const partner: PartnerInfo = { sb, name: agency.name, pct: Number(agency.commission_pct) };
+  const partner: PartnerInfo = { sb, name: agency.name, type: agency.commission_type, value: Number(agency.commission_value) };
 
-  return (
-    <>
-      <div className="px-4 pt-24 sm:px-5 sm:pt-28">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-600/40 bg-gradient-to-r from-red-950/50 to-neutral-950 px-4 py-3">
-          <div className="min-w-0">
-            <p className="truncate text-base font-extrabold">{agency.name}</p>
-            <p className="text-xs text-gray-400">{t.commission}: {partner.pct}%</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="flex gap-1 rounded-full border border-white/10 bg-black/40 p-1">
-              {(["book", "mine"] as const).map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setTab(id)}
-                  aria-pressed={tab === id}
-                  className={`min-h-[40px] rounded-full px-4 text-sm font-bold transition ${tab === id ? "bg-red-600 text-white" : "text-gray-300 hover:text-white"}`}
-                >
-                  {id === "book" ? t.book : t.mine}
-                </button>
-              ))}
-            </div>
-            <button type="button" onClick={() => sb.auth.signOut()} aria-label={t.out} className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 hover:bg-white/20">
-              <LogOut size={16} />
-            </button>
-          </div>
+  // The bar floats over the photo while booking (so it takes no room of its own) and sits normally on the list page.
+  const bar = (
+    <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 rounded-full border border-white/15 bg-black/45 py-1.5 pl-4 pr-1.5 shadow-lg shadow-black/40 backdrop-blur-md">
+      <div className="flex min-w-0 items-center gap-2.5">
+        <span className="h-2 w-2 shrink-0 rounded-full bg-red-500" aria-hidden="true" />
+        <div className="min-w-0 leading-tight">
+          <p className="hidden text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400 sm:block">Partner</p>
+          <p className="truncate text-sm font-extrabold">{agency.name}</p>
         </div>
       </div>
+      <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex gap-0.5 rounded-full bg-white/10 p-0.5">
+          {(["book", "antalya", "mine"] as const).map((id) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setTab(id)}
+              aria-pressed={tab === id}
+              className={`min-h-[38px] rounded-full px-3.5 text-xs font-bold transition sm:px-5 sm:text-sm ${tab === id ? "bg-red-600 text-white" : "text-gray-200 hover:text-white"}`}
+            >
+              {id === "book" ? t.book : id === "antalya" ? t.antalya : t.requests}
+            </button>
+          ))}
+        </div>
+        <button type="button" onClick={() => sb.auth.signOut()} aria-label={t.out} className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 hover:bg-white/20">
+          <LogOut size={16} />
+        </button>
+      </div>
+    </div>
+  );
 
-      {tab === "book" ? <EgyptView partner={partner} /> : <MyRequests partner={partner} lang={lang} />}
+  return tab === "book" || tab === "antalya" ? (
+    <div className="relative">
+      <div className="absolute inset-x-0 top-[76px] z-30 px-3 sm:top-[104px] sm:px-5">{bar}</div>
+      {tab === "book" ? <EgyptView partner={partner} /> : <SavaView initial="antalya" partner={partner} />}
+    </div>
+  ) : (
+    <>
+      <div className="px-3 pt-[88px] sm:px-5 sm:pt-28">{bar}</div>
+      <MyRequests partner={partner} lang={lang} />
     </>
   );
 }
@@ -205,7 +216,7 @@ function MyRequests({ partner, lang }: { partner: PartnerInfo; lang: "sq" | "en"
         {rows && rows.length === 0 && <p className="mt-6 rounded-2xl border border-white/10 bg-neutral-900 p-6 text-center text-sm text-gray-300">{t.none}</p>}
         <ul className="mt-4 space-y-3">
           {(rows ?? []).map((r) => {
-            const com = (r.price_eur * Number(r.commission_pct ?? partner.pct)) / 100;
+            const com = Number(r.commission_eur ?? 0);
             return (
               <li key={r.ref} className="rounded-2xl border border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black p-4">
                 <div className="flex items-start justify-between gap-3">
@@ -216,8 +227,12 @@ function MyRequests({ partner, lang }: { partner: PartnerInfo; lang: "sq" | "en"
                     <p className="text-sm text-gray-400">{t.client}: {r.client}</p>
                   </div>
                   <div className="shrink-0 text-right">
-                    <p className="text-lg font-extrabold leading-none">{euro(r.price_eur)}</p>
-                    <p className="mt-1 text-xs font-bold text-green-400">{t.yourCommission}: {euro(com)}</p>
+                    <p className="text-lg font-extrabold leading-none">{euro2(r.price_eur)}</p>
+                    {r.kind === "sava" ? (
+                      <p className="mt-1 text-xs font-bold text-gray-400">{t.noCommission}</p>
+                    ) : (
+                      <p className="mt-1 text-xs font-bold text-green-400">{t.yourCommission}: {euro2(com)}</p>
+                    )}
                   </div>
                 </div>
                 <p className={`mt-3 rounded-xl px-3 py-2 text-sm font-semibold ${r.status === "confirmed" ? "bg-green-600/15 text-green-300" : r.status === "declined" || r.status === "cancelled" ? "bg-red-600/15 text-red-300" : "bg-white/5 text-gray-200"}`}>

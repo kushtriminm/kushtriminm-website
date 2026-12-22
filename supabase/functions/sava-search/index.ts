@@ -1,19 +1,23 @@
 // sava-search: reads the Sava Tours (SAMO) search for visitors of kushtriminm.com.
-// Departure is always Prishtina. Destinations: Antalya, Bodrum. Prices are the ones shown to customers (our commission is inside).
-// Actions (POST JSON): "dates" {dest} | "nights" {dest, date} | "search" {dest, date, nights, adults, children: [ages]} | "hotel" (+ hotelKey: every room) | "request".
+// Departures: Prishtina (pr), Tirana (tia), Skopje (skp). Destinations: Antalya, Bodrum, Hurghada (Egypt, from Skopje only). Prices are the ones shown to customers (our commission is inside).
+// Actions (POST JSON): "dates" {dest} | "nights" {dest, date} | "search" {from, dest, date, nights, adults, children: [ages]} | "hotel" (+ hotelKey: every room) | "request".
 // Hotel photos: measured and picked from the hotel websites (up to 6 per hotel), copied into the public bucket "site-photos" (folder sava/).
 
 const BASE = "https://b2b.savatours.com/search_tour";
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36";
 const SB = Deno.env.get("SUPABASE_URL")!;
 const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const FROM = 1782; // Prishtina
-const STATE = 6; // Turkey
+const STATE_OF: Record<string, number> = { antalya: 6, bodrum: 6, hurghada: 7 }; // Turkey, Turkey, Egypt
 
-const DEST: Record<string, { tours: number[] }> = {
-  antalya: { tours: [248, 244] },
-  bodrum: { tours: [212] },
+// Departure towns of Sava and their tours. The scope of every search is "<from>:<destination>", for example "tia:antalya".
+const TOWN: Record<string, number> = { pr: 1782, tia: 3, skp: 50 }; // Prishtina, Tirana, Skopje
+const TOURS: Record<string, Record<string, number[]>> = {
+  pr: { antalya: [248, 244], bodrum: [212] },
+  tia: { antalya: [246, 262], bodrum: [211] },
+  skp: { antalya: [170], bodrum: [209], hurghada: [227] },
 };
+const DEST: Record<string, { town: number; state: number; tours: number[] }> = {};
+for (const [from, town] of Object.entries(TOWN)) for (const [place, tours] of Object.entries(TOURS[from])) DEST[`${from}:${place}`] = { town, state: STATE_OF[place], tours };
 
 const CORS = {
   "access-control-allow-origin": "*",
@@ -76,7 +80,7 @@ async function datesFor(dest: string): Promise<string[]> {
   return cached(`dates:${dest}`, 30 * 60_000, async () => {
     const set = new Set<string>();
     for (const tour of DEST[dest].tours) {
-      const r = await fetch(`${BASE}?TOWNFROMINC=${FROM}&STATEINC=${STATE}&TOURINC=${tour}`, { headers: { "user-agent": UA, accept: "text/html" }, signal: AbortSignal.timeout(25_000) });
+      const r = await fetch(`${BASE}?TOWNFROMINC=${DEST[dest].town}&STATEINC=${DEST[dest].state}&TOURINC=${tour}`, { headers: { "user-agent": UA, accept: "text/html" }, signal: AbortSignal.timeout(25_000) });
       const html = await r.text();
       const m = html.match(/data-calendar='\{"valid":"(\d+)","start":"(\d{2})\.(\d{2})\.(\d{4})"/);
       if (!m) continue;
@@ -89,24 +93,13 @@ async function datesFor(dest: string): Promise<string[]> {
   });
 }
 
-// ---------- nights that are sold for a date ----------
-async function nightsFor(dest: string, date: string): Promise<number[]> {
-  return cached(`nights:${dest}:${date}`, 30 * 60_000, async () => {
-    const set = new Set<number>();
-    for (const tour of DEST[dest].tours) {
-      const js = await samo(`samo_action=CHECKIN_BEG&TOWNFROMINC=${FROM}&STATEINC=${STATE}&TOURINC=${tour}&CHECKIN_BEG=${ymd(date)}`);
-      const part = js.split("NIGHTS_FROM")[1]?.split("addOptions")[1]?.split("]")[0] ?? "";
-      for (const m of part.matchAll(/inc: '(\d+)'/g)) set.add(+m[1]);
-    }
-    return [...set].sort((a, b) => a - b);
-  });
-}
-
 // ---------- the offers ----------
 type Offer = { meal: string; room: string; price: number; tour: string; time: string; availability: string; seats: string };
 type Hotel = { key: number; name: string; stars: number; resort: string; website: string; offers: Offer[]; from: number; image: string | null };
 
 const clean = (s: string) => s.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+// Sava writes one board in two ways ("Inclusice" is a typing mistake on their side): it is one board.
+const fixMeal = (m: string) => m.replace(/inclusice/gi, "Inclusive").replace(/\s+/g, " ").trim();
 
 function htmlOfResponse(js: string): string {
   const i = js.indexOf("ehtml(");
@@ -125,7 +118,7 @@ function htmlOfResponse(js: string): string {
   }
 }
 
-type ParsedRow = { key: number; name: string; stars: number; resort: string; website: string; offer: Offer };
+type ParsedRow = { key: number; name: string; stars: number; resort: string; website: string; offer: Offer; checkin: string; nights: number };
 
 function parseHtml(html: string): ParsedRow[] {
   const rows = html.split(/(?=<tr class="[^"]*price_info)/).slice(1);
@@ -144,10 +137,13 @@ function parseHtml(html: string): ParsedRow[] {
     const after = r.slice(r.lastIndexOf("<td", r.indexOf('class="link-hotel"')));
     const cells = [...after.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((m) => m[1]);
     // after the hotel cell: availability, meal, room
-    const meal = clean(cells[2] ?? "");
+    const meal = fixMeal(clean(cells[2] ?? ""));
     const room = clean(cells[3] ?? "");
+    const ci = r.match(/data-checkin="(\d{4})(\d{2})(\d{2})"/);
     out.push({
       key,
+      checkin: ci ? `${ci[1]}-${ci[2]}-${ci[3]}` : "",
+      nights: +(r.match(/data-nights="(\d+)"/)?.[1] ?? 0),
       name: name.replace(/\s*\d\*$/, ""),
       stars: +(name.match(/(\d)\*/)?.[1] ?? 0),
       resort: clean(h[3]),
@@ -167,11 +163,11 @@ function parseHtml(html: string): ParsedRow[] {
 }
 
 const PRICES =
-  (tour: number, date: string, nights: number, adults: number, ages: number[]) => {
+  (town: number, state: number, tour: number, date: string, nights: number, adults: number, ages: number[], endDate = date, nightsTill = nights) => {
     const age = ages.map((a, i) => `&AGE${i + 1}=${a}`).join("");
     return (
-      `samo_action=PRICES&TOWNFROMINC=${FROM}&STATEINC=${STATE}&TOURINC=${tour}&CHECKIN_BEG=${ymd(date)}&NIGHTS_FROM=${nights}` +
-      `&CHECKIN_END=${ymd(date)}&NIGHTS_TILL=${nights}&ADULT=${adults}&CURRENCY=3&CHILD=${ages.length}${age}` +
+      `samo_action=PRICES&TOWNFROMINC=${town}&STATEINC=${state}&TOURINC=${tour}&CHECKIN_BEG=${ymd(date)}&NIGHTS_FROM=${nights}` +
+      `&CHECKIN_END=${ymd(endDate)}&NIGHTS_TILL=${nightsTill}&ADULT=${adults}&CURRENCY=3&CHILD=${ages.length}${age}` +
       `&TOWNS_ANY=1&TOWNS=&STARS_ANY=1&STARS=&hotelsearch=0&MEALS_ANY=1&MEALS=&ROOMS_ANY=1&ROOMS=` +
       `&CHILD_IN_BED=0&FREIGHT=0&COMFORTABLE_SEATS=0&FILTER=0&MOMENT_CONFIRM=0&UFILTER=&HOTELTYPES=&DYN_SEPARATE=1`
     );
@@ -198,7 +194,7 @@ async function searchOffers(dest: string, date: string, nights: number, adults: 
   const k = `s:${dest}:${date}:${nights}:${adults}:${ages.join(",")}`;
   return cached(k, 10 * 60_000, async () => {
     const parts = await Promise.all(
-      DEST[dest].tours.map((tour) => allPages(`${PRICES(tour, date, nights, adults, ages)}&HOTELS_ANY=1&HOTELS=&PARTITION_PRICE=229`, 6)),
+      DEST[dest].tours.map((tour) => allPages(`${PRICES(DEST[dest].town, DEST[dest].state, tour, date, nights, adults, ages)}&HOTELS_ANY=1&HOTELS=&PARTITION_PRICE=229`, 6)),
     );
     return parts.flat();
   });
@@ -209,11 +205,38 @@ async function hotelOffers(dest: string, date: string, nights: number, adults: n
   const k = `h:${dest}:${date}:${nights}:${adults}:${ages.join(",")}:${key}`;
   return cached(k, 5 * 60_000, async () => {
     const parts = await Promise.all(
-      DEST[dest].tours.map((tour) => allPages(`${PRICES(tour, date, nights, adults, ages)}&HOTELS_ANY=0&HOTELS=${key}`, 3)),
+      DEST[dest].tours.map((tour) => allPages(`${PRICES(DEST[dest].town, DEST[dest].state, tour, date, nights, adults, ages)}&HOTELS_ANY=0&HOTELS=${key}`, 3)),
     );
     return parts.flat();
   });
 }
+
+// ---------- nights that are really sold for a date ----------
+// Sava lists every possible night in its form, so each night is asked once (one page, all tours at once):
+// a night is sold when at least one offer has rooms and flight seats.
+async function nightsFor(dest: string, date: string): Promise<number[]> {
+  const k = `nights2:${dest}:${date}`;
+  const hit = cache.get(k);
+  if (hit && Date.now() - hit.t < 30 * 60_000) return hit.v as number[];
+  const found = new Set<number>();
+  await Promise.all(
+    Array.from({ length: 15 }, (_, i) => i + 1).flatMap((n) =>
+      DEST[dest].tours.map(async (tour) => {
+        try {
+          const html = htmlOfResponse(await samo(`${PRICES(DEST[dest].town, DEST[dest].state, tour, date, n, 2, [])}&HOTELS_ANY=1&HOTELS=&PARTITION_PRICE=229&PRICEPAGE=1`));
+          if (parseHtml(html).length > 0) found.add(n);
+        } catch {
+          /* a night that fails is not offered */
+        }
+      }),
+    ),
+  );
+  const list = [...found].sort((a, b) => a - b);
+  if (list.length > 0) cache.set(k, { t: Date.now(), v: list });
+  return list;
+}
+
+const pickNights = (list: number[]) => (list.includes(7) ? 7 : list.includes(6) ? 6 : (list.find((n) => n >= 5) ?? list[0] ?? 0));
 
 // Groups the rows by hotel (cheapest first). With children only the rooms that include them are kept.
 function buildHotels(rows: ParsedRow[], ages: number[]): Hotel[] {
@@ -225,7 +248,7 @@ function buildHotels(rows: ParsedRow[], ages: number[]): Hotel[] {
       h = { key: r.key, name: r.name, stars: r.stars, resort: r.resort, website: r.website, offers: [], from: r.offer.price, image: null };
       byHotel.set(r.key, h);
     }
-    const same = h.offers.find((o) => o.meal === r.offer.meal && o.room === r.offer.room);
+    const same = h.offers.find((o) => o.meal.toLowerCase() === r.offer.meal.toLowerCase() && o.room === r.offer.room);
     if (!same) h.offers.push(r.offer);
     else if (r.offer.price < same.price) Object.assign(same, r.offer);
   }
@@ -414,6 +437,117 @@ async function fillPhotos(hotels: { key: number; name: string; resort: string; w
   return out;
 }
 
+// The list of hotels of one search, with their photos (shared by "search" and "first").
+async function searchPayload(dest: string, date: string, nights: number, adults: number, ages: number[]) {
+  const rows = await searchOffers(dest, date, nights, adults, ages);
+  const hotels = buildHotels(rows, ages);
+  const images = await fillPhotos(hotels.map((h) => ({ key: h.key, name: h.name, resort: h.resort, website: h.website })));
+  return {
+    count: hotels.length,
+    hotels: hotels.map((h) => ({
+      key: h.key,
+      name: h.name,
+      stars: h.stars,
+      resort: h.resort,
+      from: h.from,
+      image: images[h.key]?.[0] ?? null,
+      photos: images[h.key] ?? [],
+      offers: h.offers.slice(0, 60),
+    })),
+  };
+}
+
+// ---------- the best hotels: the cheapest price of each over the whole season ----------
+// The hotels the agency shows first, in this order (the first 8 are the chosen ones, the rest only fill a gap when a chosen hotel
+// has no free offer at all). Every night of 6 to 8 is looked at, on every departure date; the cheapest offer of each hotel is kept.
+const POOL: Record<string, RegExp[]> = {
+  antalya: [
+    /lago hotel/, /mylome/, /rixos premium belek/, /phaselis/, /rubi platinum spa/, /swandor kemer/, /alibey resort sorgun/, /sueno hotels deluxe belek/,
+    /rixos sungate/, /swandor topkapi/, /lykia world/, /sueno hotels golf belek/, /club prive by rixos belek/, /rixos the land of legends theme/,
+  ],
+};
+const CHOSEN = 8;
+const plain = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+// One chosen hotel: every departure window of the season, nights 6 to 8, the cheapest offer is kept (and saved at once).
+async function refreshOne(sc: string, place: string, hotelKey: number, ord: number): Promise<boolean> {
+  const dates = await datesFor(sc);
+  if (dates.length === 0) return false;
+  const last = Date.parse(dates[dates.length - 1]);
+  const windows: [string, string][] = [];
+  for (let t = Date.parse(dates[0]); t <= last; t += 30 * 86_400_000) windows.push([isoOf(new Date(t)), isoOf(new Date(Math.min(t + 29 * 86_400_000, last)))]);
+
+  let best: ParsedRow | null = null;
+  const jobs = windows.flatMap(([beg, end]) => DEST[sc].tours.map((tour) => ({ beg, end, tour })));
+  let at = 0;
+  const lane = async () => {
+    while (at < jobs.length) {
+      const j = jobs[at++];
+      const q = `${PRICES(DEST[sc].town, DEST[sc].state, j.tour, j.beg, 6, 2, [], j.end, 8)}&HOTELS_ANY=0&HOTELS=${hotelKey}&PARTITION_PRICE=229`;
+      for (const r of await allPages(q, 3)) {
+        if (!best || r.offer.price < best.offer.price || (r.offer.price === best.offer.price && r.checkin < best.checkin)) best = r;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, lane));
+
+  const found = best as ParsedRow | null;
+  if (!found) {
+    await rest(`sava_best?scope=eq.${encodeURIComponent(sc)}&hotel_key=eq.${hotelKey}`, { method: "DELETE" }); // nothing is free any more
+    return false;
+  }
+  const row = {
+    scope: sc, hotel_key: found.key, ord, name: found.name, stars: found.stars, resort: found.resort, date: found.checkin, nights: found.nights, price: Math.round(found.offer.price),
+    room: found.offer.room, meal: found.offer.meal, tour: found.offer.tour, time: found.offer.time, availability: found.offer.availability, seats: found.offer.seats, updated_at: new Date().toISOString(),
+  };
+  const up = await rest("sava_best?on_conflict=scope,hotel_key", { method: "POST", headers: { prefer: "resolution=merge-duplicates" }, body: JSON.stringify([row]) });
+  if (!up.ok) console.error("sava_best upsert", up.status, await up.text());
+  await fillPhotos([{ key: found.key, name: found.name, resort: found.resort, website: found.website }]);
+  return up.ok;
+}
+
+// The hotels of the pool that exist at Sava, in the order the agency wants them.
+async function poolOf(place: string): Promise<{ key: number; ord: number }[]> {
+  const pats = POOL[place] ?? [];
+  const known: { hotel_key: number; name: string }[] = await (await rest("sava_hotels?select=hotel_key,name")).json();
+  const pool: { key: number; ord: number }[] = [];
+  pats.forEach((re, ord) => {
+    const h = known.find((x) => re.test(plain(x.name)));
+    if (h) pool.push({ key: h.hotel_key, ord });
+  });
+  return pool;
+}
+
+// Every hotel one after the other (the first ones first), until the chosen ones are covered.
+async function refreshBest(sc: string, place: string) {
+  for (const p of await poolOf(place)) {
+    try {
+      await refreshOne(sc, place, p.key, p.ord);
+    } catch (e) {
+      console.error("refreshOne", sc, p.key, String(e));
+    }
+  }
+}
+
+async function bestPayload(sc: string, place: string) {
+  type B = { hotel_key: number; ord: number; name: string; stars: number; resort: string; date: string; nights: number; price: number; room: string; meal: string; tour: string; time: string; availability: string; seats: string; updated_at: string };
+  const rows: B[] = await (await rest(`sava_best?scope=eq.${encodeURIComponent(sc)}&order=ord.asc`)).json();
+  const stale = rows.length === 0 || Date.parse(rows[0].updated_at) < Date.now() - 12 * 3_600_000;
+  if (POOL[place] && stale && (await limit(`sava-b:${sc}`, 1, 6 * 3600))) {
+    // deno-lint-ignore no-explicit-any
+    (globalThis as any).EdgeRuntime?.waitUntil?.(refreshBest(sc, place).catch((e) => console.error("refreshBest", String(e))));
+  }
+  const pick = rows.filter((r) => r.ord < CHOSEN).concat(rows.filter((r) => r.ord >= CHOSEN)).slice(0, CHOSEN);
+  const keys = pick.map((r) => r.hotel_key).join(",");
+  const ph: { hotel_key: number; photos: string[]; hidden: boolean }[] = keys ? await (await rest(`sava_hotels?hotel_key=in.(${keys})&select=hotel_key,photos,hidden`)).json() : [];
+  const photos = new Map(ph.filter((x) => !x.hidden).map((x) => [x.hotel_key, x.photos]));
+  return pick.map((r) => ({
+    key: r.hotel_key, name: r.name, stars: r.stars, resort: r.resort, from: r.price, date: r.date, nights: r.nights,
+    image: photos.get(r.hotel_key)?.[0] ?? null, photos: photos.get(r.hotel_key) ?? [],
+    offers: [{ meal: r.meal, room: r.room, price: r.price, tour: r.tour, time: r.time, availability: r.availability, seats: r.seats }],
+  }));
+}
+
 // ---------- request handler ----------
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
@@ -425,7 +559,9 @@ Deno.serve(async (req) => {
   } catch {
     return json({ ok: false, error: "bad_request" }, 400);
   }
-  const dest = String(b.dest ?? "");
+  const place = String(b.dest ?? "");
+  const from = String(b.from ?? "pr");
+  const dest = `${from}:${place}`; // the scope of the search
   if (!DEST[dest]) return json({ ok: false, error: "bad_dest" }, 400);
 
   const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
@@ -435,6 +571,33 @@ Deno.serve(async (req) => {
     if (action === "dates") {
       if (!(await limit(`sava-d:${ip}`, 60, 600))) return json({ ok: false, error: "rate_limit" }, 429);
       return json({ ok: true, dates: await datesFor(dest) });
+    }
+
+    if (action === "best") {
+      if (!(await limit(`sava-bb:${ip}`, 60, 600))) return json({ ok: false, error: "rate_limit" }, 429);
+      return json({ ok: true, hotels: await bestPayload(dest, place) });
+    }
+
+    if (action === "refresh") {
+      // one chosen hotel at a time (the page and the schedule call this; nothing private is read)
+      if (!(await limit("sava-refresh", 120, 3600))) return json({ ok: false, error: "rate_limit" }, 429);
+      const pool = await poolOf(place);
+      const p = pool[Math.floor(Number(b.index))];
+      if (!p) return json({ ok: true, done: true, total: pool.length });
+      const ok = await refreshOne(dest, place, p.key, p.ord);
+      return json({ ok: true, done: false, hotel: p.key, saved: ok, total: pool.length });
+    }
+
+    if (action === "first") {
+      if (!(await limit(`sava-f:${ip}`, 20, 600))) return json({ ok: false, error: "rate_limit" }, 429);
+      for (const date of (await datesFor(dest)).slice(0, 8)) {
+        const list = await nightsFor(dest, date);
+        const nights = pickNights(list);
+        if (!nights) continue;
+        const p = await searchPayload(dest, date, nights, 2, []);
+        if (p.count > 0) return json({ ok: true, date, nights, nightsList: list, ...p });
+      }
+      return json({ ok: true, date: null, nights: 0, nightsList: [], count: 0, hotels: [] });
     }
 
     const date = String(b.date ?? "");
@@ -453,25 +616,7 @@ Deno.serve(async (req) => {
       if (!(nights >= 1 && nights <= 21) || !(adults >= 1 && adults <= 6) || ages.length > 4 || ages.some((a) => !(a >= 0 && a <= 17))) {
         return json({ ok: false, error: "bad_input" }, 400);
       }
-      const rows = await searchOffers(dest, date, nights, adults, ages);
-
-      const hotels = buildHotels(rows, ages);
-
-      const images = await fillPhotos(hotels.map((h) => ({ key: h.key, name: h.name, resort: h.resort, website: h.website })));
-      return json({
-        ok: true,
-        count: hotels.length,
-        hotels: hotels.map((h) => ({
-          key: h.key,
-          name: h.name,
-          stars: h.stars,
-          resort: h.resort,
-          from: h.from,
-          image: images[h.key]?.[0] ?? null,
-          photos: images[h.key] ?? [],
-          offers: h.offers.slice(0, 60),
-        })),
-      });
+      return json({ ok: true, ...(await searchPayload(dest, date, nights, adults, ages)) });
     }
     if (action === "hotel") {
       if (!(await limit(`sava-h:${ip}`, 60, 600))) return json({ ok: false, error: "rate_limit" }, 429);
@@ -520,16 +665,27 @@ Deno.serve(async (req) => {
       // The price is taken again from Sava, never from the visitor's browser.
       const rows = await hotelOffers(dest, date, nights, adults, ages, Math.floor(Number(b.hotelKey)));
       const hotel = buildHotels(rows, ages).find((h) => h.key === Number(b.hotelKey));
-      const offer = hotel?.offers.find((o) => o.meal === String(b.meal ?? "") && o.room === String(b.room ?? ""));
+      const offer = hotel?.offers.find((o) => o.meal.toLowerCase() === fixMeal(String(b.meal ?? "")).toLowerCase() && o.room === String(b.room ?? ""));
       if (!hotel || !offer) return json({ ok: false, error: "offer_gone" }, 409);
       if (Number(b.price) !== offer.price) return json({ ok: false, error: "price_changed", price: offer.price }, 409);
+
+      // A partner agency is logged in: the request is theirs (same price as every customer, no commission).
+      let agencyId: string | null = null;
+      const token = String(b.partnerToken ?? "");
+      if (token) {
+        const who = await fetch(`${SB}/rest/v1/rpc/my_agency`, { method: "POST", headers: { apikey: KEY, authorization: `Bearer ${token}`, "content-type": "application/json" }, body: "{}" });
+        const agency = who.ok ? ((await who.json()) as { id?: string } | null) : null;
+        if (!agency?.id) return json({ ok: false, error: "not_partner" }, 403);
+        agencyId = agency.id;
+      }
 
       const ins = await rest("sava_requests", {
         method: "POST",
         headers: { prefer: "return=representation" },
         body: JSON.stringify({
           lang: b.lang === "en" ? "en" : "sq",
-          dest,
+          agency_id: agencyId,
+          dest: place,
           hotel_key: hotel.key,
           hotel_name: hotel.name,
           stars: hotel.stars,
@@ -537,7 +693,7 @@ Deno.serve(async (req) => {
           board: offer.meal,
           room: offer.room,
           price_eur: offer.price,
-          stay: { departure: date, nights, adults, childAges: ages, travellers: adults + ages.length, tour: offer.tour, time: offer.time },
+          stay: { from, departure: date, nights, adults, childAges: ages, travellers: adults + ages.length, tour: offer.tour, time: offer.time },
           lead: { name, phone, email: email || null },
           travellers,
           notes: notes || null,

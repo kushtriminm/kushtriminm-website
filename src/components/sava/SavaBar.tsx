@@ -4,9 +4,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Loader2, Plane, Search } from "lucide-react";
 import { Counter, Panel, Pill } from "@/components/egypt/SearchBar";
 import { monthName, weekdaysShort, show, day } from "@/components/egypt/shared";
-import { type Dest, words } from "./savaText";
+import { FROMS, type Dest, type From, words } from "./savaText";
 
-type Open = null | "dest" | "date" | "nights" | "trav";
+type Open = null | "from" | "dest" | "date" | "nights" | "trav";
 type T = (typeof words)["sq"];
 
 const subs: Record<Dest, { sq: string; en: string }> = {
@@ -78,6 +78,8 @@ function Calendar({ dates, selected, onPick, lang, t }: { dates: string[]; selec
 export default function SavaBar({
   t,
   lang,
+  from,
+  onFrom,
   dest,
   onDest,
   dates,
@@ -97,6 +99,8 @@ export default function SavaBar({
 }: {
   t: T;
   lang: "sq" | "en";
+  from: From;
+  onFrom: (f: From) => void;
   dest: Dest;
   onDest: (d: Dest) => void;
   dates: string[] | null;
@@ -144,11 +148,31 @@ export default function SavaBar({
         <p className="inline-flex items-center gap-2 rounded-full bg-neutral-900 px-4 py-2 text-sm font-extrabold text-white">
           <Plane size={15} /> {t.chip}
         </p>
-        <span className="text-sm font-bold text-neutral-600 sm:hidden">{t.fromValue}</span>
+        <span className="text-sm font-bold text-neutral-600 sm:hidden">{t.froms[from]}</span>
       </div>
 
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-[0.9fr_1.3fr_1.15fr_0.9fr_1.2fr_auto]">
-        <Pill label={t.fromLabel} value={t.fromValue} fixed className="hidden sm:block" />
+        <Pill className="col-span-2 sm:col-span-1" label={t.fromLabel} value={t.froms[from]} open={open === "from"} onToggle={() => toggle("from")}>
+          <Panel onClose={() => setOpen(null)}>
+            <ul className="space-y-1">
+              {FROMS.map((f) => (
+                <li key={f}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onFrom(f);
+                      setOpen(null);
+                    }}
+                    className={`flex min-h-[48px] w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-sm font-extrabold transition hover:bg-neutral-100 ${f === from ? "bg-neutral-100" : ""}`}
+                  >
+                    {t.froms[f]}
+                    {f === from && <Check size={16} className="shrink-0 text-red-600" />}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        </Pill>
 
         <Pill className="col-span-2 sm:col-span-1" label={t.destLabel} value={t.dest[dest]} open={open === "dest"} onToggle={() => toggle("dest")}>
           <Panel wide onClose={() => setOpen(null)}>
@@ -192,7 +216,7 @@ export default function SavaBar({
             {dates && dates.length === 0 && <p className="text-sm text-neutral-600">{t.noDates}</p>}
             {dates && dates.length > 0 && (
               <>
-                <Calendar key={dest} dates={dates} selected={date} onPick={onDate} lang={lang} t={t} />
+                <Calendar key={`${from}${dest}`} dates={dates} selected={date} onPick={onDate} lang={lang} t={t} />
                 <div className="mt-3 flex items-center justify-between gap-3 border-t border-neutral-200 pt-3">
                   <p className="text-sm font-extrabold leading-tight">
                     {ready ? (

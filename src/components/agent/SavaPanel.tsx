@@ -21,11 +21,12 @@ type Req = {
   board: string | null;
   room: string | null;
   price_eur: number;
-  stay: { departure: string; nights: number; adults: number; childAges: number[]; travellers: number; tour?: string; time?: string };
+  stay: { from?: string; departure: string; nights: number; adults: number; childAges: number[]; travellers: number; tour?: string; time?: string };
   lead: { name: string; phone: string; email: string | null };
   travellers: Traveller[];
   notes: string | null;
   admin_note: string | null;
+  agencies?: { name: string } | null;
 };
 
 const filters = [
@@ -66,7 +67,7 @@ export default function SavaPanel({ sb }: { sb: SupabaseClient }) {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data, error: err } = await sb.from("sava_requests").select("*").order("created_at", { ascending: false }).limit(300);
+    const { data, error: err } = await sb.from("sava_requests").select("*, agencies(name)").order("created_at", { ascending: false }).limit(300);
     if (err) setError("Could not load the requests.");
     else {
       setError("");
@@ -107,7 +108,7 @@ export default function SavaPanel({ sb }: { sb: SupabaseClient }) {
   const words = plain(query).split(" ").filter(Boolean);
   const shown = list.filter((r) => {
     if (words.length > 0) {
-      const hay = plain(`${r.ref} ${r.lead.name} ${r.lead.phone} ${r.hotel_name ?? ""}`);
+      const hay = plain(`${r.ref} ${r.agencies?.name ?? ""} ${r.lead.name} ${r.lead.phone} ${r.hotel_name ?? ""}`);
       return words.every((w) => hay.includes(w));
     }
     return filter === "all" || r.status === filter;
@@ -164,6 +165,7 @@ export default function SavaPanel({ sb }: { sb: SupabaseClient }) {
               <div>
                 <p className="text-lg font-extrabold tracking-wide">{r.ref}</p>
                 <p className="text-xs text-gray-500">{when(r.created_at)}</p>
+                {r.agencies?.name && <p className="mt-1 inline-block rounded-full bg-red-600/20 px-2.5 py-0.5 text-xs font-bold text-red-300">Partner: {r.agencies.name}</p>}
               </div>
               <span className={`rounded-full px-3 py-1 text-xs font-bold uppercase ${badge[r.status]}`}>{statusName[r.status]}</span>
             </div>
@@ -181,7 +183,7 @@ export default function SavaPanel({ sb }: { sb: SupabaseClient }) {
               </p>
               <p className="text-xs text-gray-500">
                 {r.stay.tour}
-                {r.stay.time ? ` · flight ${r.stay.time}` : ""} · from Prishtina
+                {r.stay.time ? ` · flight ${r.stay.time}` : ""} · from {({ tia: "Tirana", skp: "Skopje" } as Record<string, string>)[r.stay.from ?? ""] ?? "Prishtina"}
               </p>
               <p className="mt-1 text-lg font-extrabold">€{r.price_eur}</p>
             </div>

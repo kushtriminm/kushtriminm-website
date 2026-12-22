@@ -3,10 +3,12 @@ import { SUPABASE_URL } from "@/lib/live-types";
 export type Offer = { meal: string; room: string; price: number; tour: string; time: string; availability: string; seats: string };
 export type Hotel = { key: number; name: string; stars: number; resort: string; from: number; image: string | null; photos: string[]; offers: Offer[] };
 export type Dest = "antalya" | "bodrum";
+export type From = "pr" | "tia" | "skp"; // Prishtina, Tirana, Skopje
+export const FROMS: From[] = ["pr", "tia", "skp"];
 
 export const words = {
   sq: {
-    eyebrow: "Pushime nga Prishtina",
+    eyebrow: "Pushime me fluturim",
     title: "Kërko pushimin tënd",
     text: "Zgjidh destinacionin, datën e nisjes dhe numrin e personave, dhe shiko çmimet live për fluturim + hotel.",
     dest: { antalya: "Antalya", bodrum: "Bodrum" },
@@ -43,7 +45,7 @@ export const words = {
     more: "Shfaq më shumë hotele",
     options: "Opsionet",
     noPhoto: "Foto së shpejti",
-    includes: "Çmimet janë për të gjithë grupin dhe përfshijnë fluturimin nga Prishtina dhe qëndrimin në hotel me shërbimin e zgjedhur. Çmimi dhe disponueshmëria konfirmohen nga ne në WhatsApp para pagesës. Nuk ka pagesë online.",
+    includes: "Çmimet janë për të gjithë grupin dhe përfshijnë fluturimin (nisja e zgjedhur) dhe qëndrimin në hotel me shërbimin e zgjedhur. Dërgon një kërkesë, jo rezervim të konfirmuar: ne e verifikojmë çmimin dhe vendet dhe, nëse konfirmohet, të kontaktojmë. Nuk ka pagesë online.",
     from_pr: "Nisja nga Prishtina",
     prev: "Muaji i kaluar",
     next: "Muaji tjetër",
@@ -67,7 +69,7 @@ export const words = {
     consent: "Jam dakord që Kushtrimi NM t'i përdorë këto të dhëna vetëm për ta bërë këtë rezervim.",
     submit: "Dërgo kërkesën",
     sending: "Po dërgojmë...",
-    noPay: "Nuk paguan asgjë tani. Çmimin e konfirmojmë me ty para çdo pagese.",
+    noPay: "Po dërgon kërkesën për rezervimin e kësaj pakete. Nëse konfirmohet, të kontaktojmë ne.",
     errName: "Shkruaj emrin dhe mbiemrin.",
     errPhone: "Shkruaj një numër telefoni të vlefshëm.",
     errEmail: "Email-i nuk duket i saktë.",
@@ -83,6 +85,32 @@ export const words = {
     doneWa: "Na shkruaj në WhatsApp",
     close: "Mbyll",
     back: "Kthehu te rezultatet",
+    yourTrip: "Udhëtimi yt",
+    outbound: "Nisja",
+    inbound: "Kthimi",
+    pick: "Zgjidh",
+    picked: "E zgjedhur",
+    moreRooms: (n: number) => `Shfaq të gjitha dhomat (${n})`,
+    fewerRooms: "Shfaq më pak",
+    reqTitle: "Dërgo kërkesën për rezervim",
+    reqIntro: "Plotëso të dhënat e udhëtarëve ashtu si janë në pasaportë. Po dërgon një kërkesë për këtë paketë, jo një rezervim të konfirmuar.",
+    reqBadge: "Kërkesë, jo rezervim ende",
+    reqNext: "Çfarë ndodh pastaj",
+    step1: "Dërgon kërkesën",
+    step2: "Ne e konfirmojmë çmimin dhe vendet",
+    step3: "Të kontaktojmë në WhatsApp ose telefon",
+    reqNote: "Po dërgon kërkesën për rezervimin e kësaj pakete. Nëse konfirmohet, të kontaktojmë ne.",
+    total: "Totali për grupin",
+    sumHotel: "Hoteli",
+    sumRoom: "Dhoma dhe shërbimi",
+    sumDates: "Datat",
+    sumPeople: "Udhëtarët",
+    contactHint: "Numri ku të kontaktojmë, mundësisht me WhatsApp.",
+    passportHint: "Shkruaje saktë si në pasaportë.",
+    errAdultAge: "Të rriturit duhet të jenë 18 vjeç ose më shumë në ditën e nisjes.",
+    errChildAge: "Data e lindjes nuk përputhet me moshën e fëmijës që zgjodhe në kërkim (mosha në ditën e kthimit).",
+    sentSummary: "Kërkesa jote",
+    powered: "Çmimet dhe vendet konfirmohen nga ne para çdo pagese.",
     viewHotel: "Shiko hotelin",
     roomsHead: "Dhomat dhe çmimet",
     roomsSub: "Çmimet janë për të gjithë grupin, për këtë datë dhe këta persona.",
@@ -95,12 +123,14 @@ export const words = {
     noOffers: "Për këtë datë nuk ka më oferta të lira për këtë hotel.",
     returnFlight: "Fluturim kthimi i përfshirë",
     heroEyebrow: "Turqi",
-    heroTitle: (d: string) => `Pushime në ${d} me fluturim nga Prishtina`,
+    heroTitle: (d: string) => `Pushime në ${d} me fluturim nga Prishtina, Tirana ose Shkupi`,
     heroText: "Fluturim + hotel në një çmim. Hotele 4 dhe 5 yje, All Inclusive dhe Ultra All Inclusive. Zgjidh datën e nisjes, zgjidh hotelin dhe na dërgo të dhënat e udhëtarëve. Pa pagesë online.",
     chip: "Paketë me fluturim",
     pickDay: "Zgjidh datën",
     fromLabel: "Nga",
     fromValue: "Prishtinë (PRN)",
+    froms: { pr: "Prishtinë (PRN)", tia: "Tiranë (TIA)", skp: "Shkup (SKP)" } as Record<From, string>,
+    flightFrom: { pr: "Fluturim nga Prishtina", tia: "Fluturim nga Tirana", skp: "Fluturim nga Shkupi" } as Record<From, string>,
     destLabel: "Destinacioni",
     depLabel: "Nisja",
     nightsLabel: "netë",
@@ -112,6 +142,7 @@ export const words = {
     searchBtn: "Kërko paketat",
     ageHint: "Mosha e fëmijës në ditën e kthimit.",
     offersHead: "Hotelet më të mira",
+    bestSub: "Data me çmimin më të ulët të sezonit, për 2 persona",
     offersSub: "Çmimet më të favorshme të nisjes së parë",
     offersLoading: "Po marrim çmimet e fundit...",
     filters: "Filtrat",
@@ -142,7 +173,7 @@ export const words = {
     waDone: (ref: string) => `Përshëndetje! Sapo dërgova kërkesën ${ref} për pushime nga faqja.`,
   },
   en: {
-    eyebrow: "Holidays from Prishtina",
+    eyebrow: "Holidays with flights",
     title: "Search your holiday",
     text: "Choose the destination, the departure date and the number of people, and see live prices for flight + hotel.",
     dest: { antalya: "Antalya", bodrum: "Bodrum" },
@@ -179,7 +210,7 @@ export const words = {
     more: "Show more hotels",
     options: "Options",
     noPhoto: "Photo coming soon",
-    includes: "Prices are for the whole group and include the flight from Prishtina and the hotel stay with the chosen board. Price and availability are confirmed by us on WhatsApp before any payment. No online payment.",
+    includes: "Prices are for the whole group and include the flight (from the departure you chose) and the hotel stay with the chosen board. You send a request, not a confirmed booking: we check the price and the seats and, if it is confirmed, we contact you. No online payment.",
     from_pr: "Departure from Prishtina",
     prev: "Previous month",
     next: "Next month",
@@ -203,7 +234,7 @@ export const words = {
     consent: "I agree that Kushtrimi NM uses this data only to make this booking.",
     submit: "Send request",
     sending: "Sending...",
-    noPay: "You pay nothing now. We confirm the price with you before any payment.",
+    noPay: "You are sending a request to book this package. If it is confirmed, we will contact you.",
     errName: "Enter the first and last name.",
     errPhone: "Enter a valid phone number.",
     errEmail: "The email does not look right.",
@@ -219,6 +250,32 @@ export const words = {
     doneWa: "Message us on WhatsApp",
     close: "Close",
     back: "Back to the results",
+    yourTrip: "Your trip",
+    outbound: "Outbound",
+    inbound: "Return",
+    pick: "Select",
+    picked: "Selected",
+    moreRooms: (n: number) => `Show all rooms (${n})`,
+    fewerRooms: "Show fewer",
+    reqTitle: "Send your booking request",
+    reqIntro: "Fill in the travellers' details exactly as in the passport. You are sending a request for this package, not a confirmed booking.",
+    reqBadge: "A request, not a booking yet",
+    reqNext: "What happens next",
+    step1: "You send the request",
+    step2: "We confirm the price and the seats",
+    step3: "We contact you on WhatsApp or by phone",
+    reqNote: "You are sending a request to book this package. If it is confirmed, we will contact you.",
+    total: "Total for the group",
+    sumHotel: "Hotel",
+    sumRoom: "Room and board",
+    sumDates: "Dates",
+    sumPeople: "Travellers",
+    contactHint: "The number where we can reach you, preferably WhatsApp.",
+    passportHint: "Write it exactly as in the passport.",
+    errAdultAge: "Adults must be 18 or older on the day of departure.",
+    errChildAge: "The date of birth does not match the child's age you chose in the search (age on the return day).",
+    sentSummary: "Your request",
+    powered: "Prices and seats are confirmed by us before any payment.",
     viewHotel: "View the hotel",
     roomsHead: "Rooms and prices",
     roomsSub: "Prices are for the whole group, for this date and these people.",
@@ -231,12 +288,14 @@ export const words = {
     noOffers: "There are no free offers left for this hotel on this date.",
     returnFlight: "Return flight included",
     heroEyebrow: "Turkey",
-    heroTitle: (d: string) => `Holidays in ${d} with flights from Prishtina`,
+    heroTitle: (d: string) => `Holidays in ${d} with flights from Prishtina, Tirana or Skopje`,
     heroText: "Flight + hotel in one price. 4 and 5 star hotels, All Inclusive and Ultra All Inclusive. Choose the departure date, choose the hotel and send us the travellers' details. No online payment.",
     chip: "Flight package",
     pickDay: "Pick a date",
     fromLabel: "From",
     fromValue: "Prishtina (PRN)",
+    froms: { pr: "Prishtina (PRN)", tia: "Tirana (TIA)", skp: "Skopje (SKP)" } as Record<From, string>,
+    flightFrom: { pr: "Flight from Prishtina", tia: "Flight from Tirana", skp: "Flight from Skopje" } as Record<From, string>,
     destLabel: "Destination",
     depLabel: "Departure",
     nightsLabel: "nights",
@@ -248,6 +307,7 @@ export const words = {
     searchBtn: "Search packages",
     ageHint: "The child's age on the day of the return flight.",
     offersHead: "The best hotels",
+    bestSub: "The cheapest date of the season, for 2 people",
     offersSub: "The best prices of the first departure",
     offersLoading: "Getting the latest prices...",
     filters: "Filters",
@@ -295,12 +355,35 @@ const mealName: Record<string, { sq: string; en: string }> = {
   HB: { sq: "Gjysmë pension", en: "Half board" },
   FB: { sq: "Pension i plotë", en: "Full board" },
 };
-export const mealLabel = (m: string, lang: "sq" | "en") => mealName[m.toUpperCase()]?.[lang] ?? nice(m);
+export const mealLabel = (m: string, lang: "sq" | "en") => mealName[m.toUpperCase()]?.[lang] ?? nice(fixMeal(m));
 
 export const dmy = (iso: string) => iso.split("-").reverse().join(".");
 export const euro = (n: number) => `€${n.toLocaleString("en-US")}`;
 
+// Sava writes some boards in two ways ("Inclusice" is a typing mistake on their side): they are one board.
+export const fixMeal = (m: string) => m.replace(/inclusice/gi, "Inclusive").replace(/\s+/g, " ").trim();
+export const mealKey = (m: string) => fixMeal(m).toLowerCase();
+
+// Same room and board twice: the cheaper one stays.
+export function tidyOffers(list: Offer[]): Offer[] {
+  const by = new Map<string, Offer>();
+  for (const o of list) {
+    const meal = fixMeal(o.meal);
+    const k = `${mealKey(meal)}|${o.room}`;
+    const have = by.get(k);
+    if (!have || o.price < have.price) by.set(k, { ...o, meal });
+  }
+  return [...by.values()].sort((a, b) => a.price - b.price);
+}
+
+// On the partner page the request carries the partner's login, so it is saved under their agency (same price, no commission).
+let partnerToken: (() => Promise<string | null>) | null = null;
+export const setPartnerToken = (f: (() => Promise<string | null>) | null) => {
+  partnerToken = f;
+};
+
 export async function call<T>(body: Record<string, unknown>): Promise<T> {
+  if (body.action === "request" && partnerToken) body = { ...body, partnerToken: await partnerToken() };
   const res = await fetch(`${SUPABASE_URL}/functions/v1/sava-search`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -308,6 +391,9 @@ export async function call<T>(body: Record<string, unknown>): Promise<T> {
   });
   const data = (await res.json().catch(() => null)) as (T & { ok?: boolean; error?: string }) | null;
   if (!res.ok || !data?.ok) throw Object.assign(new Error(data?.error ?? "error"), { data });
+  const d = data as unknown as { offers?: Offer[]; hotels?: { offers: Offer[]; from: number }[] };
+  if (Array.isArray(d.offers)) d.offers = tidyOffers(d.offers);
+  if (Array.isArray(d.hotels)) for (const h of d.hotels) h.offers = tidyOffers(h.offers);
   return data;
 }
 

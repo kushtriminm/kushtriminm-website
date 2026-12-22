@@ -63,3 +63,31 @@ alter table public.sava_hotels add column if not exists hidden boolean not null 
 alter table public.sava_hotels add column if not exists curated boolean not null default false;  -- the agent set the photos: never searched again
 create policy "sava hotels admin read" on public.sava_hotels for select to authenticated using (is_site_admin());
 create policy "sava hotels admin update" on public.sava_hotels for update to authenticated using (is_site_admin()) with check (is_site_admin());
+
+-- The best hotels of the season (the cheapest date of each chosen hotel), filled by the function "sava-search" (service role only).
+create table if not exists public.sava_best (
+  scope text not null,
+  hotel_key integer not null,
+  ord integer not null,
+  name text not null,
+  stars integer not null default 0,
+  resort text not null default '',
+  date date not null,
+  nights integer not null,
+  price integer not null,
+  room text not null default '',
+  meal text not null default '',
+  tour text not null default '',
+  time text not null default '',
+  availability text not null default '',
+  seats text not null default '',
+  updated_at timestamptz not null default now(),
+  primary key (scope, hotel_key)
+);
+alter table public.sava_best enable row level security;
+
+-- Partner agencies book Antalya too (applied: migration "partner_sava_requests"): same price as customers, no commission.
+alter table public.sava_requests add column if not exists agency_id uuid references public.agencies(id);
+create index if not exists sava_requests_agency_idx on public.sava_requests (agency_id);
+-- partner_requests() now returns the Egypt requests (with commission) and the Sava requests (kind = 'sava', no commission);
+-- see the live function for the full text.
