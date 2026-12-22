@@ -1,7 +1,7 @@
 // sava-search: reads the Sava Tours (SAMO) search for visitors of kushtriminm.com.
 // Departure is always Prishtina. Destinations: Antalya, Bodrum. Prices are the ones shown to customers (our commission is inside).
-// Actions (POST JSON): "dates" {dest} | "nights" {dest, date} | "search" {dest, date, nights, adults, children: [ages]}.
-// Hotel photos: the hotel website's main picture is copied once into the public bucket "site-photos" (folder sava/).
+// Actions (POST JSON): "dates" {dest} | "nights" {dest, date} | "search" {dest, date, nights, adults, children: [ages]} | "hotel" (+ hotelKey: every room) | "request".
+// Hotel photos: measured and picked from the hotel websites (up to 6 per hotel), copied into the public bucket "site-photos" (folder sava/).
 
 const BASE = "https://b2b.savatours.com/search_tour";
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36";
@@ -125,8 +125,9 @@ function htmlOfResponse(js: string): string {
   }
 }
 
-function parseRows(js: string): { key: number; name: string; stars: number; resort: string; website: string; offer: Offer }[] {
-  const html = htmlOfResponse(js);
+type ParsedRow = { key: number; name: string; stars: number; resort: string; website: string; offer: Offer };
+
+function parseHtml(html: string): ParsedRow[] {
   const rows = html.split(/(?=<tr class="[^"]*price_info)/).slice(1);
   const out = [];
   for (const r of rows) {
@@ -135,7 +136,10 @@ function parseRows(js: string): { key: number; name: string; stars: number; reso
     const h = r.match(/<td class="link-hotel">[\s\S]*?<a href = "([^"]*)"[^>]*>([^<]+)<\/a>\s*\(([^)]*)\)/);
     const code = r.match(/hotel_availability_(\w)/)?.[1] ?? ""; // R = on request, N = no rooms, (other) = available
     const noRooms = code === "N";
-    if (!key || !price || !h || noRooms) continue;
+    // Flight seats (there and back): "F" = a few left, "N" = none. An offer without seats is never shown.
+    const seatCodes = [...r.matchAll(/fr_place_[rl] (\w)/g)].map((m) => m[1]);
+    const noSeats = seatCodes.includes("N");
+    if (!key || !price || !h || noRooms || noSeats) continue;
     const name = clean(h[2]);
     const after = r.slice(r.lastIndexOf("<td", r.indexOf('class="link-hotel"')));
     const cells = [...after.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((m) => m[1]);
@@ -155,40 +159,64 @@ function parseRows(js: string): { key: number; name: string; stars: number; reso
         tour: clean(r.match(/<td class="tour">[\s\S]*?<a[^>]*>([^<]+)<\/a>/)?.[1] ?? ""),
         time: r.match(/<span class="helpalt"[^>]*data-popup="[^"]*">\s*(\d\d:\d\d)/)?.[1] ?? "",
         availability: code, // "R" on request, anything else: confirmed free
-        seats: r.match(/fr_place_r (\w)/)?.[1] ?? "", // "F" few seats left
+        seats: seatCodes.includes("F") ? "F" : "", // "F" few seats left
       },
     });
   }
   return out;
 }
 
+const PRICES =
+  (tour: number, date: string, nights: number, adults: number, ages: number[]) => {
+    const age = ages.map((a, i) => `&AGE${i + 1}=${a}`).join("");
+    return (
+      `samo_action=PRICES&TOWNFROMINC=${FROM}&STATEINC=${STATE}&TOURINC=${tour}&CHECKIN_BEG=${ymd(date)}&NIGHTS_FROM=${nights}` +
+      `&CHECKIN_END=${ymd(date)}&NIGHTS_TILL=${nights}&ADULT=${adults}&CURRENCY=3&CHILD=${ages.length}${age}` +
+      `&TOWNS_ANY=1&TOWNS=&STARS_ANY=1&STARS=&hotelsearch=0&MEALS_ANY=1&MEALS=&ROOMS_ANY=1&ROOMS=` +
+      `&CHILD_IN_BED=0&FREIGHT=0&COMFORTABLE_SEATS=0&FILTER=0&MOMENT_CONFIRM=0&UFILTER=&HOTELTYPES=&DYN_SEPARATE=1`
+    );
+  };
+
+// Pages of 100 rows, until a page is not full.
+async function allPages(base: string, maxPages: number): Promise<ParsedRow[]> {
+  const all: ParsedRow[] = [];
+  for (let page = 1; page <= maxPages; page++) {
+    let html = "";
+    try {
+      html = htmlOfResponse(await samo(`${base}&PRICEPAGE=${page}`));
+    } catch {
+      break; // a page that fails ends the list
+    }
+    all.push(...parseHtml(html));
+    if ((html.match(/price_info/g) ?? []).length < 100) break;
+  }
+  return all;
+}
+
+// The list: the cheapest offer of every hotel (Sava's "partition" view), all pages.
 async function searchOffers(dest: string, date: string, nights: number, adults: number, ages: number[]) {
   const k = `s:${dest}:${date}:${nights}:${adults}:${ages.join(",")}`;
   return cached(k, 10 * 60_000, async () => {
-    const all: ReturnType<typeof parseRows> = [];
-    await Promise.all(
-      DEST[dest].tours.flatMap((tour) =>
-        [1, 2].map(async (page) => {
-          const age = ages.map((a, i) => `&AGE${i + 1}=${a}`).join("");
-          const q =
-            `samo_action=PRICES&TOWNFROMINC=${FROM}&STATEINC=${STATE}&TOURINC=${tour}&CHECKIN_BEG=${ymd(date)}&NIGHTS_FROM=${nights}` +
-            `&CHECKIN_END=${ymd(date)}&NIGHTS_TILL=${nights}&ADULT=${adults}&CURRENCY=3&CHILD=${ages.length}${age}` +
-            `&TOWNS_ANY=1&TOWNS=&STARS_ANY=1&STARS=&hotelsearch=0&HOTELS_ANY=1&HOTELS=&MEALS_ANY=1&MEALS=&ROOMS_ANY=1&ROOMS=` +
-            `&CHILD_IN_BED=0&FREIGHT=0&COMFORTABLE_SEATS=0&FILTER=0&MOMENT_CONFIRM=0&UFILTER=&HOTELTYPES=&PARTITION_PRICE=229&PRICEPAGE=${page}&DYN_SEPARATE=1`;
-          try {
-            all.push(...parseRows(await samo(q)));
-          } catch {
-            /* a page that fails is skipped */
-          }
-        }),
-      ),
+    const parts = await Promise.all(
+      DEST[dest].tours.map((tour) => allPages(`${PRICES(tour, date, nights, adults, ages)}&HOTELS_ANY=1&HOTELS=&PARTITION_PRICE=229`, 6)),
     );
-    return all;
+    return parts.flat();
+  });
+}
+
+// One hotel: every room and board that is free (no partition: all the rooms Sava sells for that date).
+async function hotelOffers(dest: string, date: string, nights: number, adults: number, ages: number[], key: number) {
+  const k = `h:${dest}:${date}:${nights}:${adults}:${ages.join(",")}:${key}`;
+  return cached(k, 5 * 60_000, async () => {
+    const parts = await Promise.all(
+      DEST[dest].tours.map((tour) => allPages(`${PRICES(tour, date, nights, adults, ages)}&HOTELS_ANY=0&HOTELS=${key}`, 3)),
+    );
+    return parts.flat();
   });
 }
 
 // Groups the rows by hotel (cheapest first). With children only the rooms that include them are kept.
-function buildHotels(rows: ReturnType<typeof parseRows>, ages: number[]): Hotel[] {
+function buildHotels(rows: ParsedRow[], ages: number[]): Hotel[] {
   const byHotel = new Map<number, Hotel>();
   for (const r of rows) {
     if (ages.length > 0 && !/CHD/i.test(r.offer.room)) continue;
@@ -210,13 +238,38 @@ function buildHotels(rows: ReturnType<typeof parseRows>, ages: number[]): Hotel[
 }
 
 // ---------- hotel photos ----------
+// The hotels' own websites are the source. Every candidate picture is measured and only wide, large, photo-like ones are kept
+// (small banners, logos, tall pictures and PNG graphics are dropped). The agent can still hide, replace or add pictures in the Agent panel.
 const publicUrl = (path: string) => `${SB}/storage/v1/object/public/site-photos/${path}`;
 
-const NOT_A_PHOTO = /logo|icon|flag|sprite|\/lang\/|\/(tr|en|de|ru|sq)\.(png|jpg)|whatsapp|phone|avatar|pattern|placeholder|loading|blank|favicon|badge|award|rating|tripadvisor|payment|visa|mastercard|button|arrow|social|facebook|instagram|youtube|\/flags?\//i;
-const LOOKS_MAIN = /slider|slide|hero|banner|header|cover|main|home|big|large|[-_]lg|full|gallery|galeri|hotel|resort|pool|havuz|beach|plaj|exterior|panorama|aerial/i;
+const NOT_A_PHOTO = /logo|icon|flag|sprite|\/lang\/|whatsapp|phone|avatar|pattern|placeholder|loading|blank|favicon|badge|award|rating|tripadvisor|payment|visa|mastercard|button|arrow|social|facebook|instagram|youtube|\/flags?\/|banner-?ad|campaign|kampanya|promo|popup|offer|newsletter|reklam|sticker|qr|app-?store|google-?play|thumb|small|mini|-\d{2,3}x\d{2,3}\./i;
+const LOOKS_MAIN = /slider|slide|hero|cover|main|home|big|large|[-_]lg|full|gallery|galeri|hotel|resort|pool|havuz|beach|plaj|exterior|panorama|aerial|room|oda|restaurant|garden/i;
 
-// Candidate pictures of a hotel page: the share image first (if it is not a logo), then pictures that look like the main ones.
-function photoCandidates(html: string, base: string): string[] {
+function dims(b: Uint8Array): { w: number; h: number } | null {
+  if (b.length < 32) return null;
+  if (b[0] === 0x89 && b[1] === 0x50) return { w: ((b[16] << 24) | (b[17] << 16) | (b[18] << 8) | b[19]) >>> 0, h: ((b[20] << 24) | (b[21] << 16) | (b[22] << 8) | b[23]) >>> 0 };
+  if (b[0] === 0xff && b[1] === 0xd8) {
+    let i = 2;
+    while (i < b.length - 9) {
+      if (b[i] !== 0xff) { i++; continue; }
+      const m = b[i + 1];
+      if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7) || m === 0xff) { i += m === 0xff ? 1 : 2; continue; }
+      const len = (b[i + 2] << 8) | b[i + 3];
+      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { h: (b[i + 5] << 8) | b[i + 6], w: (b[i + 7] << 8) | b[i + 8] };
+      i += 2 + len;
+    }
+    return null;
+  }
+  if (b[0] === 0x52 && b[1] === 0x49 && b[8] === 0x57 && b[9] === 0x45) {
+    const kind = String.fromCharCode(b[12], b[13], b[14], b[15]);
+    if (kind === "VP8 ") return { w: (b[26] | (b[27] << 8)) & 0x3fff, h: (b[28] | (b[29] << 8)) & 0x3fff };
+    if (kind === "VP8L") return { w: 1 + (((b[22] & 0x3f) << 8) | b[21]), h: 1 + (((b[24] & 0xf) << 10) | (b[23] << 2) | ((b[22] & 0xc0) >> 6)) };
+    if (kind === "VP8X") return { w: 1 + (b[24] | (b[25] << 8) | (b[26] << 16)), h: 1 + (b[27] | (b[28] << 8) | (b[29] << 16)) };
+  }
+  return null;
+}
+
+function urlsIn(html: string, base: string): string[] {
   const raw: string[] = [];
   for (const m of html.matchAll(/<meta[^>]+>/gi)) {
     if (/property=["']og:image|name=["']twitter:image|itemprop=["']image/i.test(m[0])) {
@@ -224,7 +277,7 @@ function photoCandidates(html: string, base: string): string[] {
       if (c) raw.push(c);
     }
   }
-  for (const m of html.matchAll(/<(?:img|source)[^>]+(?:data-src|data-lazy-src|data-original|src|srcset)=["']([^"'\s,]+)/gi)) raw.push(m[1]);
+  for (const m of html.matchAll(/<(?:img|source|a)[^>]+(?:data-src|data-lazy-src|data-original|data-full|data-large|src|srcset|href)=["']([^"'\s,]+)/gi)) raw.push(m[1]);
   for (const m of html.matchAll(/url\(\s*["']?([^"')]+\.(?:jpe?g|webp|png))/gi)) raw.push(m[1]);
   const urls: string[] = [];
   for (const u of raw) {
@@ -237,46 +290,91 @@ function photoCandidates(html: string, base: string): string[] {
       /* not a url */
     }
   }
-  const rank = (u: string) => (LOOKS_MAIN.test(u) ? 0 : 1);
-  return urls.map((u, i) => ({ u, i })).sort((a, b) => rank(a.u) - rank(b.u) || a.i - b.i).map((x) => x.u).slice(0, 6);
+  return urls;
 }
 
-async function findPhoto(h: { hotel_key: number; website: string }): Promise<string | null> {
+async function page(url: string): Promise<{ html: string; url: string } | null> {
   try {
-    const page = await fetch(h.website, { headers: { "user-agent": UA, accept: "text/html", "accept-language": "en" }, redirect: "follow", signal: AbortSignal.timeout(8000) });
-    if (!page.ok) return null;
-    const html = (await page.text()).slice(0, 600_000);
-    for (const imgUrl of photoCandidates(html, page.url)) {
-      try {
-        const img = await fetch(imgUrl, { headers: { "user-agent": UA, referer: page.url }, signal: AbortSignal.timeout(9000) });
-        const type = img.headers.get("content-type") ?? "";
-        if (!img.ok || !type.startsWith("image/")) continue;
-        const buf = new Uint8Array(await img.arrayBuffer());
-        if (buf.length < 45_000 || buf.length > 6_000_000) continue; // too small is an icon or a thumbnail
-        const ext = type.includes("png") ? "png" : type.includes("webp") ? "webp" : "jpg";
-        const path = `sava/${h.hotel_key}.${ext}`;
-        const up = await fetch(`${SB}/storage/v1/object/site-photos/${path}`, {
-          method: "POST",
-          headers: { apikey: KEY, authorization: `Bearer ${KEY}`, "content-type": type, "x-upsert": "true" },
-          body: buf,
-        });
-        if (up.ok) return path;
-      } catch {
-        /* try the next picture */
-      }
-    }
-    return null;
+    const r = await fetch(url, { headers: { "user-agent": UA, accept: "text/html", "accept-language": "en" }, redirect: "follow", signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return null;
+    return { html: (await r.text()).slice(0, 700_000), url: r.url };
   } catch {
     return null;
   }
 }
 
+async function findPhotos(h: { hotel_key: number; website: string }): Promise<string[]> {
+  const home = await page(h.website);
+  if (!home) return [];
+  let cands = urlsIn(home.html, home.url);
+  // a gallery page of the same site usually holds the best pictures
+  const gal = [...home.html.matchAll(/<a[^>]+href=["']([^"'#]+)["']/gi)]
+    .map((m) => m[1])
+    .find((u) => /gallery|galeri|photo|foto|media/i.test(u) && !/\.(pdf|jpe?g|png|webp)$/i.test(u));
+  if (gal) {
+    try {
+      const g = await page(new URL(gal.replaceAll("&amp;", "&"), home.url).toString());
+      if (g) cands = [...cands, ...urlsIn(g.html, g.url)];
+    } catch {
+      /* no gallery page */
+    }
+  }
+  cands = [...new Set(cands)];
+  cands.sort((a, b) => Number(LOOKS_MAIN.test(b)) - Number(LOOKS_MAIN.test(a)));
+  cands = cands.slice(0, 18);
+
+  type Got = { buf: Uint8Array; type: string; w: number; h: number; score: number };
+  const got: Got[] = [];
+  let next = 0;
+  const worker = async () => {
+    while (next < cands.length) {
+      const u = cands[next++];
+      try {
+        const img = await fetch(u, { headers: { "user-agent": UA, referer: home.url }, signal: AbortSignal.timeout(9000) });
+        const type = img.headers.get("content-type") ?? "";
+        if (!img.ok || !type.startsWith("image/")) continue;
+        const buf = new Uint8Array(await img.arrayBuffer());
+        if (buf.length < 70_000 || buf.length > 7_000_000) continue;
+        const d = dims(buf);
+        if (!d || d.w < 900 || d.h < 520) continue;
+        const ratio = d.w / d.h;
+        if (ratio < 1.25 || ratio > 2.1) continue; // tall pictures and thin banners are not hotel views
+        const png = /png/.test(type);
+        const score = Math.min(d.w, 2400) / 2400 * 40 + (ratio >= 1.4 && ratio <= 1.8 ? 20 : 8) + (png ? -30 : 0) + (LOOKS_MAIN.test(u) ? 10 : 0) + Math.min(buf.length / 1_000_000, 1) * 10;
+        got.push({ buf, type, w: d.w, h: d.h, score });
+      } catch {
+        /* next */
+      }
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+
+  got.sort((a, b) => b.score - a.score);
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const g of got) {
+    const sig = `${g.w}x${g.h}:${g.buf.length}`;
+    if (seen.has(sig)) continue;
+    seen.add(sig);
+    if (out.length >= 6) break;
+    const ext = g.type.includes("png") ? "png" : g.type.includes("webp") ? "webp" : "jpg";
+    const path = `sava/${h.hotel_key}-${out.length + 1}.${ext}`;
+    const up = await fetch(`${SB}/storage/v1/object/site-photos/${path}`, {
+      method: "POST",
+      headers: { apikey: KEY, authorization: `Bearer ${KEY}`, "content-type": g.type, "x-upsert": "true" },
+      body: g.buf as unknown as BodyInit,
+    });
+    if (up.ok) out.push(publicUrl(path));
+  }
+  return out;
+}
+
+type Row = { hotel_key: number; photos: string[]; hidden: boolean; curated: boolean; tried_at: string | null };
+
 async function fillPhotos(hotels: { key: number; name: string; resort: string; website: string }[]) {
-  if (hotels.length === 0) return {} as Record<number, string>;
+  if (hotels.length === 0) return {} as Record<number, string[]>;
   const keys = hotels.map((h) => h.key).join(",");
-  const have: { hotel_key: number; image_path: string | null; tried_at: string | null }[] = await (
-    await rest(`sava_hotels?hotel_key=in.(${keys})&select=hotel_key,image_path,tried_at`)
-  ).json();
+  const have: Row[] = await (await rest(`sava_hotels?hotel_key=in.(${keys})&select=hotel_key,photos,hidden,curated,tried_at`)).json();
   const known = new Map(have.map((r) => [r.hotel_key, r]));
   const fresh = hotels.filter((h) => !known.has(h.key));
   if (fresh.length) {
@@ -290,26 +388,30 @@ async function fillPhotos(hotels: { key: number; name: string; resort: string; w
   const todo = hotels
     .filter((h) => {
       const r = known.get(h.key);
-      return !r || (!r.image_path && (!r.tried_at || new Date(r.tried_at).getTime() < weekAgo));
+      if (r && (r.curated || r.hidden || r.photos.length > 0)) return false;
+      return !r || !r.tried_at || new Date(r.tried_at).getTime() < weekAgo;
     })
     .filter((h) => /^https?:\/\//.test(h.website))
-    .slice(0, 16);
+    .slice(0, 12);
 
   // The photos are found in the background; they show on the next search.
   const work = (async () => {
-    await Promise.all(
-      todo.map(async (h) => {
-        const path = await findPhoto({ hotel_key: h.key, website: h.website });
-        await rest(`sava_hotels?hotel_key=eq.${h.key}`, { method: "PATCH", body: JSON.stringify({ image_path: path, tried_at: new Date().toISOString() }) });
-      }),
-    );
+    let at = 0;
+    const lane = async () => {
+      while (at < todo.length) {
+        const h = todo[at++];
+        const photos = await findPhotos({ hotel_key: h.key, website: h.website });
+        await rest(`sava_hotels?hotel_key=eq.${h.key}`, { method: "PATCH", body: JSON.stringify({ photos, tried_at: new Date().toISOString() }) });
+      }
+    };
+    await Promise.all([lane(), lane(), lane()]);
   })();
   // deno-lint-ignore no-explicit-any
   (globalThis as any).EdgeRuntime?.waitUntil?.(work);
 
-  const images: Record<number, string> = {};
-  for (const r of have) if (r.image_path) images[r.hotel_key] = publicUrl(r.image_path);
-  return images;
+  const out: Record<number, string[]> = {};
+  for (const r of have) if (!r.hidden && r.photos.length > 0) out[r.hotel_key] = r.photos;
+  return out;
 }
 
 // ---------- request handler ----------
@@ -365,10 +467,23 @@ Deno.serve(async (req) => {
           stars: h.stars,
           resort: h.resort,
           from: h.from,
-          image: images[h.key] ?? null,
-          offers: h.offers.slice(0, 8),
+          image: images[h.key]?.[0] ?? null,
+          photos: images[h.key] ?? [],
+          offers: h.offers.slice(0, 60),
         })),
       });
+    }
+    if (action === "hotel") {
+      if (!(await limit(`sava-h:${ip}`, 60, 600))) return json({ ok: false, error: "rate_limit" }, 429);
+      const nights = Math.floor(Number(b.nights));
+      const adults = Math.floor(Number(b.adults));
+      const key = Math.floor(Number(b.hotelKey));
+      const ages = Array.isArray(b.children) ? (b.children as unknown[]).map((a) => Math.floor(Number(a))) : [];
+      if (!(nights >= 1 && nights <= 21) || !(adults >= 1 && adults <= 6) || ages.length > 4 || ages.some((a) => !(a >= 0 && a <= 17)) || !(key > 0)) {
+        return json({ ok: false, error: "bad_input" }, 400);
+      }
+      const hotel = buildHotels(await hotelOffers(dest, date, nights, adults, ages, key), ages).find((h) => h.key === key);
+      return json({ ok: true, offers: hotel ? hotel.offers.slice(0, 150) : [] });
     }
     if (action === "request") {
       if (!(await limit(`sava-r:${ip}`, 6, 3600))) return json({ ok: false, error: "rate_limit" }, 429);
@@ -403,7 +518,7 @@ Deno.serve(async (req) => {
       const notes = String(b.notes ?? "").trim().slice(0, 500);
 
       // The price is taken again from Sava, never from the visitor's browser.
-      const rows = await searchOffers(dest, date, nights, adults, ages);
+      const rows = await hotelOffers(dest, date, nights, adults, ages, Math.floor(Number(b.hotelKey)));
       const hotel = buildHotels(rows, ages).find((h) => h.key === Number(b.hotelKey));
       const offer = hotel?.offers.find((o) => o.meal === String(b.meal ?? "") && o.room === String(b.room ?? ""));
       if (!hotel || !offer) return json({ ok: false, error: "offer_gone" }, 409);

@@ -56,3 +56,10 @@ end;
 $f$;
 revoke all on function public.notify_admin_sava() from public, anon, authenticated;
 create trigger sava_requests_notify after insert on public.sava_requests for each row execute function public.notify_admin_sava();
+
+-- Photos of the hotels (added later): up to 6 public addresses per hotel, picked from the hotel's website or set by the agent.
+alter table public.sava_hotels add column if not exists photos text[] not null default '{}';
+alter table public.sava_hotels add column if not exists hidden boolean not null default false;   -- the agent hides the photos of a hotel
+alter table public.sava_hotels add column if not exists curated boolean not null default false;  -- the agent set the photos: never searched again
+create policy "sava hotels admin read" on public.sava_hotels for select to authenticated using (is_site_admin());
+create policy "sava hotels admin update" on public.sava_hotels for update to authenticated using (is_site_admin()) with check (is_site_admin());

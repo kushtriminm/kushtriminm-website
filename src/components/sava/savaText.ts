@@ -1,7 +1,7 @@
 import { SUPABASE_URL } from "@/lib/live-types";
 
 export type Offer = { meal: string; room: string; price: number; tour: string; time: string; availability: string; seats: string };
-export type Hotel = { key: number; name: string; stars: number; resort: string; from: number; image: string | null; offers: Offer[] };
+export type Hotel = { key: number; name: string; stars: number; resort: string; from: number; image: string | null; photos: string[]; offers: Offer[] };
 export type Dest = "antalya" | "bodrum";
 
 export const words = {
@@ -82,6 +82,18 @@ export const words = {
     refLabel: "Kodi i kërkesës",
     doneWa: "Na shkruaj në WhatsApp",
     close: "Mbyll",
+    back: "Kthehu te rezultatet",
+    viewHotel: "Shiko hotelin",
+    roomsHead: "Dhomat dhe çmimet",
+    roomsSub: "Çmimet janë për të gjithë grupin, për këtë datë dhe këta persona.",
+    stayHead: "Qëndrimi yt",
+    cheapest: "Çmimi më i ulët",
+    roomOptions: "opsione",
+    photoOf: "Foto",
+    nextPhoto: "Foto tjetër",
+    prevPhoto: "Foto e mëparshme",
+    noOffers: "Për këtë datë nuk ka më oferta të lira për këtë hotel.",
+    returnFlight: "Fluturim kthimi i përfshirë",
     heroEyebrow: "Turqi",
     heroTitle: (d: string) => `Pushime në ${d} me fluturim nga Prishtina`,
     heroText: "Fluturim + hotel në një çmim. Hotele 4 dhe 5 yje, All Inclusive dhe Ultra All Inclusive. Zgjidh datën e nisjes, zgjidh hotelin dhe na dërgo të dhënat e udhëtarëve. Pa pagesë online.",
@@ -206,6 +218,18 @@ export const words = {
     refLabel: "Request code",
     doneWa: "Message us on WhatsApp",
     close: "Close",
+    back: "Back to the results",
+    viewHotel: "View the hotel",
+    roomsHead: "Rooms and prices",
+    roomsSub: "Prices are for the whole group, for this date and these people.",
+    stayHead: "Your stay",
+    cheapest: "Lowest price",
+    roomOptions: "options",
+    photoOf: "Photo",
+    nextPhoto: "Next photo",
+    prevPhoto: "Previous photo",
+    noOffers: "There are no free offers left for this hotel on this date.",
+    returnFlight: "Return flight included",
     heroEyebrow: "Turkey",
     heroTitle: (d: string) => `Holidays in ${d} with flights from Prishtina`,
     heroText: "Flight + hotel in one price. 4 and 5 star hotels, All Inclusive and Ultra All Inclusive. Choose the departure date, choose the hotel and send us the travellers' details. No online payment.",

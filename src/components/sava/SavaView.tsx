@@ -10,6 +10,7 @@ import { Check, Group, PriceSlider } from "@/components/egypt/Filters";
 import { WHATSAPP, show, day } from "@/components/egypt/shared";
 import SavaBar from "./SavaBar";
 import BookingDialog from "./SavaBooking";
+import SavaHotel from "./SavaHotel";
 import { call, euro, mealLabel, nice, words, type Dest, type Hotel, type Offer } from "./savaText";
 
 // The Antalya / Bodrum page: the search from Prishtina, the best hotels of the first departure under it, and the results with
@@ -47,7 +48,7 @@ export default function SavaView({ initial = "antalya" }: { initial?: Dest }) {
   const [filt, setFilt] = useState<Filt>(noFilt);
   const [sort, setSort] = useState<"price" | "priceDesc" | "stars" | "name">("price");
   const [shown, setShown] = useState(12);
-  const [open, setOpen] = useState<number | null>(null);
+  const [hotelKey, setHotelKey] = useState<number | null>(null);
   const [booking, setBooking] = useState<{ hotel: Hotel; offer: Offer } | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [inResults, setInResults] = useState(false);
@@ -131,7 +132,7 @@ export default function SavaView({ initial = "antalya" }: { initial?: Dest }) {
       setAuto(automatic);
       setFilt(noFilt);
       setShown(12);
-      setOpen(null);
+      setHotelKey(null);
       if (!automatic) setTimeout(() => results.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
     } catch (e) {
       if (id !== latest.current) return;
@@ -233,11 +234,14 @@ export default function SavaView({ initial = "antalya" }: { initial?: Dest }) {
     return (withPhoto.length >= 4 ? withPhoto : [...withPhoto, ...byPrice.filter((h) => !h.image)]).slice(0, 8);
   }, [base]);
 
-  function openOffer(key: number) {
-    setAuto(false);
-    setFilt(noFilt);
-    setOpen(key);
-    setTimeout(() => results.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  function openHotel(key: number) {
+    setHotelKey(key);
+    window.scrollTo({ top: 0 });
+  }
+
+  function closeHotel() {
+    setHotelKey(null);
+    setTimeout(() => (auto ? window.scrollTo({ top: 380 }) : results.current?.scrollIntoView({ block: "start" })), 30);
   }
 
   const people = used ? used.adults + used.kids.length : 0;
@@ -306,6 +310,29 @@ export default function SavaView({ initial = "antalya" }: { initial?: Dest }) {
       )}
     </div>
   );
+
+  const current = hotelKey !== null && used ? (base.find((h) => h.key === hotelKey) ?? null) : null;
+  if (current && used) {
+    return (
+      <>
+        <SavaHotel t={t} lang={lang} hotel={current} used={used} onBack={closeHotel} onBook={(offer) => setBooking({ hotel: current, offer })} />
+        {booking && (
+          <BookingDialog
+            t={t}
+            lang={lang}
+            hotel={booking.hotel}
+            offer={booking.offer}
+            used={used}
+            onClose={() => setBooking(null)}
+            onNewSearch={() => {
+              setBooking(null);
+              run(used);
+            }}
+          />
+        )}
+      </>
+    );
+  }
 
   return (
     <>
@@ -376,7 +403,7 @@ export default function SavaView({ initial = "antalya" }: { initial?: Dest }) {
                     <Tilt className="h-full w-full rounded-3xl">
                       <button
                         type="button"
-                        onClick={() => openOffer(h.key)}
+                        onClick={() => openHotel(h.key)}
                         className="group flex h-full w-full flex-col overflow-hidden rounded-3xl border border-red-600/50 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black text-left transition duration-300 hover:border-red-500"
                       >
                         <span className="relative block aspect-[4/3] shrink-0 overflow-hidden bg-gradient-to-br from-neutral-800 to-neutral-950">
@@ -456,7 +483,6 @@ export default function SavaView({ initial = "antalya" }: { initial?: Dest }) {
                       {list.slice(0, shown).map((h) => {
                         const meals = Array.from(new Set<string>(h.offers.map((o) => o.meal as string)));
                         const top = h.offers[0];
-                        const isOpen = open === h.key;
                         return (
                           <li key={h.key}>
                             <Tilt max={3} className="overflow-hidden rounded-3xl border border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black transition duration-300 hover:border-red-500">
@@ -502,40 +528,15 @@ export default function SavaView({ initial = "antalya" }: { initial?: Dest }) {
                                   {top.seats === "F" && <p className="mt-1 text-xs text-amber-400">{t.fewSeats}</p>}
                                   <button
                                     type="button"
-                                    onClick={() => setOpen(isOpen ? null : h.key)}
-                                    aria-expanded={isOpen}
+                                    onClick={() => openHotel(h.key)}
                                     className="mt-4 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-red-600 px-6 text-sm font-bold transition hover:bg-red-500 sm:w-auto sm:self-start"
                                   >
-                                    {isOpen ? t.hideOffers : `${t.viewOffers} (${h.offers.length})`}
+                                    {t.viewHotel}
                                   </button>
                                 </div>
                               </div>
                             </Tilt>
 
-                            {isOpen && (
-                              <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-                                {h.offers.map((o, i) => (
-                                  <li key={i} className="rounded-2xl border border-white/10 bg-neutral-900 p-4">
-                                    <p className="text-sm font-bold">{mealLabel(o.meal, lang)}</p>
-                                    <p className="mt-0.5 text-xs text-gray-400">{nice(o.room)}</p>
-                                    <p className="mt-1 text-[11px] text-gray-500">
-                                      {t.flight}
-                                      {o.time ? ` · ${t.departs} ${o.time}` : ""} · {o.availability === "R" ? t.request : t.free}
-                                    </p>
-                                    <div className="mt-3 flex items-center justify-between gap-3">
-                                      <span className="text-xl font-extrabold text-red-500">{euro(o.price)}</span>
-                                      <button
-                                        type="button"
-                                        onClick={() => setBooking({ hotel: h, offer: o })}
-                                        className="inline-flex min-h-[44px] items-center rounded-full bg-red-600 px-5 text-xs font-bold uppercase tracking-wide text-white transition hover:bg-red-700"
-                                      >
-                                        {t.choose}
-                                      </button>
-                                    </div>
-                                  </li>
-                                ))}
-                              </ul>
-                            )}
                           </li>
                         );
                       })}
