@@ -33,5 +33,5 @@ export default function GygWidget({ locationId, campaign = "website" }: { locati
     };
   }, [locationId, campaign]);
 
-  return <div ref={box} className="min-h-[360px] w-full overflow-hidden rounded-2xl bg-white" />;
+  return <div ref={box} className="min-h-[420px] w-full" />;
 }
