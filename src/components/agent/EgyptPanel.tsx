@@ -39,7 +39,7 @@ type Req = {
   last_error: string | null;
   etc_payment: Payment | null;
   agency: { name: string; email: string | null } | null;   // a partner agency (B2B), or null for our own client
-  commission_pct: number | null;
+  commission_eur: number | null;
   etc_note: string | null;
 };
 
@@ -282,9 +282,9 @@ export default function EgyptPanel({ sb }: { sb: SupabaseClient }) {
               <p className="rounded-xl border border-blue-400/30 bg-blue-500/10 px-3 py-2 text-sm text-blue-100">
                 <span className="font-bold">Partner: {r.agency.name}</span>
                 {r.agency.email ? ` · ${r.agency.email}` : ""}
-                {r.commission_pct != null && (
+                {r.commission_eur != null && (
                   <span className="block text-xs text-blue-200">
-                    Commission {r.commission_pct}% = €{((r.price_eur * r.commission_pct) / 100).toFixed(2)}. Talk to the agency, not the client.
+                    Commission €{Number(r.commission_eur).toFixed(2)}. Talk to the agency, not the client.
                   </span>
                 )}
               </p>

@@ -5,8 +5,20 @@ import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/live-types";
 
 export const WHATSAPP = "38349833888";
 
-// A logged-in partner agency (B2B): its own Supabase connection (with its session), its name and its commission.
-export type PartnerInfo = { sb: import("@supabase/supabase-js").SupabaseClient; name: string; pct: number };
+// A logged-in partner agency (B2B): its own Supabase connection (with its session), its name and its commission terms:
+// a percentage of the price ("pct") or a fixed amount for each traveller ("per_person").
+export type PartnerInfo = {
+  sb: import("@supabase/supabase-js").SupabaseClient;
+  name: string;
+  type: "pct" | "per_person";
+  value: number;
+};
+
+// What the agency earns on a booking (same rule as the database).
+export const partnerCommission = (p: PartnerInfo, price: number, persons: number) =>
+  Math.round((p.type === "per_person" ? p.value * persons : (price * p.value) / 100) * 100) / 100;
+
+export const euro2 = (n: number) => `€${n.toLocaleString("en-US", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 
 export const labels = {
   sq: {
