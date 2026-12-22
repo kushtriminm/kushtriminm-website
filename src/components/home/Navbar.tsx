@@ -21,6 +21,7 @@ const labels = {
     more: "Më shumë",
     hotels: "Ofertat",
     deals: "Të momentit",
+    activities: "Aktivitete",
     club: "Klubi",
     gift: "Voucher",
     about: "Rreth nesh",
@@ -41,6 +42,7 @@ const labels = {
     more: "More",
     hotels: "Offers",
     deals: "Hot deals",
+    activities: "Activities",
     club: "Club",
     gift: "Voucher",
     about: "About",
@@ -86,6 +88,7 @@ export default function Navbar() {
   ];
   const moreLinks = [
     { name: t.deals, href: "/deals" },
+    { name: t.activities, href: "/aktivitete" },
     { name: t.club, href: "/klubi" },
     { name: t.gift, href: "/gift" },
     { name: t.about, href: "/about" },
