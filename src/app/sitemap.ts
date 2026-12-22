@@ -10,6 +10,7 @@ const pages = [
   "/destinations",
   "/destinations/antalya",
   "/egypt",
+  "/aktivitete",
   "/destinations/greece",
   "/destinations/dubai",
   "/destinations/italy",

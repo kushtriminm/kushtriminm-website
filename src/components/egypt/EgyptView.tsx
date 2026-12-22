@@ -5,7 +5,8 @@ import { motion, useReducedMotion } from "framer-motion";
 import { MapPin, MessageCircle, Plane, RefreshCw, SlidersHorizontal, Star, X } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { supabase } from "@/lib/supabase";
-import { Activities, FeaturedOffers, type Featured } from "./Extras";
+import { FeaturedOffers, type Featured } from "./Extras";
+import DestinationActivities from "@/components/activities/DestinationActivities";
 import Tilt from "@/components/ui/Tilt";
 import Filters, { noFilt, type Facets, type Filt } from "./Filters";
 import HotelPage from "./HotelPage";
@@ -590,7 +591,7 @@ export default function EgyptView({ partner }: { partner?: PartnerInfo } = {}) {
 
       {!answer && <FeaturedOffers t={t} data={featured} loading={featuredLoading} onOpen={openOffer} />}
 
-      <Activities t={t} lang={lang} />
+      {!partner && <DestinationActivities destination="egypt" />}
     </>
   );
 }

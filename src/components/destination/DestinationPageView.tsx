@@ -12,6 +12,7 @@ import ScrollRow from "@/components/booking/ScrollRow";
 import Tilt from "@/components/ui/Tilt";
 import Tr from "@/components/Tr";
 import WhatsAppLink from "@/components/WhatsAppLink";
+import DestinationActivities from "@/components/activities/DestinationActivities";
 
 // w("albanian", "english") shows the text in the language chosen in the menu.
 const w = (sq: string, en: string) => <Tr sq={sq} en={en} />;
@@ -38,8 +39,9 @@ export default async function DestinationPageView({ data }: { data: DestinationP
   const live = await loadLiveHotels();
   const hotels = allHotels.filter((hotel) => hotel.country === data.country);
   const hasHotels = hotels.length > 0;
-  const areas = data.areas ?? [];
-  const experiences = data.experiences ?? [];
+  // With tours and tickets (GetYourGuide) the activities are shown once, in that section (it carries the same photos and texts).
+  const areas = data.gyg === "greece" || data.gyg === "italy" ? [] : data.areas ?? [];
+  const experiences = data.gyg ? [] : data.experiences ?? [];
   const titleSq = data.titleSq ?? data.title;
   const titleEn = data.title;
   const seasonEn =
@@ -329,6 +331,9 @@ export default async function DestinationPageView({ data }: { data: DestinationP
           </div>
         </section>
       )}
+
+      {/* Tours and tickets (GetYourGuide) for the places of this destination */}
+      {data.gyg && <DestinationActivities destination={data.gyg} className={hasHotels && areas.length > 0 ? section : sectionAlt} />}
 
       {/* FAQ */}
       <section className={section}>

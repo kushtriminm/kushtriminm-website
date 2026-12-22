@@ -4,6 +4,7 @@ import type { Country } from "./all-hotels";
 // Everything the visitor reads has an English copy inside "en".
 export type DestinationPage = {
   country: Country;
+  gyg?: string; // key in GYG_BY_DESTINATION (src/lib/gyg.ts): which places get tours and tickets from GetYourGuide
   eyebrow: string;
   eyebrowSq?: string;
   title: string;
@@ -52,6 +53,7 @@ const charterNoteEn =
 export const destinationPages: Record<"antalya" | "egypt" | "greece" | "dubai" | "italy", DestinationPage> = {
   antalya: {
     country: "Turkey",
+    gyg: "antalya",
     eyebrow: "Turkey",
     eyebrowSq: "Turqi",
     title: "Antalya",
@@ -156,6 +158,7 @@ export const destinationPages: Record<"antalya" | "egypt" | "greece" | "dubai" |
   },
   greece: {
     country: "Greece",
+    gyg: "greece",
     eyebrow: "Greece",
     eyebrowSq: "Greqi",
     title: "Greece",
@@ -205,6 +208,7 @@ export const destinationPages: Record<"antalya" | "egypt" | "greece" | "dubai" |
   },
   dubai: {
     country: "Dubai",
+    gyg: "dubai",
     eyebrow: "United Arab Emirates",
     eyebrowSq: "Emiratet e Bashkuara",
     title: "Dubai",
@@ -268,6 +272,7 @@ export const destinationPages: Record<"antalya" | "egypt" | "greece" | "dubai" |
   },
   italy: {
     country: "Italy",
+    gyg: "italy",
     eyebrow: "Italy",
     eyebrowSq: "Itali",
     title: "Italy",
