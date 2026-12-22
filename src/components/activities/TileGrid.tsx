@@ -31,6 +31,7 @@ export default function TileGrid({ tiles, campaign, layout = "row" }: { tiles: G
             src={tile.image}
             alt=""
             fill
+            quality={85}
             sizes="(min-width: 1024px) 25vw, (min-width: 640px) 44vw, 66vw"
             className="object-cover transition duration-700 group-hover:scale-105"
           />

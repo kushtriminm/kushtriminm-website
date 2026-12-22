@@ -105,9 +105,9 @@ const place = (q: string, sq: string, en: string, image: string, alias: string[]
 export const GYG_POPULAR: GygTile[] = [
   place("Rome", "Romë", "Rome", of + "rome.jpg", ["italy", "itali"]),
   place("Paris", "Paris", "Paris", of + "paris-disneyland.jpg", ["france", "francë"]),
-  place("Istanbul", "Stamboll", "Istanbul", "/images/bus-tours/stambolli.jpg", ["turkey", "turqi"]),
+  place("Istanbul", "Stamboll", "Istanbul", "/images/activities/istanbul.jpg", ["turkey", "turqi"]),
   place("Barcelona", "Barcelonë", "Barcelona", of + "barcelona.jpg", ["spain", "spanjë"]),
-  place("Budapest", "Budapest", "Budapest", "/images/bus-tours/budapest-vienna.jpg", ["hungary", "hungari"]),
+  place("Budapest", "Budapest", "Budapest", "/images/activities/budapest.jpg", ["hungary", "hungari"]),
   place("Amsterdam", "Amsterdam", "Amsterdam", of + "amsterdam-bruksel.jpg", ["netherlands", "holandë"]),
   place("Dubai", "Dubai", "Dubai", of + "dubai.jpg", ["emiratet", "uae"]),
   place("Antalya", "Antalya", "Antalya", of + "antalya.jpg", ["turkey", "turqi"]),
