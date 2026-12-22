@@ -13,6 +13,7 @@ import Tilt from "@/components/ui/Tilt";
 import Tr from "@/components/Tr";
 import WhatsAppLink from "@/components/WhatsAppLink";
 import DestinationActivities from "@/components/activities/DestinationActivities";
+import SavaSearch from "@/components/sava/SavaSearch";
 
 // w("albanian", "english") shows the text in the language chosen in the menu.
 const w = (sq: string, en: string) => <Tr sq={sq} en={en} />;
@@ -156,6 +157,9 @@ export default async function DestinationPageView({ data }: { data: DestinationP
           )}
         </div>
       </section>
+
+      {/* Holiday search from Prishtina (Sava Tours): Antalya and Bodrum */}
+      {data.sava && <SavaSearch initial="antalya" className={section} />}
 
       {/* Areas */}
       {areas.length > 0 && (

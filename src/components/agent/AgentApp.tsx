@@ -10,7 +10,7 @@ import HotelsPanel, { type AgentHotel } from "./HotelsPanel";
 import OffersPanel from "./OffersPanel";
 import LoyaltyPanel from "./LoyaltyPanel";
 import GiftPanel from "./GiftPanel";
-import EgyptPanel from "./EgyptPanel";
+import PackagesPanel from "./PackagesPanel";
 import PartnersPanel from "./PartnersPanel";
 import { btnRed, card, field, label } from "./ui";
 
@@ -95,7 +95,7 @@ export default function AgentApp({ hotels }: { hotels: AgentHotel[] }) {
               ["hotels", "Hotels", BedDouble],
               ["club", "Club", Gift],
               ["gifts", "Gifts", Ticket],
-              ["egypt", "Egypt", Plane],
+              ["egypt", "Trips", Plane],
               ["partners", "Partners", Users],
             ] as const
           ).map(([id, name, Icon]) => (
@@ -119,7 +119,7 @@ export default function AgentApp({ hotels }: { hotels: AgentHotel[] }) {
         {tab === "hotels" && <HotelsPanel sb={sb} hotels={hotels} />}
         {tab === "club" && <LoyaltyPanel sb={sb} />}
         {tab === "gifts" && <GiftPanel sb={sb} />}
-        {tab === "egypt" && <EgyptPanel sb={sb} />}
+        {tab === "egypt" && <PackagesPanel sb={sb} />}
         {tab === "partners" && <PartnersPanel sb={sb} />}
       </>
     );

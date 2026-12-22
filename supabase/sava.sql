@@ -1,0 +1,58 @@
+-- Sava Tours (Antalya, Bodrum from Prishtina). Already applied to the project; kept here as a record.
+-- Edge function: supabase/functions/sava-search (public, with its own checks and rate limit).
+
+-- Hotels seen in the Sava results, with the photo found on the hotel's own website (file in the public bucket site-photos, folder sava/).
+create table if not exists public.sava_hotels (
+  hotel_key integer primary key,
+  name text not null,
+  resort text,
+  website text,
+  image_path text,
+  tried_at timestamptz,
+  created_at timestamptz default now()
+);
+alter table public.sava_hotels enable row level security; -- no policies: only the edge function uses it
+
+-- Booking requests from the website. Written only by the edge function (it checks the price again at Sava first).
+create table if not exists public.sava_requests (
+  id uuid primary key default gen_random_uuid(),
+  ref text not null unique default ('TR-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 6))),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  status text not null default 'new' check (status in ('new','contacted','confirmed','cancelled')),
+  lang text not null default 'sq',
+  dest text not null,
+  hotel_key integer not null,
+  hotel_name text,
+  stars integer,
+  resort text,
+  board text,
+  room text,
+  price_eur integer not null,
+  stay jsonb not null,
+  lead jsonb not null,
+  travellers jsonb not null,
+  notes text,
+  admin_note text
+);
+alter table public.sava_requests enable row level security;
+create policy "sava requests admin read" on public.sava_requests for select to authenticated using (is_site_admin());
+create policy "sava requests admin update" on public.sava_requests for update to authenticated using (is_site_admin()) with check (is_site_admin());
+create policy "sava requests admin delete" on public.sava_requests for delete to authenticated using (is_site_admin());
+
+-- A new request tells the admins (push + email) through the edge function notify-admin (kind "sava").
+create or replace function public.notify_admin_sava() returns trigger
+language plpgsql security definer set search_path to '' as $f$
+begin
+  perform net.http_post(
+    url := 'https://zwpgqcdlrjhjtahnsyhw.supabase.co/functions/v1/notify-admin',
+    headers := jsonb_build_object('Content-Type', 'application/json',
+      'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'push_cron_secret')),
+    body := jsonb_build_object('kind', 'sava', 'id', new.id));
+  return new;
+exception when others then
+  return new;
+end;
+$f$;
+revoke all on function public.notify_admin_sava() from public, anon, authenticated;
+create trigger sava_requests_notify after insert on public.sava_requests for each row execute function public.notify_admin_sava();
