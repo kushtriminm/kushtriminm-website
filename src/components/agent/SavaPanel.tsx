@@ -156,8 +156,8 @@ export default function SavaPanel({ sb }: { sb: SupabaseClient }) {
       {shown.map((r) => {
         const waText =
           r.lang === "en"
-            ? `Hello ${r.lead.name}! This is Kushtrimi NM about your Turkey request ${r.ref} (${nice(r.hotel_name)}, ${show(r.stay.departure)}).`
-            : `Përshëndetje ${r.lead.name}! Jemi nga Kushtrimi NM për kërkesën tuaj për Turqi ${r.ref} (${nice(r.hotel_name)}, ${show(r.stay.departure)}).`;
+            ? `Hello ${r.lead.name}! This is Kushtrimi NM about your ${r.dest === "hurghada" ? "Egypt" : "Turkey"} request ${r.ref} (${nice(r.hotel_name)}, ${show(r.stay.departure)}).`
+            : `Përshëndetje ${r.lead.name}! Jemi nga Kushtrimi NM për kërkesën tuaj për ${r.dest === "hurghada" ? "Egjipt" : "Turqi"} ${r.ref} (${nice(r.hotel_name)}, ${show(r.stay.departure)}).`;
         const working = busy === r.id;
         return (
           <article key={r.id} className={`${card} space-y-3`}>

@@ -2,12 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { MapPin, MessageCircle, Plane, SlidersHorizontal, Star, X } from "lucide-react";
+import { MapPin, Plane, SlidersHorizontal, Star, X } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
-import DestinationActivities from "@/components/activities/DestinationActivities";
 import Tilt from "@/components/ui/Tilt";
 import { Check, Group, PriceSlider } from "@/components/egypt/Filters";
-import { WHATSAPP, show, day, type PartnerInfo } from "@/components/egypt/shared";
+import { show, day, type PartnerInfo } from "@/components/egypt/shared";
+import DestinationActivities from "@/components/activities/DestinationActivities";
 import SavaBar from "./SavaBar";
 import SavaHotel from "./SavaHotel";
 import { call, euro, setPartnerToken, mealKey, mealLabel, nice, words, type Dest, type From, type Hotel } from "./savaText";
@@ -299,7 +299,6 @@ export default function SavaView({ initial = "antalya", partner }: { initial?: D
 
   const people = used ? used.adults + used.kids.length : 0;
   const perPerson = lang === "sq" ? "për person" : "per person";
-  const waAsk = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(t.waAskText)}`;
 
   const filtersPanel = (
     <div className="rounded-3xl border border-white/10 bg-neutral-900 p-5">
@@ -449,7 +448,7 @@ export default function SavaView({ initial = "antalya", partner }: { initial?: D
       </section>
 
       {/* The best hotels under the search, before the first search of the visitor */}
-      {(featured === null || featuredOn || (hotels === null ? !autoDone : auto)) && (
+      {auto && (featuredOn || featured === null || hotels !== null || !autoDone) && (
         <section className="px-5 pb-14">
           <div className="mx-auto max-w-6xl">
             <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{t.offersHead}</h2>
@@ -639,22 +638,7 @@ export default function SavaView({ initial = "antalya", partner }: { initial?: D
       </section>
       )}
 
-      {/* One line to WhatsApp, the single call to action of the site */}
-      <section className="px-5 pb-6">
-        <div className="mx-auto flex max-w-6xl flex-col items-start gap-3 rounded-3xl border border-white/10 bg-neutral-900 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-          <p className="text-sm text-gray-300">{t.waAsk}</p>
-          <a
-            href={waAsk}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-red-600 px-6 text-sm font-bold text-white transition hover:bg-red-500"
-          >
-            <MessageCircle size={16} aria-hidden="true" /> {t.wa}
-          </a>
-        </div>
-      </section>
-
-      {!partner && <DestinationActivities destination="antalya" />}
+      {!partner && dest === "antalya" && <DestinationActivities destination="antalya" single />}
 
       {hotels && !auto && (inResults || filtersOpen) && (
         <button

@@ -10,6 +10,9 @@ import DestinationActivities from "@/components/activities/DestinationActivities
 import Tilt from "@/components/ui/Tilt";
 import Filters, { noFilt, type Facets, type Filt } from "./Filters";
 import HotelPage from "./HotelPage";
+import SavaHotelPage from "@/components/sava/SavaHotel";
+import { setPartnerToken, words as savaWords } from "@/components/sava/savaText";
+import { fetchSava, loadMap, mergeSava, savaCan, type SavaFound } from "./savaMerge";
 import SearchBar from "./SearchBar";
 import {
   WHATSAPP,
@@ -34,6 +37,7 @@ import {
 } from "./shared";
 
 type SearchAnswer = { stay: Stay; flights: Flight[]; hotels: Found[]; complete?: boolean };
+const partyOf = (rooms: RoomIn[]) => rooms.reduce((n, r) => n + r.adults + r.childAges.length, 0);
 
 // The hotels shown as offers under the search (Serry Beach, Jaz Elite Asteria, Pickalbatros Citadel,
 // Rixos Premium Magawish, Steigenberger Aldau Beach, Jaz Elite Casa Del Mar Beach).
@@ -109,6 +113,16 @@ export default function EgyptView({ partner }: { partner?: PartnerInfo } = {}) {
   const [featured, setFeatured] = useState<Featured | null>(null);
   const [featuredLoading, setFeaturedLoading] = useState(true);
   const [fromFeatured, setFromFeatured] = useState(false);
+  // true while only the first prices (Sava) are on the screen and the rest is still on its way
+  const [partial, setPartial] = useState(false);
+  const seq = useRef(0);
+
+  // A partner agency books a Sava hotel here too: the request is saved under their agency.
+  useEffect(() => {
+    if (!partner) return;
+    setPartnerToken(async () => (await partner.sb.auth.getSession()).data.session?.access_token ?? null);
+    return () => setPartnerToken(null);
+  }, [partner]);
 
   const isOpen = (d: Departure, n: number) => d.stays.some((s) => s.nights === n && s.seats !== "sold_out");
 
@@ -132,19 +146,43 @@ export default function EgyptView({ partner }: { partner?: PartnerInfo } = {}) {
         setDate(first?.date ?? "");
 
         if (!first || !n) return setFeaturedLoading(false);
+        const featRooms: RoomIn[] = [{ adults: 2, childAges: [] }];
+        const featStay: Stay = { regionId, departure: first.date, nights: n, rooms: featRooms, travellers: 2 };
+        const only = new Set(FEATURED_IDS);
+        const rank = (h: Found) => FEATURED_IDS.indexOf(h.hotelId);
+        // Sava answers in a few seconds: its prices show first, ETC's replace them when they arrive (the cheaper one of each hotel stays).
+        const savaP = regionId === regions[0].id ? Promise.all([fetchSava(first.date, n, featRooms), loadMap()]) : Promise.resolve(null);
+        let etcDone = false;
+        savaP.then(async (sv) => {
+          if (!sv || !sv[0] || etcDone || !alive) return;
+          const m = mergeSava([], sv[0], sv[1], 2, {}, only);
+          if (m.hotels.length === 0) return;
+          const hotels = m.hotels.sort((a, b) => rank(a) - rank(b)).slice(0, 8);
+          const content = { ...(await featuredContent), ...(await loadContent(hotels.map((h) => h.hotelId))) };
+          if (!alive || etcDone) return;
+          setFeatured({ stay: featStay, hotels, content });
+          setFeaturedLoading(false);
+        });
         try {
           const r = await callPackages<Partial<SearchAnswer>>({
-            action: "search", regionId, departure: first.date, nights: n, rooms: [{ adults: 2, childAges: [] }], top: 12, hotelIds: FEATURED_IDS,
+            action: "search", regionId, departure: first.date, nights: n, rooms: featRooms, top: 12, hotelIds: FEATURED_IDS,
           });
+          etcDone = true;
           if (!alive) return;
           if (r.status < 400 && r.data.hotels && r.data.stay) {
-            const content = { ...(await featuredContent), ...(await loadContent(r.data.hotels.map((h) => h.hotelId))) };
+            let hotels: Found[] = r.data.hotels;
+            const sv = await savaP;
+            if (sv && sv[0]) {
+              const base = await loadContent(hotels.map((h) => h.hotelId));
+              hotels = mergeSava(hotels, sv[0], sv[1], 2, base, only).hotels.sort((a, b) => rank(a) - rank(b));
+            }
+            const content = { ...(await featuredContent), ...(await loadContent(hotels.map((h) => h.hotelId))) };
             if (!alive) return;
-            setFeatured({ stay: r.data.stay, hotels: r.data.hotels.slice(0, 8), content });
+            setFeatured({ stay: r.data.stay, hotels: hotels.slice(0, 8), content });
             offerFlights.current = r.data.flights ?? [];
           }
         } catch {
-          /* the offers are only a bonus */
+          etcDone = true; /* the offers are only a bonus */
         }
         if (alive) setFeaturedLoading(false);
       })
@@ -220,9 +258,36 @@ export default function EgyptView({ partner }: { partner?: PartnerInfo } = {}) {
     setError("");
     if (!date || !nights) return setError(t.pickDate);
 
+    const id = ++seq.current;
     setLoading(true);
     setHotelId(null);
     setFromFeatured(false);
+    setPartial(false);
+    const stayNow: Stay = { regionId, departure: date, nights, rooms, travellers: partyOf(rooms) };
+    const scroll = () => setTimeout(() => results.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+    // Sava's prices come in a few seconds; ETC asks the hotels one by one and can take much longer.
+    const savaP = regionId === regions[0].id && savaCan(rooms) ? Promise.all([fetchSava(date, nights, rooms), loadMap()]) : Promise.resolve(null);
+    let etcDone = false;
+    let shown = false;
+
+    const showSavaOnly = async (final: boolean) => {
+      const sv = await savaP;
+      if (!sv || !sv[0] || sv[0].length === 0 || id !== seq.current) return false;
+      const m = mergeSava([], sv[0], sv[1], stayNow.travellers, {});
+      if (m.hotels.length === 0) return false;
+      const c = await loadContent(m.hotels.map((h) => h.hotelId).filter((x) => !x.startsWith("s:"))).catch(() => ({}) as Record<string, HotelInfo>);
+      if (id !== seq.current || (!final && etcDone)) return false;
+      setContent({ ...c, ...m.extra });
+      setAnswer({ stay: stayNow, flights: [], hotels: m.hotels });
+      setFilt(pick ? { ...noFilt, name: pick.name } : noFilt);
+      setShown(12);
+      setPartial(!final);
+      if (!shown) scroll();
+      shown = true;
+      return true;
+    };
+    void showSavaOnly(false);
+
     try {
       let { status, data } = await callPackages<Partial<SearchAnswer>>({ action: "search", regionId, departure: date, nights, rooms });
       // ETC may still be asking the hotels ("complete": false): ask again, up to two more times.
@@ -230,21 +295,38 @@ export default function EgyptView({ partner }: { partner?: PartnerInfo } = {}) {
         await new Promise((r) => setTimeout(r, 2500));
         ({ status, data } = await callPackages<Partial<SearchAnswer>>({ action: "search", regionId, departure: date, nights, rooms }));
       }
+      etcDone = true;
       if (status === 429 || data.error === "too_many" || data.error === "rate_limited") throw new Error("tooMany");
       if (data.error === "not_charter_date") throw new Error("notCharter");
       if (data.error === "stays_per_day") throw new Error("stayLimit");
       if (status >= 400 || !data.hotels || !data.stay) throw new Error("error");
 
-      setContent(await loadContent(data.hotels.map((h) => h.hotelId)));
-      setAnswer({ stay: data.stay, flights: data.flights ?? [], hotels: data.hotels });
+      let hotels: Found[] = data.hotels;
+      let extra: Record<string, HotelInfo> = {};
+      const sv = await savaP;
+      if (sv && sv[0]) {
+        const base = await loadContent(hotels.map((h) => h.hotelId));
+        const m = mergeSava(hotels, sv[0], sv[1], data.stay.travellers, base);
+        hotels = m.hotels;
+        extra = m.extra;
+      }
+      const c = await loadContent(hotels.map((h) => h.hotelId).filter((x) => !x.startsWith("s:")));
+      if (id !== seq.current) return;
+      setContent({ ...c, ...extra });
+      setAnswer({ stay: data.stay, flights: data.flights ?? [], hotels });
+      setPartial(false);
       setFilt(pick ? { ...noFilt, name: pick.name } : noFilt);
       setShown(12);
-      setTimeout(() => results.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+      if (!shown) scroll();
     } catch (err) {
+      etcDone = true;
+      // ETC did not answer, but Sava did: those prices stay on the screen.
+      if (await showSavaOnly(true)) return;
+      if (id !== seq.current) return;
       const key = err instanceof Error ? err.message : "error";
       setError(key in t ? (t as Record<string, string>)[key] : t.error);
     } finally {
-      setLoading(false);
+      if (id === seq.current) setLoading(false);
     }
   }
 
@@ -325,6 +407,35 @@ export default function EgyptView({ partner }: { partner?: PartnerInfo } = {}) {
   function openHotel(id: string) {
     setHotelId(id);
     window.scrollTo({ top: 0 });
+  }
+
+  // A hotel whose cheaper price is Sava's opens on the Sava hotel page (the request goes to Sava's side).
+  const openSava = (open as SavaFound | null)?.sava;
+  if (open && answer && openSava) {
+    const room = answer.stay.rooms[0];
+    return (
+      <SavaHotelPage
+        t={savaWords[lang]}
+        lang={lang}
+        hotel={openSava}
+        used={{ date: answer.stay.departure, nights: answer.stay.nights, adults: room?.adults ?? 2, kids: room?.childAges ?? [], dest: "hurghada", from: "skp" }}
+        onBack={() => {
+          setHotelId(null);
+          if (fromFeatured) {
+            setAnswer(null);
+            setFromFeatured(false);
+            window.scrollTo({ top: 0 });
+          } else {
+            setTimeout(() => results.current?.scrollIntoView({ block: "start" }), 30);
+          }
+        }}
+        onNewSearch={() => {
+          setHotelId(null);
+          setAnswer(null);
+          window.scrollTo({ top: 0 });
+        }}
+      />
+    );
   }
 
   // The hotel page replaces the results; "back" returns to the same list.
@@ -415,6 +526,11 @@ export default function EgyptView({ partner }: { partner?: PartnerInfo } = {}) {
                     {" "}· {region[lang]} · {show(answer.stay.departure)} · {answer.stay.nights} {t.nightsLabel} · {answer.stay.travellers} {t.people}
                   </span>
                 </p>
+                {partial && (
+                  <p className="w-full text-xs font-semibold text-amber-400">
+                    {lang === "sq" ? "Këto janë çmimet e para. Po kërkojmë edhe çmime të tjera, lista përditësohet vetë." : "These are the first prices. We are looking for more, the list updates by itself."}
+                  </p>
+                )}
                 <div className="flex flex-wrap gap-2">
                   <select
                     aria-label={t.sortBy}

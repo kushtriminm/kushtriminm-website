@@ -91,3 +91,18 @@ alter table public.sava_requests add column if not exists agency_id uuid referen
 create index if not exists sava_requests_agency_idx on public.sava_requests (agency_id);
 -- partner_requests() now returns the Egypt requests (with commission) and the Sava requests (kind = 'sava', no commission);
 -- see the live function for the full text.
+
+-- ---------- Egypt merge (ETC + Sava, Hurghada from Skopje) ----------
+-- Which Sava hotel is which ETC hotel (checked by hand). Public read, admin write.
+create table if not exists public.sava_etc_map (
+  sava_key int primary key,
+  etc_id text not null
+);
+alter table public.sava_etc_map enable row level security;
+drop policy if exists "sava_etc_map read" on public.sava_etc_map;
+create policy "sava_etc_map read" on public.sava_etc_map for select to anon, authenticated using (true);
+drop policy if exists "sava_etc_map admin" on public.sava_etc_map;
+create policy "sava_etc_map admin" on public.sava_etc_map for all to authenticated using (public.is_site_admin()) with check (public.is_site_admin());
+
+-- Photo filler: pg_cron job "sava-photos" calls sava_photos_tick() every minute (6 hotels per call)
+-- until every hotel has been tried; then it unschedules itself.

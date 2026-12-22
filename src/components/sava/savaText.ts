@@ -3,6 +3,7 @@ import { SUPABASE_URL } from "@/lib/live-types";
 export type Offer = { meal: string; room: string; price: number; tour: string; time: string; availability: string; seats: string };
 export type Hotel = { key: number; name: string; stars: number; resort: string; from: number; image: string | null; photos: string[]; offers: Offer[] };
 export type Dest = "antalya" | "bodrum";
+export type SavaDest = Dest | "hurghada"; // Hurghada is booked from the Egypt page
 export type From = "pr" | "tia" | "skp"; // Prishtina, Tirana, Skopje
 export const FROMS: From[] = ["pr", "tia", "skp"];
 
@@ -11,7 +12,7 @@ export const words = {
     eyebrow: "Pushime me fluturim",
     title: "Kërko pushimin tënd",
     text: "Zgjidh destinacionin, datën e nisjes dhe numrin e personave, dhe shiko çmimet live për fluturim + hotel.",
-    dest: { antalya: "Antalya", bodrum: "Bodrum" },
+    dest: { antalya: "Antalya", bodrum: "Bodrum", hurghada: "Hurghada" },
     date: "Data e nisjes",
     pickDate: "Zgjidh një ditë të theksuar",
     nights: "Netë",
@@ -141,7 +142,7 @@ export const words = {
     done: "Gati",
     searchBtn: "Kërko paketat",
     ageHint: "Mosha e fëmijës në ditën e kthimit.",
-    offersHead: "Hotelet më të mira",
+    offersHead: "Oferta",
     bestSub: "Data me çmimin më të ulët të sezonit, për 2 persona",
     offersSub: "Çmimet më të favorshme të nisjes së parë",
     offersLoading: "Po marrim çmimet e fundit...",
@@ -176,7 +177,7 @@ export const words = {
     eyebrow: "Holidays with flights",
     title: "Search your holiday",
     text: "Choose the destination, the departure date and the number of people, and see live prices for flight + hotel.",
-    dest: { antalya: "Antalya", bodrum: "Bodrum" },
+    dest: { antalya: "Antalya", bodrum: "Bodrum", hurghada: "Hurghada" },
     date: "Departure date",
     pickDate: "Pick a highlighted day",
     nights: "Nights",
@@ -306,7 +307,7 @@ export const words = {
     done: "Done",
     searchBtn: "Search packages",
     ageHint: "The child's age on the day of the return flight.",
-    offersHead: "The best hotels",
+    offersHead: "Offers",
     bestSub: "The cheapest date of the season, for 2 people",
     offersSub: "The best prices of the first departure",
     offersLoading: "Getting the latest prices...",

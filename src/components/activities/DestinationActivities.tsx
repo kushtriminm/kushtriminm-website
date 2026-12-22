@@ -24,10 +24,12 @@ const words = {
 };
 
 // Tours and tickets of one destination (photo cards that open GetYourGuide). Used on the destination pages and the Egypt page.
-export default function DestinationActivities({ destination, className = "px-5 py-14 sm:py-20" }: { destination: string; className?: string }) {
+export default function DestinationActivities({ destination, className = "px-5 py-14 sm:py-20", single = false }: { destination: string; className?: string; single?: boolean }) {
   const { lang } = useLang();
   const t = words[lang];
-  const groups = GYG_BY_DESTINATION[destination] ?? [];
+  const all = GYG_BY_DESTINATION[destination] ?? [];
+  // "single": only the first group (the main place), without the tabs of the other resorts.
+  const groups = single ? all.slice(0, 1) : all;
   const [i, setI] = useState(0);
   if (groups.length === 0) return null;
   const group = groups[i] ?? groups[0];

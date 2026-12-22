@@ -349,6 +349,7 @@ async function findPhotos(h: { hotel_key: number; website: string }): Promise<st
   type Got = { buf: Uint8Array; type: string; w: number; h: number; score: number };
   const got: Got[] = [];
   let next = 0;
+  let relaxed = false; // second pass for sites whose pictures are smaller
   const worker = async () => {
     while (next < cands.length) {
       const u = cands[next++];
@@ -357,11 +358,11 @@ async function findPhotos(h: { hotel_key: number; website: string }): Promise<st
         const type = img.headers.get("content-type") ?? "";
         if (!img.ok || !type.startsWith("image/")) continue;
         const buf = new Uint8Array(await img.arrayBuffer());
-        if (buf.length < 70_000 || buf.length > 7_000_000) continue;
+        if (buf.length < (relaxed ? 35_000 : 70_000) || buf.length > 7_000_000) continue;
         const d = dims(buf);
-        if (!d || d.w < 900 || d.h < 520) continue;
+        if (!d || d.w < (relaxed ? 640 : 900) || d.h < (relaxed ? 400 : 520)) continue;
         const ratio = d.w / d.h;
-        if (ratio < 1.25 || ratio > 2.1) continue; // tall pictures and thin banners are not hotel views
+        if (ratio < (relaxed ? 1.2 : 1.25) || ratio > (relaxed ? 2.3 : 2.1)) continue; // tall pictures and thin banners are not hotel views
         const png = /png/.test(type);
         const score = Math.min(d.w, 2400) / 2400 * 40 + (ratio >= 1.4 && ratio <= 1.8 ? 20 : 8) + (png ? -30 : 0) + (LOOKS_MAIN.test(u) ? 10 : 0) + Math.min(buf.length / 1_000_000, 1) * 10;
         got.push({ buf, type, w: d.w, h: d.h, score });
@@ -371,6 +372,11 @@ async function findPhotos(h: { hotel_key: number; website: string }): Promise<st
     }
   };
   await Promise.all([worker(), worker(), worker(), worker()]);
+  if (got.length === 0) {
+    relaxed = true;
+    next = 0;
+    await Promise.all([worker(), worker(), worker(), worker()]);
+  }
 
   got.sort((a, b) => b.score - a.score);
   const seen = new Set<string>();
@@ -586,6 +592,32 @@ Deno.serve(async (req) => {
       if (!p) return json({ ok: true, done: true, total: pool.length });
       const ok = await refreshOne(dest, place, p.key, p.ord);
       return json({ ok: true, done: false, hotel: p.key, saved: ok, total: pool.length });
+    }
+
+    if (action === "photos") {
+      // fills the pictures of hotels that have none yet, a few at a time (the schedule calls this until nothing is left)
+      if (!(await limit("sava-photos", 400, 3600))) return json({ ok: false, error: "rate_limit" }, 429);
+      const n = Math.min(Math.max(Math.floor(Number(b.count) || 4), 1), 8);
+      const weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString();
+      const todo: { hotel_key: number; website: string }[] = await (
+        await rest(`sava_hotels?photos=eq.{}&hidden=eq.false&curated=eq.false&website=like.http*&or=(tried_at.is.null,tried_at.lt.${weekAgo})&order=tried_at.asc.nullsfirst&limit=${n}&select=hotel_key,website`)
+      ).json();
+      let at = 0;
+      const lane = async () => {
+        while (at < todo.length) {
+          const h = todo[at++];
+          let photos: string[] = [];
+          try {
+            photos = await findPhotos({ hotel_key: h.hotel_key, website: h.website });
+          } catch (e) {
+            console.error("findPhotos", h.hotel_key, String(e));
+          }
+          await rest(`sava_hotels?hotel_key=eq.${h.hotel_key}`, { method: "PATCH", body: JSON.stringify({ photos, tried_at: new Date().toISOString() }) });
+        }
+      };
+      await Promise.all([lane(), lane()]);
+      const left = await (await rest(`sava_hotels?photos=eq.{}&hidden=eq.false&curated=eq.false&website=like.http*&or=(tried_at.is.null,tried_at.lt.${weekAgo})&select=hotel_key&limit=1`)).json();
+      return json({ ok: true, did: todo.length, more: left.length > 0 });
     }
 
     if (action === "first") {

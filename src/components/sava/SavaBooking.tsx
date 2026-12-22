@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { BedDouble, CalendarDays, Check, Hotel as HotelIcon, Info, Loader2, MessageCircle, Plane, Users } from "lucide-react";
 import { ageOn, countries, day, field, labelClass, show, WHATSAPP } from "@/components/egypt/shared";
-import { call, euro, mealLabel, nice, words, type Dest, type From, type Hotel, type Offer } from "./savaText";
+import { call, euro, mealLabel, nice, words, type SavaDest, type From, type Hotel, type Offer } from "./savaText";
 
 type T = (typeof words)["sq"];
-type Used = { date: string; nights: number; adults: number; kids: number[]; dest: Dest; from: From };
+type Used = { date: string; nights: number; adults: number; kids: number[]; dest: SavaDest; from: From };
 type Person = { firstName: string; lastName: string; birthDate: string; passportNumber: string; country: string };
 const blank: Person = { firstName: "", lastName: "", birthDate: "", passportNumber: "", country: "XK" };
 

@@ -4,10 +4,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Check, Loader2, MapPin, Plane, Star } from "lucide-react";
 import { day, show } from "@/components/egypt/shared";
 import { RequestForm, SentCard } from "./SavaBooking";
-import { call, euro, mealKey, mealLabel, nice, tidyOffers, words, type Dest, type From, type Hotel, type Offer } from "./savaText";
+import { call, euro, mealKey, mealLabel, nice, tidyOffers, words, type SavaDest, type From, type Hotel, type Offer } from "./savaText";
 
 type T = (typeof words)["sq"];
-type Used = { date: string; nights: number; adults: number; kids: number[]; dest: Dest; from: From };
+type Used = { date: string; nights: number; adults: number; kids: number[]; dest: SavaDest; from: From };
 
 const heading = "flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider text-white before:h-4 before:w-1 before:rounded-full before:bg-red-600";
 const offerKey = (o: Offer) => `${mealKey(o.meal)}|${o.room}`;
@@ -60,7 +60,7 @@ export default function SavaHotel({
   const offer = sorted.find((o) => offerKey(o) === chosen) ?? null;
   const price = offer ? (fresh && fresh.k === chosen ? fresh.v : offer.price) : 0;
   const flightTime = (offer ?? sorted[0])?.time ?? "";
-  const tags = used.dest === "antalya" ? "Antalya" : "Bodrum";
+  const tags = used.dest === "antalya" ? "Antalya" : used.dest === "hurghada" ? "Hurghada" : "Bodrum";
 
   function choose(o: Offer) {
     setChosen(offerKey(o));
