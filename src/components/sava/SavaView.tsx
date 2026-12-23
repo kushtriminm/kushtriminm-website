@@ -541,8 +541,8 @@ export default function SavaView({ initial = "antalya", partner }: { initial?: D
                 </select>
               </div>
 
-              <div className="mt-5 lg:grid lg:grid-cols-[17.5rem_1fr] lg:items-start lg:gap-6">
-                <aside className="mb-5 hidden lg:sticky lg:top-24 lg:mb-0 lg:block lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">{base.length > 0 && filtersPanel}</aside>
+              <div className={`mt-5 ${base.length > 0 ? "lg:grid lg:grid-cols-[17.5rem_1fr] lg:items-start lg:gap-6" : ""}`}>
+                {base.length > 0 && <aside className="mb-5 hidden lg:sticky lg:top-24 lg:mb-0 lg:block lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">{filtersPanel}</aside>}
                 <div className="min-w-0">
                   {base.length === 0 ? (
                     <p className="rounded-2xl border border-white/10 bg-neutral-900 p-6 text-center text-gray-300">{t.none}</p>

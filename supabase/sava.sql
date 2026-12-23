@@ -116,3 +116,13 @@ create table if not exists public.sava_nights (
   primary key (scope, date)
 );
 alter table public.sava_nights enable row level security;
+
+-- Calendar of departures kept for when Sava answers without one, plus the dates that have no 6-night offer (found by the background scan).
+create table if not exists public.sava_dates (
+  scope text primary key,
+  dates text[] not null default '{}',
+  updated_at timestamptz not null default now(),
+  empty text[] not null default '{}',
+  scanned_at timestamptz
+);
+alter table public.sava_dates enable row level security; -- no policies: only the edge function (service role) reads and writes it

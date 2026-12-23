@@ -82,7 +82,17 @@ async function gate<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
+// Sava shows a captcha when it sees too many searches. We never try to get around it: the request is not repeated, nothing is asked for a while,
+// and the visitor is told to try again in a moment (this is never shown as "no hotels").
+let blockedUntil = 0;
+const isCaptcha = (e: unknown) => String(e).includes("sava_captcha");
+
 async function samo(query: string): Promise<string> {
+  if (blockedUntil > Date.now()) throw new Error("sava_captcha");
+  if (blockedUntil !== 0) {
+    blockedUntil = 0;
+    cache.delete("cookie"); // the cool-down is over: a new session like any returning visitor
+  }
   let last: unknown = null;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
@@ -95,9 +105,15 @@ async function samo(query: string): Promise<string> {
         if (!r.ok) throw new Error(`sava_${r.status}`);
         const text = await r.text();
         if (/^\s*<(!doctype|html)/i.test(text)) throw new Error("sava_page"); // a lost session answers with a whole web page
+        if (text.length < 6000 && /antibot|fcaptcha/i.test(text)) throw new Error("sava_captcha");
         return text;
       });
     } catch (e) {
+      if (isCaptcha(e)) {
+        blockedUntil = Date.now() + 120_000;
+        console.error("sava captcha: cool-down 120 s");
+        throw e;
+      }
       last = e;
       cache.delete("cookie"); // a new anonymous session for the next try
       await new Promise((res) => setTimeout(res, 400 * (attempt + 1)));
@@ -105,6 +121,9 @@ async function samo(query: string): Promise<string> {
   }
   throw last;
 }
+
+// The agency sells 6 nights only.
+const FIXED_NIGHTS = 6;
 
 const ymd = (iso: string) => iso.replaceAll("-", "");
 const isoOf = (d: Date) => d.toISOString().slice(0, 10);
@@ -259,6 +278,9 @@ async function searchOffers(dest: string, date: string, nights: number, adults: 
       DEST[dest].tours.map((tour) => allPages(`${PRICES(DEST[dest].town, DEST[dest].state, tour, date, nights, adults, ages)}&HOTELS_ANY=1&HOTELS=&PARTITION_PRICE=229`, 6)),
     );
     return parts.flat();
+  }).then((rows) => {
+    if (rows.length === 0) cache.delete(k); // an empty list is asked again next time
+    return rows;
   });
 }
 
@@ -272,9 +294,6 @@ async function hotelOffers(dest: string, date: string, nights: number, adults: n
     return parts.flat();
   });
 }
-
-// The agency sells 6 nights only.
-const FIXED_NIGHTS = 6;
 
 // Groups the rows by hotel (cheapest first). With children only the rooms that include them are kept.
 function buildHotels(rows: ParsedRow[], ages: number[]): Hotel[] {
@@ -523,17 +542,13 @@ async function refreshOne(sc: string, place: string, hotelKey: number, ord: numb
 
   let best: ParsedRow | null = null;
   const jobs = windows.flatMap(([beg, end]) => DEST[sc].tours.map((tour) => ({ beg, end, tour })));
-  let at = 0;
-  const lane = async () => {
-    while (at < jobs.length) {
-      const j = jobs[at++];
-      const q = `${PRICES(DEST[sc].town, DEST[sc].state, j.tour, j.beg, 6, 2, [], j.end, 8)}&HOTELS_ANY=0&HOTELS=${hotelKey}&PARTITION_PRICE=229`;
-      for (const r of await allPages(q, 3)) {
-        if (!best || r.offer.price < best.offer.price || (r.offer.price === best.offer.price && r.checkin < best.checkin)) best = r;
-      }
+  for (const j of jobs) {
+    const q = `${PRICES(DEST[sc].town, DEST[sc].state, j.tour, j.beg, 6, 2, [], j.end, 8)}&HOTELS_ANY=0&HOTELS=${hotelKey}&PARTITION_PRICE=229`;
+    for (const r of await allPages(q, 3)) {
+      if (!best || r.offer.price < best.offer.price || (r.offer.price === best.offer.price && r.checkin < best.checkin)) best = r;
     }
-  };
-  await Promise.all(Array.from({ length: 2 }, lane)); // few lanes: the visitors share the same gate
+    await new Promise((res) => setTimeout(res, 1500)); // slowly: this background work must never use up Sava's limit for the visitors
+  }
 
   const found = best as ParsedRow | null;
   if (!found) {
@@ -569,6 +584,7 @@ async function refreshBest(sc: string, place: string) {
       await refreshOne(sc, place, p.key, p.ord);
     } catch (e) {
       console.error("refreshOne", sc, p.key, String(e));
+      if (isCaptcha(e)) return; // Sava asks for a pause: nothing more is read now
     }
   }
 }
@@ -660,7 +676,7 @@ Deno.serve(async (req) => {
 
     if (action === "first") {
       if (!(await limit(`sava-f:${ip}`, 20, 600))) return json({ ok: false, error: "rate_limit" }, 429);
-      for (const date of (await datesFor(dest)).slice(0, 8)) {
+      for (const date of (await datesFor(dest)).slice(0, 4)) {
         // Only 6 nights are offered (no search for the other nights).
         const p = await searchPayload(dest, date, FIXED_NIGHTS, 2, []);
         if (p.count > 0) return json({ ok: true, date, nights: FIXED_NIGHTS, nightsList: [FIXED_NIGHTS], ...p });
