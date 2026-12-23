@@ -327,7 +327,7 @@ export default function SavaView({ initial = "antalya", partner }: { initial?: D
             transition={reduceMotion ? { duration: 0 } : { duration: 28, repeat: Infinity, ease: "easeInOut" }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/destinations/antalya/hero.jpg" alt="" className="h-full w-full object-cover object-[50%_55%]" />
+            <img src="/images/destinations/antalya/hero-pool.jpg" alt="" className="h-full w-full object-cover object-[50%_60%]" />
           </motion.div>
           <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/25 to-black" />
           <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/10 to-transparent" />
