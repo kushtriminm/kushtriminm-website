@@ -32,7 +32,13 @@ const cache = new Map<string, { t: number; v: unknown }>();
 async function cached<T>(key: string, ms: number, make: () => Promise<T>): Promise<T> {
   const hit = cache.get(key);
   if (hit && Date.now() - hit.t < ms) return hit.v as T;
-  const v = await make();
+  let v: T;
+  try {
+    v = await make();
+  } catch (e) {
+    if (hit) return hit.v as T; // Sava does not answer now: the last answer (older than asked) is better than an error
+    throw e;
+  }
   cache.set(key, { t: Date.now(), v });
   if (cache.size > 200) cache.delete(cache.keys().next().value as string);
   return v;
@@ -88,7 +94,7 @@ async function samo(query: string): Promise<string> {
         });
         if (!r.ok) throw new Error(`sava_${r.status}`);
         const text = await r.text();
-        if (!text.includes("ehtml(")) throw new Error("sava_empty"); // a lost session answers with a page that has no prices
+        if (/^\s*<(!doctype|html)/i.test(text)) throw new Error("sava_page"); // a lost session answers with a whole web page
         return text;
       });
     } catch (e) {
@@ -105,20 +111,36 @@ const isoOf = (d: Date) => d.toISOString().slice(0, 10);
 
 // ---------- dates (calendar of departures) ----------
 async function datesFor(dest: string): Promise<string[]> {
-  return cached(`dates:${dest}`, 30 * 60_000, async () => {
-    const set = new Set<string>();
-    for (const tour of DEST[dest].tours) {
-      const r = await fetch(`${BASE}?TOWNFROMINC=${DEST[dest].town}&STATEINC=${DEST[dest].state}&TOURINC=${tour}`, { headers: { "user-agent": UA, accept: "text/html" }, signal: AbortSignal.timeout(25_000) });
-      const html = await r.text();
-      const m = html.match(/data-calendar='\{"valid":"(\d+)","start":"(\d{2})\.(\d{2})\.(\d{4})"/);
-      if (!m) continue;
-      const start = Date.UTC(+m[4], +m[3] - 1, +m[2]);
-      [...m[1]].forEach((c, i) => {
-        if (c !== "0") set.add(isoOf(new Date(start + i * 86_400_000)));
-      });
+  const k = `dates:${dest}`;
+  const hit = cache.get(k);
+  if (hit && Date.now() - hit.t < 30 * 60_000) return hit.v as string[];
+  let last: unknown = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const set = new Set<string>();
+      for (const tour of DEST[dest].tours) {
+        const r = await fetch(`${BASE}?TOWNFROMINC=${DEST[dest].town}&STATEINC=${DEST[dest].state}&TOURINC=${tour}`, { headers: { "user-agent": UA, accept: "text/html" }, signal: AbortSignal.timeout(15_000) });
+        const html = await r.text();
+        const m = html.match(/data-calendar='\{"valid":"(\d+)","start":"(\d{2})\.(\d{2})\.(\d{4})"/);
+        if (!m) continue;
+        const start = Date.UTC(+m[4], +m[3] - 1, +m[2]);
+        [...m[1]].forEach((c, i) => {
+          if (c !== "0") set.add(isoOf(new Date(start + i * 86_400_000)));
+        });
+      }
+      if (set.size > 0) {
+        const list = [...set].sort();
+        cache.set(k, { t: Date.now(), v: list }); // an empty answer is never remembered
+        return list;
+      }
+    } catch (e) {
+      last = e;
     }
-    return [...set].sort();
-  });
+    await new Promise((res) => setTimeout(res, 500 * (attempt + 1)));
+  }
+  if (hit) return hit.v as string[]; // the last known calendar
+  if (last) throw last;
+  return [];
 }
 
 // ---------- the offers ----------
