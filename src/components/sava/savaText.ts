@@ -390,13 +390,13 @@ export const setPartnerToken = (f: (() => Promise<string | null>) | null) => {
 };
 
 // Sava now and then asks for a pause (too many searches at once): the page waits and asks again by itself, up to about two minutes.
-export async function call<T>(body: Record<string, unknown>): Promise<T> {
+export async function call<T>(body: Record<string, unknown>, retries = 4): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     try {
       return await callOnce<T>(body);
     } catch (e) {
       const busy = (e as Error).message === "busy" && ["search", "first", "hotel", "request"].includes(String(body.action));
-      if (!busy || attempt >= 4) throw e;
+      if (!busy || attempt >= retries) throw e;
       await new Promise((res) => setTimeout(res, 25_000));
     }
   }

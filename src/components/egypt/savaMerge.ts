@@ -30,7 +30,12 @@ export const savaCan = (rooms: RoomIn[]) =>
 export async function fetchSava(date: string, nights: number, rooms: RoomIn[]): Promise<SavaHotel[] | null> {
   if (!savaCan(rooms)) return null;
   try {
-    const r = await call<{ hotels: SavaHotel[] }>({ action: "search", from: "skp", dest: "hurghada", date, nights, adults: rooms[0].adults, children: rooms[0].childAges });
+    // Sava is only a bonus on this page: it is never waited for (no retries, and not more than 12 seconds), so ETC's offers show at once.
+    const r = await Promise.race([
+      call<{ hotels: SavaHotel[] }>({ action: "search", from: "skp", dest: "hurghada", date, nights, adults: rooms[0].adults, children: rooms[0].childAges }, 0),
+      new Promise<null>((res) => setTimeout(() => res(null), 12_000)),
+    ]);
+    if (!r) return null;
     const out: SavaHotel[] = [];
     for (const h of r.hotels) {
       if (h.stars < 4) continue;

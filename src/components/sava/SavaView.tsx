@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { BedDouble, MapPin, Plane, SlidersHorizontal, Star, X } from "lucide-react";
+import { BedDouble, MapPin, SlidersHorizontal, Star, X } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import Tilt from "@/components/ui/Tilt";
 import { Check, Group, PriceSlider } from "@/components/egypt/Filters";
@@ -12,12 +12,11 @@ import SavaBar from "./SavaBar";
 import SavaHotel from "./SavaHotel";
 import { call, euro, setPartnerToken, mealKey, mealLabel, nice, words, type Dest, type From, type Hotel } from "./savaText";
 
-// The Antalya / Bodrum page: the search from Prishtina, the best hotels of the first departure under it, and the results with
+// The Antalya / Bodrum page: the search from Prishtina and the results with
 // filters on the side. The dates, nights and live prices come from the website's own function "sava-search". No online payment.
 
 type Used = { date: string; nights: number; adults: number; kids: number[]; dest: Dest; from: From };
 // A hotel of "Hotelet më të mira": its cheapest date of the season.
-type Featured = Hotel & { date: string; nights: number };
 type Filt = { name: string; resorts: string[]; min: string; max: string; stars: number[]; meals: string[] };
 const noFilt: Filt = { name: "", resorts: [], min: "", max: "", stars: [], meals: [] };
 const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
@@ -31,10 +30,6 @@ export default function SavaView({ initial = "antalya", partner }: { initial?: D
 
   const [dest, setDest] = useState<Dest>(initial);
   const [from, setFrom] = useState<From>("pr");
-  // the best hotels of the season (each with its own cheapest date); null while loading
-  const [featured, setFeatured] = useState<Featured[] | null>(null);
-  // a hotel opened from the best hotels (it brings its own date)
-  const [feat, setFeat] = useState<{ hotel: Featured; used: Used } | null>(null);
   const [dates, setDates] = useState<string[] | null>(null);
   const [datesErr, setDatesErr] = useState(false);
   const [date, setDate] = useState("");
@@ -47,9 +42,8 @@ export default function SavaView({ initial = "antalya", partner }: { initial?: D
   const [error, setError] = useState("");
   const [hotels, setHotels] = useState<Hotel[] | null>(null);
   const [used, setUsed] = useState<Used | null>(null);
-  // true while the hotels on screen come from the automatic search of the first departure (the "best hotels" under the search)
+  // true until the visitor has searched (the results are only shown after a search)
   const [auto, setAuto] = useState(true);
-  const [autoDone, setAutoDone] = useState(false);
 
   const [filt, setFilt] = useState<Filt>(noFilt);
   const [sort, setSort] = useState<"price" | "priceDesc" | "stars" | "name">("price");
@@ -70,7 +64,7 @@ export default function SavaView({ initial = "antalya", partner }: { initial?: D
     return () => setPartnerToken(null);
   }, [partner]);
 
-  // The dates of the destination. The first date is chosen at once and its best hotels are searched for the page.
+  // The dates of the destination. The first date is chosen at once.
   useEffect(() => {
     let live = true;
     latest.current++;
@@ -82,12 +76,8 @@ export default function SavaView({ initial = "antalya", partner }: { initial?: D
     setHotels(null);
     setUsed(null);
     setAuto(true);
-    setAutoDone(false);
     setError("");
     setFilt(noFilt);
-    setFeatured(null);
-    setFeat(null);
-    // The best hotels under the search come from the first departure that has hotels (some departures are sold out).
     // Sava now and then answers late or without the calendar: it is asked again once before an error is shown.
     const askDates = (tries: number): Promise<void> =>
       call<{ dates: string[] }>({ action: "dates", from, dest })
@@ -95,39 +85,14 @@ export default function SavaView({ initial = "antalya", partner }: { initial?: D
           if (!live) return;
           if (!r.dates[0] && tries > 0) return new Promise<void>((res) => setTimeout(res, 1500)).then(() => (live ? askDates(tries - 1) : undefined));
           setDates(r.dates);
-          if (!r.dates[0]) setAutoDone(true);
+          if (r.dates[0]) setDate(r.dates[0]);
         })
         .catch(() => {
           if (!live) return;
           if (tries > 0) return new Promise<void>((res) => setTimeout(res, 1500)).then(() => (live ? askDates(tries - 1) : undefined));
           setDatesErr(true);
-          setAutoDone(true);
         });
     void askDates(2);
-    call<{ date: string | null; nights: number; nightsList: number[]; hotels: Hotel[] }>({ action: "first", from, dest })
-      .then((f) => {
-        if (!live) return;
-        if (f.date && f.hotels.length > 0) {
-          autoFor.current = "";
-          setDate(f.date);
-          setNightsList(f.nightsList);
-          setNights(f.nights);
-          setHotels(f.hotels);
-          setUsed({ date: f.date, nights: f.nights, adults: 2, kids: [], dest, from });
-          setAuto(true);
-        }
-        setAutoDone(true);
-      })
-      .catch(() => {
-        if (live) setAutoDone(true);
-      });
-    call<{ hotels: Featured[] }>({ action: "best", from, dest })
-      .then((r) => {
-        if (live) setFeatured(r.hotels);
-      })
-      .catch(() => {
-        if (live) setFeatured([]);
-      });
     return () => {
       live = false;
     };
@@ -172,7 +137,6 @@ export default function SavaView({ initial = "antalya", partner }: { initial?: D
     } finally {
       if (id === latest.current) {
         setBusy(false);
-        setAutoDone(true);
       }
     }
   }
@@ -258,34 +222,13 @@ export default function SavaView({ initial = "antalya", partner }: { initial?: D
 
   const activeFilters = (filt.name.trim() ? 1 : 0) + filt.resorts.length + (filt.min ? 1 : 0) + (filt.max ? 1 : 0) + filt.stars.length + filt.meals.length;
 
-  // The best hotels under the search. First the hotels the agency chose with the cheapest date of each (computed by the server over the
-  // whole season; a hotel with nothing free is replaced by the next one). Where there is no such list the cheapest hotels of the first
-  // departure with a photo are shown.
-  const best = useMemo<Featured[]>(() => {
-    if (featured && featured.length > 0) return featured;
-    const byPrice = [...base].sort((a, b) => a.from - b.from);
-    const withPhoto = byPrice.filter((h) => h.image);
-    return (withPhoto.length >= 4 ? withPhoto : [...withPhoto, ...byPrice.filter((h) => !h.image)])
-      .slice(0, 8)
-      .map((h) => ({ ...h, date: used?.date ?? "", nights: used?.nights ?? 0 }));
-  }, [featured, base, used]);
-  const featuredOn = !!featured && featured.length > 0;
-
   function openHotel(key: number) {
     setHotelKey(key);
     window.scrollTo({ top: 0 });
   }
 
-  // a card of the best hotels: the hotel opens with its own cheapest date
-  function openFeatured(h: Featured) {
-    if (!h.date || !h.nights) return openHotel(h.key);
-    setFeat({ hotel: h, used: { date: h.date, nights: h.nights, adults: 2, kids: [], dest, from } });
-    window.scrollTo({ top: 0 });
-  }
-
   function closeHotel() {
     setHotelKey(null);
-    setFeat(null);
     setTimeout(() => (auto ? window.scrollTo({ top: 380 }) : results.current?.scrollIntoView({ block: "start" })), 30);
   }
 
@@ -355,24 +298,6 @@ export default function SavaView({ initial = "antalya", partner }: { initial?: D
     </div>
   );
 
-  if (feat) {
-    return (
-      <SavaHotel
-        t={t}
-        lang={lang}
-        hotel={feat.hotel}
-        used={feat.used}
-        onBack={closeHotel}
-        onNewSearch={() => {
-          const u = feat.used;
-          setFeat(null);
-          setDate(u.date);
-          run(u);
-        }}
-      />
-    );
-  }
-
   const current = hotelKey !== null && used ? (base.find((h) => h.key === hotelKey) ?? null) : null;
   if (current && used) {
     return (
@@ -394,7 +319,7 @@ export default function SavaView({ initial = "antalya", partner }: { initial?: D
     <>
       {/* Top */}
       <section className="relative px-5 pb-10 pt-28 sm:pb-14 sm:pt-40">
-        <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
+        <div className="absolute inset-0 overflow-hidden rounded-b-[2rem]" aria-hidden="true">
           <motion.div
             className="absolute inset-0"
             initial={{ scale: 1.12 }}
@@ -438,81 +363,6 @@ export default function SavaView({ initial = "antalya", partner }: { initial?: D
           </div>
         </div>
       </section>
-
-      {/* The best hotels under the search, before the first search of the visitor */}
-      {auto && (featuredOn || featured === null || hotels !== null || !autoDone) && (
-        <section className="px-5 pb-14">
-          <div className="mx-auto max-w-6xl">
-            <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{t.offersHead}</h2>
-            {featuredOn ? (
-              <p className="mt-1 text-sm text-gray-400">
-                {t.bestSub} · {t.flightFrom[from]} + hotel
-              </p>
-            ) : used && auto ? (
-              <p className="mt-1 text-sm text-gray-400">
-                {show(used.date)} - {show(day(used.date, used.nights))} · {used.nights} {t.nightsLabel} · {people} {t.people} · {t.flightFrom[used?.from ?? from]} + hotel
-              </p>
-            ) : (
-              <p className="mt-1 text-sm text-gray-400">{t.offersLoading}</p>
-            )}
-
-            <ul className="-mx-5 mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
-              {(featured === null || (!hotels && !featuredOn)) &&
-                Array.from({ length: 4 }, (_, i) => <li key={i} className="h-80 w-[80%] shrink-0 animate-pulse rounded-3xl bg-neutral-900 sm:w-auto" />)}
-              {featured !== null && (hotels || featuredOn) &&
-                best.map((h) => (
-                  <li key={h.key} className="flex w-[80%] shrink-0 snap-center sm:w-auto sm:shrink">
-                    <Tilt className="h-full w-full rounded-3xl">
-                      <button
-                        type="button"
-                        onClick={() => openFeatured(h)}
-                        className="group flex h-full w-full flex-col overflow-hidden rounded-3xl border border-[#303030] bg-[#171717] text-left transition duration-300 hover:border-[#D40000]"
-                      >
-                        <span className="relative block aspect-[4/3] shrink-0 overflow-hidden bg-[#202020]">
-                          {h.image ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={h.image} alt={nice(h.name)} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-110" />
-                          ) : (
-                            <span className="absolute inset-0 flex items-center justify-center text-xs text-gray-500">{t.noPhoto}</span>
-                          )}
-                          <span className="absolute left-3 top-3 flex items-center gap-0.5 rounded-full bg-black/60 px-2.5 py-1 text-amber-400 backdrop-blur">
-                            {Array.from({ length: h.stars }, (_, k) => (
-                              <Star key={k} size={11} fill="currentColor" />
-                            ))}
-                          </span>
-                          <span className="absolute bottom-3 left-3 flex items-center gap-1 rounded-full bg-black/70 px-2.5 py-1 text-xs font-semibold text-white">
-                            <MapPin size={12} /> {nice(h.resort)}
-                          </span>
-                        </span>
-                        <span className="flex flex-1 flex-col p-4">
-                          <span className="line-clamp-2 min-h-[2.6em] text-balance text-base font-extrabold leading-snug">{nice(h.name)}</span>
-                          <span className="mt-auto flex items-end justify-between gap-3 border-t border-white/10 pt-3">
-                            <span className="flex items-center gap-1.5 text-[11px] text-gray-400">
-                              <Plane size={12} className="text-red-500" />
-                              {h.date ? (
-                                <span>
-                                  {show(h.date)} · {h.nights} {t.nightsLabel}
-                                </span>
-                              ) : (
-                                t.flightFrom[from]
-                              )}
-                            </span>
-                            <span className="text-right">
-                              <span className="block text-[10px] uppercase tracking-wider text-gray-400">{t.from}</span>
-                              <span className="block text-2xl font-extrabold leading-none text-white">{euro(h.from)}</span>
-                              <span className="block text-[11px] text-gray-400">~{euro(Math.round(h.from / 2))} {perPerson}</span>
-                            </span>
-                          </span>
-                        </span>
-                      </button>
-                    </Tilt>
-                  </li>
-                ))}
-            </ul>
-            {featured !== null && (hotels || featuredOn) && <p className="mx-auto mt-8 max-w-3xl text-center text-xs leading-relaxed text-gray-500">{t.includes}</p>}
-          </div>
-        </section>
-      )}
 
       {/* Results */}
       {hotels && used && !auto && (
