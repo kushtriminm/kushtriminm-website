@@ -240,52 +240,8 @@ async function hotelOffers(dest: string, date: string, nights: number, adults: n
   });
 }
 
-// ---------- nights that are really sold for a date ----------
-// Sava lists every possible night in its form, so each night is asked once (one page, all tours at once):
-// a night is sold when at least one offer has rooms and flight seats.
-async function nightsFor(dest: string, date: string): Promise<number[]> {
-  const k = `nights2:${dest}:${date}`;
-  const hit = cache.get(k);
-  if (hit && Date.now() - hit.t < 30 * 60_000) return hit.v as number[];
-  // The answer of an earlier visit is kept in the database (all instances of the function share it).
-  try {
-    const r = await rest(`sava_nights?scope=eq.${encodeURIComponent(dest)}&date=eq.${date}&select=nights,updated_at`);
-    const row = ((await r.json()) as { nights: number[]; updated_at: string }[])[0];
-    if (row && Date.now() - Date.parse(row.updated_at) < 6 * 3_600_000 && row.nights.length > 0) {
-      cache.set(k, { t: Date.now(), v: row.nights });
-      return row.nights;
-    }
-  } catch {
-    /* no stored answer: ask Sava */
-  }
-  const found = new Set<number>();
-  let failed = 0;
-  await Promise.all(
-    Array.from({ length: 13 }, (_, i) => i + 3).flatMap((n) =>
-      DEST[dest].tours.map(async (tour) => {
-        try {
-          const html = htmlOfResponse(await samo(`${PRICES(DEST[dest].town, DEST[dest].state, tour, date, n, 2, [])}&HOTELS_ANY=1&HOTELS=&PARTITION_PRICE=229&PRICEPAGE=1`));
-          if (parseHtml(html).length > 0) found.add(n);
-        } catch {
-          failed++;
-        }
-      }),
-    ),
-  );
-  const list = [...found].sort((a, b) => a - b);
-  // An answer with a failed night is not remembered: the next visitor asks again.
-  if (list.length > 0 && failed === 0) {
-    cache.set(k, { t: Date.now(), v: list });
-    rest("sava_nights", {
-      method: "POST",
-      headers: { prefer: "resolution=merge-duplicates" },
-      body: JSON.stringify({ scope: dest, date, nights: list, updated_at: new Date().toISOString() }),
-    }).catch(() => {});
-  }
-  return list;
-}
-
-const pickNights = (list: number[]) => (list.includes(7) ? 7 : list.includes(6) ? 6 : (list.find((n) => n >= 5) ?? list[0] ?? 0));
+// The agency sells 6 nights only.
+const FIXED_NIGHTS = 6;
 
 // Groups the rows by hotel (cheapest first). With children only the rooms that include them are kept.
 function buildHotels(rows: ParsedRow[], ages: number[]): Hotel[] {
@@ -672,11 +628,9 @@ Deno.serve(async (req) => {
     if (action === "first") {
       if (!(await limit(`sava-f:${ip}`, 20, 600))) return json({ ok: false, error: "rate_limit" }, 429);
       for (const date of (await datesFor(dest)).slice(0, 8)) {
-        const list = await nightsFor(dest, date);
-        const nights = pickNights(list);
-        if (!nights) continue;
-        const p = await searchPayload(dest, date, nights, 2, []);
-        if (p.count > 0) return json({ ok: true, date, nights, nightsList: list, ...p });
+        // Only 6 nights are offered (no search for the other nights).
+        const p = await searchPayload(dest, date, FIXED_NIGHTS, 2, []);
+        if (p.count > 0) return json({ ok: true, date, nights: FIXED_NIGHTS, nightsList: [FIXED_NIGHTS], ...p });
       }
       return json({ ok: true, date: null, nights: 0, nightsList: [], count: 0, hotels: [] });
     }
@@ -686,7 +640,7 @@ Deno.serve(async (req) => {
 
     if (action === "nights") {
       if (!(await limit(`sava-n:${ip}`, 80, 600))) return json({ ok: false, error: "rate_limit" }, 429);
-      return json({ ok: true, nights: await nightsFor(dest, date) });
+      return json({ ok: true, nights: [FIXED_NIGHTS] });
     }
 
     if (action === "search") {

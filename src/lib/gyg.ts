@@ -23,7 +23,7 @@ const tile = (q: string, image: string, sq: string, en: string, textSq: string, 
 });
 
 const antalya = (q: string): GygTile[] => [
-  tile(`${q} boat tour`, an + "boat.jpg", "Shëtitje me barkë", "Boat trips", "Zbulo gjire të fshehura dhe ujë turkez.", "Discover hidden bays and turquoise water.", q),
+  tile(`${q} boat tour`, an + "boat.jpg", "Shëtitje me anije", "Boat trips", "Zbulo gjire të fshehura dhe ujë turkez.", "Discover hidden bays and turquoise water.", q),
   tile(`${q} jeep safari`, an + "safari.jpg", "Safari", "Safari", "Aventurë nëpër male, fshatra dhe natyrën e Antalyas.", "An adventure through the mountains, villages and nature of Antalya.", q),
   tile(`${q} water park`, an + "waterpark.jpg", "Aqua parqe", "Aqua parks", "Argëtim për familjen me rrëshqitëse dhe aktivitete.", "Family fun with slides and activities.", q),
   tile(`${q} history tour`, an + "history.jpg", "Histori e lashtë", "Ancient history", "Qytete dhe rrënoja me mijëra vjet histori.", "Cities and ruins with thousands of years of history.", q),
@@ -32,7 +32,7 @@ const antalya = (q: string): GygTile[] => [
 const egypt = (q: string): GygTile[] => [
   tile(`${q} diving`, eg + "diving.jpg", "Zhytje në Detin e Kuq", "Diving in the Red Sea", "Zbulo koralet, jetën detare plot ngjyra dhe ujin kristal.", "Discover the corals, the colourful marine life and the crystal-clear water.", q),
   tile(`${q} desert safari`, eg + "safari.jpg", "Safari në shkretëtirë", "Desert safari", "Peizazhet e shkretëtirës, kultura beduine dhe perëndime të paharrueshme.", "Desert landscapes, Bedouin culture and unforgettable sunsets.", q),
-  tile(`${q} boat trip`, eg + "boat.jpg", "Shëtitje me barkë", "Boat trips", "Ishuj, snorkeling dhe udhëtime me barkë në Detin e Kuq.", "Islands, snorkelling and boat trips on the Red Sea.", q),
+  tile(`${q} boat trip`, eg + "boat.jpg", "Shëtitje me anije", "Boat trips", "Ishuj, snorkeling dhe udhëtime me anije në Detin e Kuq.", "Islands, snorkelling and boat trips on the Red Sea.", q),
   tile(`${q} dolphin`, eg + "dolphins.jpg", "Delfinët", "Dolphins", "Noto pranë delfinëve, një nga përvojat më magjike të Detit të Kuq.", "Swim near dolphins, one of the most magical experiences of the Red Sea.", q),
 ];
 

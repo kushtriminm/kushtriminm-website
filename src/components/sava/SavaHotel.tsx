@@ -134,27 +134,27 @@ export default function SavaHotel({
         <div className="mt-8 grid gap-8 lg:grid-cols-[1.6fr_1fr]">
           <div className="order-2 lg:order-1">
             {/* The trip */}
-            <div className="rounded-3xl border border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black p-5">
-              <h2 className={heading}>{t.yourTrip}</h2>
-              <p className="mt-2 text-sm text-gray-300">
+            <div className="rounded-3xl bg-white p-5 text-neutral-900 shadow-lg shadow-black/30">
+              <h2 className="flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider text-neutral-900 before:h-4 before:w-1 before:rounded-full before:bg-red-600">{t.yourTrip}</h2>
+              <p className="mt-2 text-sm text-neutral-600">
                 {count} {t.people} · {used.nights} {t.nightsLabel} · {show(used.date)} - {show(returnDate)}
               </p>
               <ul className="mt-3 space-y-2 text-sm">
-                <li className="flex items-start gap-2">
-                  <Plane size={16} className="mt-0.5 shrink-0 text-red-500" aria-hidden="true" />
+                <li className="flex items-start gap-3 rounded-2xl bg-neutral-100 px-3 py-3">
+                  <Plane size={16} className="mt-0.5 shrink-0 text-red-600" aria-hidden="true" />
                   <span>
                     <b>{t.outbound}</b> · {show(used.date)}
                     {flightTime ? ` · ${flightTime}` : ""} · {t.froms[used.from]} → {tags}
                   </span>
                 </li>
-                <li className="flex items-start gap-2">
-                  <Plane size={16} className="mt-0.5 shrink-0 rotate-180 text-red-500" aria-hidden="true" />
+                <li className="flex items-start gap-3 rounded-2xl bg-neutral-100 px-3 py-3">
+                  <Plane size={16} className="mt-0.5 shrink-0 rotate-180 text-red-600" aria-hidden="true" />
                   <span>
                     <b>{t.inbound}</b> · {show(returnDate)} · {tags} → {t.froms[used.from]}
                   </span>
                 </li>
               </ul>
-              <p className="mt-3 text-xs leading-relaxed text-gray-400">{t.includes}</p>
+              <p className="mt-3 text-xs leading-relaxed text-neutral-500">{t.includes}</p>
             </div>
           </div>
 
@@ -173,25 +173,25 @@ export default function SavaHotel({
                   {shownOffers.map((o) => {
                     const on = offerKey(o) === chosen;
                     return (
-                      <li key={offerKey(o)} className={`rounded-2xl border p-4 transition ${on ? "border-red-500 bg-gradient-to-b from-red-950/60 to-neutral-950" : "border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black"}`}>
+                      <li key={offerKey(o)} className={`rounded-2xl bg-white p-4 text-neutral-900 shadow-lg shadow-black/30 transition ${on ? "ring-2 ring-red-600" : ""}`}>
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
                             <p className="font-bold leading-snug">{nice(o.room)}</p>
-                            <p className="mt-0.5 text-sm text-gray-300">{mealLabel(o.meal, lang)}</p>
+                            <p className="mt-0.5 text-sm text-neutral-600">{mealLabel(o.meal, lang)}</p>
                           </div>
                           <div className="shrink-0 text-right">
                             <p className="text-xl font-extrabold leading-none">{euro(o.price)}</p>
-                            <p className="mt-1 text-[11px] text-gray-400">~{euro(Math.round(o.price / count))} {lang === "sq" ? "për person" : "per person"}</p>
+                            <p className="mt-1 text-[11px] text-neutral-500">~{euro(Math.round(o.price / count))} {lang === "sq" ? "për person" : "per person"}</p>
                           </div>
                         </div>
                         <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold">
-                          <span className={o.availability === "R" ? "text-gray-300" : "text-green-400"}>{o.availability === "R" ? t.request : t.free}</span>
-                          {o.seats === "F" && <span className="text-amber-300">{t.fewSeats}</span>}
+                          <span className={o.availability === "R" ? "text-neutral-600" : "text-green-700"}>{o.availability === "R" ? t.request : t.free}</span>
+                          {o.seats === "F" && <span className="text-red-600">{t.fewSeats}</span>}
                         </p>
                         <button
                           type="button"
                           onClick={() => choose(o)}
-                          className={`mt-3 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full px-5 text-sm font-bold transition ${on ? "bg-white text-black" : "bg-red-600 text-white hover:bg-red-500"}`}
+                          className={`mt-3 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full px-5 text-sm font-bold transition ${on ? "bg-neutral-900 text-white" : "bg-red-600 text-white hover:bg-red-500"}`}
                         >
                           {on && <Check size={16} aria-hidden="true" />}
                           {on ? t.picked : t.pick}

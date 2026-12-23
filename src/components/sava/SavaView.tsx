@@ -128,38 +128,16 @@ export default function SavaView({ initial = "antalya", partner }: { initial?: D
     };
   }, [dest, from]);
 
-  // The nights sold for the chosen date (asked again once when Sava does not answer the first time).
+  // Only 6 nights are offered: nothing is asked for the nights.
   useEffect(() => {
     if (!date) return;
-    let live = true;
-    setNightsBusy(true);
-    const ask = (tries: number): Promise<void> =>
-      call<{ nights: number[] }>({ action: "nights", from, dest, date })
-        .then((r) => {
-          if (!live) return;
-          if (r.nights.length === 0 && tries > 0) return new Promise<void>((res) => setTimeout(res, 1200)).then(() => (live ? ask(tries - 1) : undefined));
-          const n = r.nights.includes(7) ? 7 : r.nights.includes(6) ? 6 : (r.nights[0] ?? 0);
-          setNightsList(r.nights);
-          setNights((cur) => (r.nights.includes(cur) ? cur : n));
-          setNightsBusy(false);
-          if (autoFor.current === `${dest}|${date}`) {
-            autoFor.current = "";
-            if (n) run({ date, nights: n, adults: 2, kids: [], dest, from }, true);
-            else setAutoDone(true);
-          }
-        })
-        .catch(() => {
-          if (!live) return;
-          if (tries > 0) return new Promise<void>((res) => setTimeout(res, 1200)).then(() => (live ? ask(tries - 1) : undefined));
-          setNightsList([]);
-          setNightsBusy(false);
-          setAutoDone(true);
-        });
-    setNightsList([]);
-    void ask(1);
-    return () => {
-      live = false;
-    };
+    setNightsList([6]);
+    setNights(6);
+    setNightsBusy(false);
+    if (autoFor.current === `${dest}|${date}`) {
+      autoFor.current = "";
+      run({ date, nights: 6, adults: 2, kids: [], dest, from }, true);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [date, dest, from]);
 

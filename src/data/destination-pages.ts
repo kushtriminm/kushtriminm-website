@@ -74,7 +74,7 @@ export const destinationPages: Record<"antalya" | "egypt" | "greece" | "dubai" |
       { name: "Kemer", text: "Male, natyrë dhe bregdet me ujë kristal.", image: a("kemer.jpg") },
     ],
     experiences: [
-      { title: "Shëtitje me barkë", text: "Zbulo gjire të fshehura dhe ujë turkez.", image: a("boat.jpg") },
+      { title: "Shëtitje me anije", text: "Zbulo gjire të fshehura dhe ujë turkez.", image: a("boat.jpg") },
       { title: "Aqua parqe", text: "Argëtim për familjen me rrëshqitëse dhe aktivitete.", image: a("waterpark.jpg") },
       { title: "Histori e lashtë", text: "Qytete dhe rrënoja me mijëra vjet histori.", image: a("history.jpg") },
       { title: "Safari", text: "Aventurë nëpër male, fshatra dhe natyrën e Antalyas.", image: a("safari.jpg") },
@@ -128,7 +128,7 @@ export const destinationPages: Record<"antalya" | "egypt" | "greece" | "dubai" |
     experiences: [
       { title: "Zhytje në Detin e Kuq", text: "Zbulo koralet, jetën detare plot ngjyra dhe ujin kristal.", image: e("diving.jpg") },
       { title: "Safari në shkretëtirë", text: "Peizazhet e shkretëtirës, kultura beduine dhe perëndime të paharrueshme.", image: e("safari.jpg") },
-      { title: "Shëtitje me barkë", text: "Ishuj, snorkeling dhe udhëtime me barkë në Detin e Kuq.", image: e("boat.jpg") },
+      { title: "Shëtitje me anije", text: "Ishuj, snorkeling dhe udhëtime me anije në Detin e Kuq.", image: e("boat.jpg") },
       { title: "Delfinët", text: "Noto pranë delfinëve, një nga përvojat më magjike të Detit të Kuq.", image: e("dolphins.jpg") },
     ],
     faq: [

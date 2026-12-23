@@ -323,28 +323,28 @@ export default function HotelPage({
         <div className="mt-8 grid gap-8 lg:grid-cols-[1.6fr_1fr]">
           <div className="order-2 lg:order-1">
             {/* The trip */}
-            <div className="rounded-3xl border border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black p-5">
-              <h2 className="flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider text-white before:h-4 before:w-1 before:rounded-full before:bg-red-600">{t.yourTrip}</h2>
-              <p className="mt-2 text-sm text-gray-300">{partyText}</p>
+            <div className="rounded-3xl bg-white p-5 text-neutral-900 shadow-lg shadow-black/30">
+              <h2 className="flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider text-neutral-900 before:h-4 before:w-1 before:rounded-full before:bg-red-600">{t.yourTrip}</h2>
+              <p className="mt-2 text-sm text-neutral-600">{partyText}</p>
               <ul className="mt-3 space-y-2 text-sm">
                 {out && (
-                  <li className="flex items-start gap-2">
-                    <Plane size={16} className="mt-0.5 shrink-0 text-red-500" />
+                  <li className="flex items-start gap-3 rounded-2xl bg-neutral-100 px-3 py-3">
+                    <Plane size={16} className="mt-0.5 shrink-0 text-red-600" />
                     <span>
                       <b>{t.outbound}</b> · {show(out.date ?? stay.departure)} · {out.flightNo} · {out.departTime} {out.from} → {out.arriveTime} {out.to}
                     </span>
                   </li>
                 )}
                 {back && (
-                  <li className="flex items-start gap-2">
-                    <Plane size={16} className="mt-0.5 shrink-0 rotate-180 text-red-500" />
+                  <li className="flex items-start gap-3 rounded-2xl bg-neutral-100 px-3 py-3">
+                    <Plane size={16} className="mt-0.5 shrink-0 rotate-180 text-red-600" />
                     <span>
                       <b>{t.inbound}</b> · {show(back.date ?? returnDate)} · {back.flightNo} · {back.departTime} {back.from} → {back.arriveTime} {back.to}
                     </span>
                   </li>
                 )}
               </ul>
-              <p className="mt-3 text-xs text-gray-400">{t.skopje}</p>
+              <p className="mt-3 text-xs text-neutral-500">{t.skopje}</p>
             </div>
 
             {text && (
@@ -384,29 +384,29 @@ export default function HotelPage({
                 const on = o.id === offerId;
                 const c = cancellation(o);
                 return (
-                  <li key={o.id} className={`rounded-2xl border p-4 transition ${on ? "border-red-500 bg-gradient-to-b from-red-950/60 to-neutral-950" : "border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black"}`}>
+                  <li key={o.id} className={`rounded-2xl bg-white p-4 text-neutral-900 shadow-lg shadow-black/30 transition ${on ? "ring-2 ring-red-600" : ""}`}>
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="font-bold leading-snug">{roomName(o.room)}</p>
-                        <p className="mt-0.5 text-sm text-gray-300">{board(o.board)}</p>
+                        <p className="mt-0.5 text-sm text-neutral-600">{board(o.board)}</p>
                       </div>
                       <div className="shrink-0 text-right">
                         <p className="text-xl font-extrabold leading-none">{euro(o.price)}</p>
-                        <p className="mt-1 text-[11px] text-gray-400">~{euro(o.perPerson)} {t.perPerson}</p>
+                        <p className="mt-1 text-[11px] text-neutral-500">~{euro(o.perPerson)} {t.perPerson}</p>
                       </div>
                     </div>
                     <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold">
-                      <span className={o.refundable ? "text-green-400" : "text-amber-400"}>{o.refundable ? t.refundable : t.nonRefundable}</span>
-                      {o.transfer && <span className="text-gray-300">{t.transferYes}</span>}
-                      {o.lastSeats && <span className="text-amber-300">{t.lastSeatsOffer}</span>}
-                      {o.onRequest && <span className="text-gray-300">{t.onRequest}</span>}
+                      <span className={o.refundable ? "text-green-700" : "text-amber-700"}>{o.refundable ? t.refundable : t.nonRefundable}</span>
+                      {o.transfer && <span className="text-neutral-600">{t.transferYes}</span>}
+                      {o.lastSeats && <span className="text-red-600">{t.lastSeatsOffer}</span>}
+                      {o.onRequest && <span className="text-neutral-600">{t.onRequest}</span>}
                     </p>
-                    {c && <p className="mt-2 text-[11px] leading-relaxed text-gray-500">{c}</p>}
+                    {c && <p className="mt-2 text-[11px] leading-relaxed text-neutral-500">{c}</p>}
                     <button
                       type="button"
                       onClick={() => choose(o)}
                       className={`mt-3 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full px-5 text-sm font-bold transition ${
-                        on ? "bg-white text-black" : "bg-red-600 text-white hover:bg-red-500"
+                        on ? "bg-neutral-900 text-white" : "bg-red-600 text-white hover:bg-red-500"
                       }`}
                     >
                       {on && <Check size={16} />}
