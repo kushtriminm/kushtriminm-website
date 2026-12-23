@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { ArrowLeft, Check, Loader2, MapPin, MessageCircle, Plane, Star } from "lucide-react";
+import { ArrowLeft, BedDouble, CalendarDays, Check, Hotel as HotelIcon, Info, Loader2, MapPin, MessageCircle, Plane, Star, Users } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { supabase } from "@/lib/supabase";
+import { words as savaWords } from "@/components/sava/savaText";
 import {
   WHATSAPP,
   ageOn,
@@ -71,6 +72,7 @@ export default function HotelPage({
 }) {
   const { lang } = useLang();
   const t = labels[lang];
+  const x = savaWords[lang]; // the texts of the request card are the same as on the Antalya page
   const board = (code: string) => boardNames[code]?.[lang] ?? code;
 
   const [detail, setDetail] = useState<Detail | null>(null);
@@ -425,18 +427,59 @@ export default function HotelPage({
               <h2 className="text-xl font-extrabold">{t.formTitle}</h2>
               <p className="mt-2 text-sm leading-relaxed text-gray-300">{t.formIntro}</p>
 
-              <div className="mt-5 rounded-2xl border border-red-600/30 bg-gradient-to-br from-red-950/40 to-black p-4 text-sm">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">{t.summary}</p>
-                <p className="mt-1 font-bold">{info.name}</p>
-                <p className="text-gray-300">{roomName(offer.room)} · {board(offer.board)}</p>
-                <p className="text-gray-300">{partyText}</p>
-                <p className="mt-2 text-lg font-extrabold">
-                  {t.total}: {euro(offer.price)} <span className="text-xs font-medium text-gray-400">· {t.noPayment}</span>
-                </p>
+              {/* Summary: the same card as the Antalya request */}
+              <div className="mt-6 overflow-hidden rounded-2xl border border-white/10 bg-neutral-950">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-3 sm:px-5">
+                  <p className="text-xs font-extrabold uppercase tracking-wider text-gray-300">{x.sentSummary}</p>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/10 px-3 py-1 text-[11px] font-bold text-amber-300">
+                    <Info size={12} aria-hidden="true" /> {x.reqBadge}
+                  </span>
+                </div>
+                <dl className="divide-y divide-white/5">
+                  {[
+                    { icon: HotelIcon, label: x.sumHotel, value: info.name, sub: info.city ?? "" },
+                    { icon: BedDouble, label: x.sumRoom, value: roomName(offer.room), sub: board(offer.board) },
+                    { icon: CalendarDays, label: x.sumDates, value: `${show(stay.departure)} - ${show(returnDate)}`, sub: `${stay.nights} ${x.nightsLabel}` },
+                    { icon: Users, label: x.sumPeople, value: `${stay.travellers} ${t.people}`, sub: "" },
+                  ].map((r) => (
+                    <div key={r.label} className="flex items-start gap-3 px-4 py-3 sm:px-5">
+                      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/5 text-red-500">
+                        <r.icon size={16} aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0">
+                        <dt className="text-[11px] font-bold uppercase tracking-wider text-gray-500">{r.label}</dt>
+                        <dd className="text-sm font-bold leading-snug text-white">{r.value}</dd>
+                        {r.sub && <dd className="text-xs text-gray-400">{r.sub}</dd>}
+                      </div>
+                    </div>
+                  ))}
+                </dl>
+                <div className="flex items-end justify-between gap-3 border-t border-white/10 bg-white/[0.04] px-4 py-4 sm:px-5">
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">{t.total}</p>
+                    <p className="text-3xl font-extrabold leading-none text-white">{euro(offer.price)}</p>
+                  </div>
+                  <p className="flex items-center gap-1.5 text-right text-xs text-gray-400">
+                    <Plane size={13} className="shrink-0 text-red-500" aria-hidden="true" /> {x.returnFlight}
+                  </p>
+                </div>
+              </div>
+
+              {/* What happens next */}
+              <div className="mt-4">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-gray-500">{x.reqNext}</p>
+                <ol className="mt-2 grid gap-2 sm:grid-cols-3">
+                  {[x.step1, x.step2, x.step3].map((st, i) => (
+                    <li key={st} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-xs font-semibold text-gray-200">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-600 text-[11px] font-extrabold text-white">{i + 1}</span>
+                      {st}
+                    </li>
+                  ))}
+                </ol>
               </div>
 
               {/* Contact */}
-              <h3 className="mt-7 flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider text-white before:h-4 before:w-1 before:rounded-full before:bg-red-600">{t.contact}</h3>
+              <h3 className="mt-8 flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider text-white before:h-4 before:w-1 before:rounded-full before:bg-red-600">{t.contact}</h3>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <div className="sm:col-span-2">
                   <label className={labelClass} htmlFor="eg-name">{t.fullName}</label>
@@ -453,14 +496,16 @@ export default function HotelPage({
               </div>
 
               {/* Travellers */}
+              <h3 className="mt-8 flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider text-white before:h-4 before:w-1 before:rounded-full before:bg-red-600">{x.travellers}</h3>
+              <p className="mt-1 text-xs text-gray-500">{x.passportHint}</p>
               {people.map((p, i) => {
                 const adultNo = people.slice(0, i + 1).filter((x) => x.type === "ADL").length;
                 const childNo = people.slice(0, i + 1).filter((x) => x.type === "CHD").length;
                 return (
-                  <div key={i} className="mt-6 rounded-2xl border border-white/10 bg-black/30 p-4">
-                    <h3 className="text-sm font-extrabold">
+                  <div key={i} className="mt-4 rounded-2xl border border-white/10 bg-black/30 p-4">
+                    <h4 className="text-sm font-extrabold">
                       {p.type === "ADL" ? `${t.adult} ${adultNo}` : `${t.child} ${childNo} (${p.age} ${t.years})`}
-                    </h3>
+                    </h4>
                     <div className="mt-3 grid gap-3 sm:grid-cols-2">
                       {p.type === "ADL" && (
                         <div>

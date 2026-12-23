@@ -87,6 +87,7 @@ export default function SavaBar({
   date,
   onDate,
   nightsList,
+  nightsBusy,
   nights,
   onNights,
   adults,
@@ -108,6 +109,7 @@ export default function SavaBar({
   date: string;
   onDate: (iso: string) => void;
   nightsList: number[];
+  nightsBusy: boolean;
   nights: number;
   onNights: (n: number) => void;
   adults: number;
@@ -240,7 +242,7 @@ export default function SavaBar({
         <Pill className="col-span-1" label={t.nights} value={nights ? `${nights} ${t.nightsLabel}` : "-"} open={open === "nights"} onToggle={() => toggle("nights")}>
           <Panel onClose={() => setOpen(null)}>
             {nightsList.length === 0 ? (
-              <p className="text-sm text-neutral-600">{t.pickDay}</p>
+              <p className="text-sm text-neutral-600">{!date ? t.pickDay : nightsBusy ? t.nightsLoading : t.nightsNone}</p>
             ) : (
               <ul className="max-h-72 space-y-0.5 overflow-y-auto">
                 {nightsList.map((n) => (

@@ -106,3 +106,13 @@ create policy "sava_etc_map admin" on public.sava_etc_map for all to authenticat
 
 -- Photo filler: pg_cron job "sava-photos" calls sava_photos_tick() every minute (6 hotels per call)
 -- until every hotel has been tried; then it unschedules itself.
+
+-- Nights sold per date, kept for 6 hours so the page does not ask Sava every time (only the edge function reads it).
+create table if not exists public.sava_nights (
+  scope text not null,
+  date text not null,
+  nights int[] not null,
+  updated_at timestamptz not null default now(),
+  primary key (scope, date)
+);
+alter table public.sava_nights enable row level security;

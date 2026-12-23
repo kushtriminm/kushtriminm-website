@@ -56,6 +56,7 @@ export default function SavaView({ initial = "antalya", partner }: { initial?: D
   const [shown, setShown] = useState(12);
   const [hotelKey, setHotelKey] = useState<number | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [nightsBusy, setNightsBusy] = useState(false);
   const [inResults, setInResults] = useState(false);
 
   const results = useRef<HTMLDivElement>(null);
@@ -127,27 +128,35 @@ export default function SavaView({ initial = "antalya", partner }: { initial?: D
     };
   }, [dest, from]);
 
-  // The nights sold for the chosen date.
+  // The nights sold for the chosen date (asked again once when Sava does not answer the first time).
   useEffect(() => {
     if (!date) return;
     let live = true;
-    call<{ nights: number[] }>({ action: "nights", from, dest, date })
-      .then((r) => {
-        if (!live) return;
-        const n = r.nights.includes(7) ? 7 : r.nights.includes(6) ? 6 : (r.nights[0] ?? 0);
-        setNightsList(r.nights);
-        setNights((cur) => (r.nights.includes(cur) ? cur : n));
-        if (autoFor.current === `${dest}|${date}`) {
-          autoFor.current = "";
-          if (n) run({ date, nights: n, adults: 2, kids: [], dest, from }, true);
-          else setAutoDone(true);
-        }
-      })
-      .catch(() => {
-        if (!live) return;
-        setNightsList([]);
-        setAutoDone(true);
-      });
+    setNightsBusy(true);
+    const ask = (tries: number): Promise<void> =>
+      call<{ nights: number[] }>({ action: "nights", from, dest, date })
+        .then((r) => {
+          if (!live) return;
+          if (r.nights.length === 0 && tries > 0) return new Promise<void>((res) => setTimeout(res, 1200)).then(() => (live ? ask(tries - 1) : undefined));
+          const n = r.nights.includes(7) ? 7 : r.nights.includes(6) ? 6 : (r.nights[0] ?? 0);
+          setNightsList(r.nights);
+          setNights((cur) => (r.nights.includes(cur) ? cur : n));
+          setNightsBusy(false);
+          if (autoFor.current === `${dest}|${date}`) {
+            autoFor.current = "";
+            if (n) run({ date, nights: n, adults: 2, kids: [], dest, from }, true);
+            else setAutoDone(true);
+          }
+        })
+        .catch(() => {
+          if (!live) return;
+          if (tries > 0) return new Promise<void>((res) => setTimeout(res, 1200)).then(() => (live ? ask(tries - 1) : undefined));
+          setNightsList([]);
+          setNightsBusy(false);
+          setAutoDone(true);
+        });
+    setNightsList([]);
+    void ask(1);
     return () => {
       live = false;
     };
@@ -433,6 +442,7 @@ export default function SavaView({ initial = "antalya", partner }: { initial?: D
               date={date}
               onDate={setDate}
               nightsList={nightsList}
+              nightsBusy={nightsBusy}
               nights={nights}
               onNights={setNights}
               adults={adults}

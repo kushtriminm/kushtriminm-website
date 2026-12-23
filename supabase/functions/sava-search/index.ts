@@ -62,14 +62,42 @@ async function session(): Promise<string> {
   });
 }
 
+// Sava slows down (or drops requests) when many arrive at once: at most 6 run together, and a failed one is asked again.
+let running = 0;
+const waiting: (() => void)[] = [];
+async function gate<T>(fn: () => Promise<T>): Promise<T> {
+  if (running >= 6) await new Promise<void>((res) => waiting.push(res));
+  running++;
+  try {
+    return await fn();
+  } finally {
+    running--;
+    waiting.shift()?.();
+  }
+}
+
 async function samo(query: string): Promise<string> {
-  const cookie = await session();
-  const r = await fetch(`${BASE}?${query}`, {
-    headers: { "user-agent": UA, cookie, "x-requested-with": "XMLHttpRequest", accept: "*/*", referer: BASE },
-    signal: AbortSignal.timeout(25_000),
-  });
-  if (!r.ok) throw new Error(`sava_${r.status}`);
-  return await r.text();
+  let last: unknown = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      return await gate(async () => {
+        const cookie = await session();
+        const r = await fetch(`${BASE}?${query}`, {
+          headers: { "user-agent": UA, cookie, "x-requested-with": "XMLHttpRequest", accept: "*/*", referer: BASE },
+          signal: AbortSignal.timeout(20_000),
+        });
+        if (!r.ok) throw new Error(`sava_${r.status}`);
+        const text = await r.text();
+        if (!text.includes("ehtml(")) throw new Error("sava_empty"); // a lost session answers with a page that has no prices
+        return text;
+      });
+    } catch (e) {
+      last = e;
+      cache.delete("cookie"); // a new anonymous session for the next try
+      await new Promise((res) => setTimeout(res, 400 * (attempt + 1)));
+    }
+  }
+  throw last;
 }
 
 const ymd = (iso: string) => iso.replaceAll("-", "");
@@ -180,8 +208,9 @@ async function allPages(base: string, maxPages: number): Promise<ParsedRow[]> {
     let html = "";
     try {
       html = htmlOfResponse(await samo(`${base}&PRICEPAGE=${page}`));
-    } catch {
-      break; // a page that fails ends the list
+    } catch (e) {
+      if (page === 1) throw e; // nothing was read: an error is told to the visitor, and it is not remembered as "no hotels"
+      break; // a later page that fails ends the list
     }
     all.push(...parseHtml(html));
     if ((html.match(/price_info/g) ?? []).length < 100) break;
@@ -218,21 +247,41 @@ async function nightsFor(dest: string, date: string): Promise<number[]> {
   const k = `nights2:${dest}:${date}`;
   const hit = cache.get(k);
   if (hit && Date.now() - hit.t < 30 * 60_000) return hit.v as number[];
+  // The answer of an earlier visit is kept in the database (all instances of the function share it).
+  try {
+    const r = await rest(`sava_nights?scope=eq.${encodeURIComponent(dest)}&date=eq.${date}&select=nights,updated_at`);
+    const row = ((await r.json()) as { nights: number[]; updated_at: string }[])[0];
+    if (row && Date.now() - Date.parse(row.updated_at) < 6 * 3_600_000 && row.nights.length > 0) {
+      cache.set(k, { t: Date.now(), v: row.nights });
+      return row.nights;
+    }
+  } catch {
+    /* no stored answer: ask Sava */
+  }
   const found = new Set<number>();
+  let failed = 0;
   await Promise.all(
-    Array.from({ length: 15 }, (_, i) => i + 1).flatMap((n) =>
+    Array.from({ length: 13 }, (_, i) => i + 3).flatMap((n) =>
       DEST[dest].tours.map(async (tour) => {
         try {
           const html = htmlOfResponse(await samo(`${PRICES(DEST[dest].town, DEST[dest].state, tour, date, n, 2, [])}&HOTELS_ANY=1&HOTELS=&PARTITION_PRICE=229&PRICEPAGE=1`));
           if (parseHtml(html).length > 0) found.add(n);
         } catch {
-          /* a night that fails is not offered */
+          failed++;
         }
       }),
     ),
   );
   const list = [...found].sort((a, b) => a - b);
-  if (list.length > 0) cache.set(k, { t: Date.now(), v: list });
+  // An answer with a failed night is not remembered: the next visitor asks again.
+  if (list.length > 0 && failed === 0) {
+    cache.set(k, { t: Date.now(), v: list });
+    rest("sava_nights", {
+      method: "POST",
+      headers: { prefer: "resolution=merge-duplicates" },
+      body: JSON.stringify({ scope: dest, date, nights: list, updated_at: new Date().toISOString() }),
+    }).catch(() => {});
+  }
   return list;
 }
 
@@ -495,7 +544,7 @@ async function refreshOne(sc: string, place: string, hotelKey: number, ord: numb
       }
     }
   };
-  await Promise.all(Array.from({ length: 6 }, lane));
+  await Promise.all(Array.from({ length: 2 }, lane)); // few lanes: the visitors share the same gate
 
   const found = best as ParsedRow | null;
   if (!found) {
