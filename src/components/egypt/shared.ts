@@ -23,9 +23,9 @@ export const euro2 = (n: number) => `€${n.toLocaleString("en-US", { minimumFra
 export const labels = {
   sq: {
     eyebrow: "Egjipt",
-    title: "Pushime në Egjipt me charter nga Shkupi",
+    title: "Pushime në Egjipt",
     intro:
-      "Fluturim + hotel + transfer në një çmim. Hotele 4 dhe 5 yje, All Inclusive dhe Ultra All Inclusive. Zgjidh datën e nisjes, zgjidh hotelin dhe na dërgo të dhënat e udhëtarëve. Pa pagesë online.",
+      "Fluturim + hotel + transfer në një çmim. Pa pagesë online.",
     where: "Ku",
     date: "Data e nisjes",
     nights: "Netë",
@@ -232,9 +232,9 @@ export const labels = {
   },
   en: {
     eyebrow: "Egypt",
-    title: "Holidays in Egypt, charter flights from Skopje",
+    title: "Holidays in Egypt",
     intro:
-      "Flight + hotel + transfer in one price. 4- and 5-star hotels, All Inclusive and Ultra All Inclusive. Pick your departure date, choose a hotel and send us your travellers' details. No online payment.",
+      "Flight + hotel + transfer in one price. No online payment.",
     where: "Where",
     date: "Departure date",
     nights: "Nights",

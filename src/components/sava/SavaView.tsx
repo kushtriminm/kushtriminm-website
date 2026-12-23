@@ -319,7 +319,7 @@ export default function SavaView({ initial = "antalya", partner }: { initial?: D
     <>
       {/* Top */}
       <section className="relative px-5 pb-10 pt-28 sm:pb-14 sm:pt-40">
-        <div className="absolute inset-0 overflow-hidden rounded-b-[2rem]" aria-hidden="true">
+        <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
           <motion.div
             className="absolute inset-0"
             initial={{ scale: 1.12 }}
@@ -329,7 +329,8 @@ export default function SavaView({ initial = "antalya", partner }: { initial?: D
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/images/destinations/antalya/hero.jpg" alt="" className="h-full w-full object-cover object-[50%_55%]" />
           </motion.div>
-          <div className="absolute inset-0 bg-black/55" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/25 to-black" />
+          <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/10 to-transparent" />
         </div>
         <div className="relative mx-auto max-w-6xl">
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-red-500">{t.heroEyebrow}</p>

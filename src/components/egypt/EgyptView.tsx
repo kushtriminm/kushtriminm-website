@@ -380,7 +380,7 @@ export default function EgyptView({ partner }: { partner?: PartnerInfo } = {}) {
     <>
       {/* Top */}
       <section className={`relative px-5 pb-10 sm:pb-14 ${partner ? "pt-44 sm:pt-60" : "pt-28 sm:pt-52"}`}>
-        <div className="absolute inset-0 overflow-hidden rounded-b-[2rem]" aria-hidden="true">
+        <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
           {/* A wide photo of the coast, slowly drifting like on the other pages */}
           <motion.div
             className="absolute inset-0"
@@ -391,7 +391,8 @@ export default function EgyptView({ partner }: { partner?: PartnerInfo } = {}) {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/images/destinations/egypt/reef.jpg" alt="" className="h-full w-full object-cover object-[60%_55%]" />
           </motion.div>
-          <div className="absolute inset-0 bg-black/55" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/20 to-black" />
+          <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/10 to-transparent" />
         </div>
         <div className="relative mx-auto max-w-6xl">
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-red-500">{partner ? `Partner · ${partner.name}` : t.eyebrow}</p>

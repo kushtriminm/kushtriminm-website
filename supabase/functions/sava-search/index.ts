@@ -295,19 +295,44 @@ async function hotelOffers(dest: string, date: string, nights: number, adults: n
   });
 }
 
+// With children Sava also sends rooms that cannot take the real ages. Sava's own page hides them, so they are dropped here:
+// every traveller must have a place in the room. A room says how many adult places it has ("3 ADULTS") and the age band of each child
+// place ("1CHD(0-11)", "2CHD(0-11)(0-2)"). A teenager (12+) can only take an adult place, a small child can take a child place whose
+// band holds the age, or an adult place ("4 ADULTS" is a valid room for 2 adults and 2 children).
+function roomFits(room: string, adults: number, ages: number[]): boolean {
+  const a = room.match(/(\d+)\s*AD/i);
+  if (!a) return /CHD/i.test(room); // an unknown way of writing: kept only if it names children
+  const bands: [number, number][] = [];
+  for (const m of room.matchAll(/(\d+)\s*CHD((?:\(\d+-\d+\))*)/gi)) {
+    const found = [...m[2].matchAll(/\((\d+)-(\d+)\)/g)].map((x) => [+x[1], +x[2]] as [number, number]);
+    for (let i = 0; i < +m[1]; i++) bands.push(found[i] ?? found[found.length - 1] ?? [0, 17]);
+  }
+  for (const m of room.matchAll(/(\d+)\s*INF/gi)) for (let i = 0; i < +m[1]; i++) bands.push([0, 2]);
+  let adultPlaces = +a[1];
+  if (adultPlaces + bands.length !== adults + ages.length) return false;
+  const used = bands.map(() => false);
+  // adults (never in a child place) take adult places; the children are placed one after the other
+  adultPlaces -= adults;
+  if (adultPlaces < 0) return false;
+  const place = (i: number, free: number): boolean => {
+    if (i === ages.length) return true;
+    for (let j = 0; j < bands.length; j++) {
+      if (!used[j] && ages[i] >= bands[j][0] && ages[i] <= bands[j][1]) {
+        used[j] = true;
+        if (place(i + 1, free)) return true;
+        used[j] = false;
+      }
+    }
+    return free > 0 && place(i + 1, free - 1);
+  };
+  return place(0, adultPlaces);
+}
+
 // Groups the rows by hotel (cheapest first). With children only the rooms that include them are kept.
 function buildHotels(rows: ParsedRow[], adults: number, ages: number[]): Hotel[] {
   const byHotel = new Map<number, Hotel>();
   for (const r of rows) {
-    // With children keep only the rooms that seat the whole group. Sava counts a teenager as an adult ("3 ADULTS + 1CHD"), and
-    // when every child counts as an adult the room has no "CHD" at all ("4 ADULTS"), so the head count decides, not the word CHD.
-    if (ages.length > 0) {
-      const a = r.offer.room.match(/(\d+)\s*AD/i);
-      if (a) {
-        const c = [...r.offer.room.matchAll(/(\d+)\s*CHD/gi)].reduce((s, m) => s + +m[1], 0);
-        if (+a[1] + c !== adults + ages.length) continue;
-      } else if (!/CHD/i.test(r.offer.room)) continue;
-    }
+    if (ages.length > 0 && !roomFits(r.offer.room, adults, ages)) continue;
     let h = byHotel.get(r.key);
     if (!h) {
       h = { key: r.key, name: r.name, stars: r.stars, resort: r.resort, website: r.website, offers: [], from: r.offer.price, image: null };
