@@ -88,17 +88,22 @@ export default function SavaView({ initial = "antalya", partner }: { initial?: D
     setFeatured(null);
     setFeat(null);
     // The best hotels under the search come from the first departure that has hotels (some departures are sold out).
-    call<{ dates: string[] }>({ action: "dates", from, dest })
-      .then((r) => {
-        if (!live) return;
-        setDates(r.dates);
-        if (!r.dates[0]) setAutoDone(true);
-      })
-      .catch(() => {
-        if (!live) return;
-        setDatesErr(true);
-        setAutoDone(true);
-      });
+    // Sava now and then answers late or without the calendar: it is asked again once before an error is shown.
+    const askDates = (tries: number): Promise<void> =>
+      call<{ dates: string[] }>({ action: "dates", from, dest })
+        .then((r) => {
+          if (!live) return;
+          if (!r.dates[0] && tries > 0) return new Promise<void>((res) => setTimeout(res, 1500)).then(() => (live ? askDates(tries - 1) : undefined));
+          setDates(r.dates);
+          if (!r.dates[0]) setAutoDone(true);
+        })
+        .catch(() => {
+          if (!live) return;
+          if (tries > 0) return new Promise<void>((res) => setTimeout(res, 1500)).then(() => (live ? askDates(tries - 1) : undefined));
+          setDatesErr(true);
+          setAutoDone(true);
+        });
+    void askDates(2);
     call<{ date: string | null; nights: number; nightsList: number[]; hotels: Hotel[] }>({ action: "first", from, dest })
       .then((f) => {
         if (!live) return;

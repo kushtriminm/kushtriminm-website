@@ -131,6 +131,7 @@ async function datesFor(dest: string): Promise<string[]> {
       if (set.size > 0) {
         const list = [...set].sort();
         cache.set(k, { t: Date.now(), v: list }); // an empty answer is never remembered
+        rest("sava_dates", { method: "POST", headers: { prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ scope: dest, dates: list, updated_at: new Date().toISOString() }) }).catch(() => {});
         return list;
       }
     } catch (e) {
@@ -138,9 +139,19 @@ async function datesFor(dest: string): Promise<string[]> {
     }
     await new Promise((res) => setTimeout(res, 500 * (attempt + 1)));
   }
-  if (hit) return hit.v as string[]; // the last known calendar
-  if (last) throw last;
-  return [];
+  if (hit) return hit.v as string[]; // the last known calendar (this instance)
+  // The last good calendar is also kept in the database: Sava sometimes answers without one for a moment.
+  try {
+    const row = ((await (await rest(`sava_dates?scope=eq.${encodeURIComponent(dest)}&select=dates`)).json()) as { dates: string[] }[])[0];
+    if (row && row.dates.length > 0) {
+      const today = new Date().toISOString().slice(0, 10);
+      const left = row.dates.filter((d) => d >= today);
+      if (left.length > 0) return left;
+    }
+  } catch {
+    /* nothing stored */
+  }
+  throw last ?? new Error("sava_nodates"); // an empty calendar is an error to try again, never "no dates"
 }
 
 // ---------- the offers ----------
