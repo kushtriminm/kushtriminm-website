@@ -44,6 +44,59 @@ async function cached<T>(key: string, ms: number, make: () => Promise<T>): Promi
   return v;
 }
 
+// ---------- shared memory in the database ----------
+// Every instance of the function forgets everything within a minute or two, so answers are also kept in the table sava_cache:
+// the same search is read from there (not asked from Sava again), and when Sava asks for a pause the last answer is shown instead of an error.
+async function dbGet<T>(key: string): Promise<{ v: T; age: number } | null> {
+  try {
+    const r = await rest(`sava_cache?key=eq.${encodeURIComponent(key)}&select=payload,updated_at`);
+    if (!r.ok) return null;
+    const row = ((await r.json()) as { payload: T; updated_at: string }[])[0];
+    return row ? { v: row.payload, age: Date.now() - new Date(row.updated_at).getTime() } : null;
+  } catch {
+    return null;
+  }
+}
+async function dbSet(key: string, v: unknown) {
+  try {
+    await rest("sava_cache", { method: "POST", headers: { prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ key, payload: v, updated_at: new Date().toISOString() }) });
+  } catch {
+    /* the answer is still given */
+  }
+}
+const inflight = new Map<string, Promise<unknown>>();
+// memory -> database (fresh) -> Sava -> (if Sava fails) the older answer from the database or memory, unless strict.
+async function layered<T>(key: string, freshMs: number, staleMs: number, make: () => Promise<T>, strict = false): Promise<T> {
+  const mem = cache.get(key);
+  if (mem && Date.now() - mem.t < freshMs) return mem.v as T;
+  const running = inflight.get(key);
+  if (running) return running as Promise<T>;
+  const p = (async () => {
+    const db = await dbGet<T>(key);
+    if (db && db.age < freshMs) {
+      cache.set(key, { t: Date.now() - db.age, v: db.v });
+      return db.v;
+    }
+    try {
+      const v = await make();
+      if (!Array.isArray(v) || v.length > 0) {
+        cache.set(key, { t: Date.now(), v });
+        if (cache.size > 200) cache.delete(cache.keys().next().value as string);
+        await dbSet(key, v);
+      }
+      return v;
+    } catch (e) {
+      if (!strict) {
+        if (db && db.age < staleMs) return db.v;
+        if (mem && Date.now() - mem.t < staleMs) return mem.v as T;
+      }
+      throw e;
+    }
+  })().finally(() => inflight.delete(key));
+  inflight.set(key, p);
+  return p;
+}
+
 const rest = (path: string, init: RequestInit = {}) =>
   fetch(`${SB}/rest/v1/${path}`, {
     ...init,
@@ -68,11 +121,11 @@ async function session(): Promise<string> {
   });
 }
 
-// Sava slows down (or drops requests) when many arrive at once: at most 6 run together, and a failed one is asked again.
+// Sava slows down (or drops requests) when many arrive at once: at most 3 run together, and a failed one is asked again.
 let running = 0;
 const waiting: (() => void)[] = [];
 async function gate<T>(fn: () => Promise<T>): Promise<T> {
-  if (running >= 6) await new Promise<void>((res) => waiting.push(res));
+  if (running >= 3) await new Promise<void>((res) => waiting.push(res));
   running++;
   try {
     return await fn();
@@ -83,15 +136,52 @@ async function gate<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 // Sava shows a captcha when it sees too many searches. We never try to get around it: the request is not repeated, nothing is asked for a while,
-// and the visitor is told to try again in a moment (this is never shown as "no hotels").
+// and the visitor is told to try again in a moment (this is never shown as "no hotels"). The pause is kept in the table sava_block, so every
+// instance of the function waits together, and it grows (45 s, 2, 5, 10, 15 minutes) while Sava keeps asking for it.
 let blockedUntil = 0;
+let blockLevel = 0;
+let blockCheckedAt = 0;
+let sessionStale = false;
+const COOL = [45, 120, 300, 600, 900]; // seconds
 const isCaptcha = (e: unknown) => String(e).includes("sava_captcha");
 
+async function loadBlock() {
+  blockCheckedAt = Date.now();
+  try {
+    const r = await rest("sava_block?id=eq.1&select=until,level");
+    const row = ((await r.json()) as { until: string; level: number }[])[0];
+    if (row) {
+      blockedUntil = Math.max(blockedUntil, new Date(row.until).getTime());
+      blockLevel = row.level;
+    }
+  } catch {
+    /* no information: go on */
+  }
+}
+async function isBlocked(): Promise<boolean> {
+  if (blockedUntil > Date.now()) return true;
+  if (Date.now() - blockCheckedAt > 4000) await loadBlock();
+  return blockedUntil > Date.now();
+}
+async function noteCaptcha() {
+  if (blockedUntil > Date.now()) return; // already known
+  await loadBlock();
+  if (blockedUntil > Date.now()) return; // another instance noted it a moment ago
+  const idle = Date.now() - blockedUntil;
+  const level = blockedUntil === 0 || idle > 30 * 60_000 ? 0 : Math.min(blockLevel + 1, COOL.length - 1);
+  blockedUntil = Date.now() + COOL[level] * 1000;
+  blockLevel = level;
+  sessionStale = true;
+  console.error(`sava captcha: cool-down ${COOL[level]} s (level ${level})`);
+  await rest("sava_block?id=eq.1", { method: "PATCH", body: JSON.stringify({ until: new Date(blockedUntil).toISOString(), level, updated_at: new Date().toISOString() }) }).catch(() => {});
+}
+const waitSeconds = () => Math.max(1, Math.ceil((blockedUntil - Date.now()) / 1000));
+
 async function samo(query: string): Promise<string> {
-  if (blockedUntil > Date.now()) throw new Error("sava_captcha");
-  if (blockedUntil !== 0) {
-    blockedUntil = 0;
-    cache.delete("cookie"); // the cool-down is over: a new session like any returning visitor
+  if (await isBlocked()) throw new Error("sava_captcha");
+  if (sessionStale) {
+    sessionStale = false;
+    cache.delete("cookie"); // the pause is over: a new session like any returning visitor
   }
   let last: unknown = null;
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -110,8 +200,7 @@ async function samo(query: string): Promise<string> {
       });
     } catch (e) {
       if (isCaptcha(e)) {
-        blockedUntil = Date.now() + 45_000;
-        console.error("sava captcha: cool-down 45 s");
+        await noteCaptcha();
         throw e;
       }
       last = e;
@@ -133,6 +222,20 @@ async function datesFor(dest: string): Promise<string[]> {
   const k = `dates:${dest}`;
   const hit = cache.get(k);
   if (hit && Date.now() - hit.t < 30 * 60_000) return hit.v as string[];
+  // The calendar of departures hardly changes: the copy in the database (up to 3 hours old) is used before asking Sava.
+  try {
+    const row = ((await (await rest(`sava_dates?scope=eq.${encodeURIComponent(dest)}&select=dates,updated_at`)).json()) as { dates: string[]; updated_at: string }[])[0];
+    if (row && Date.now() - new Date(row.updated_at).getTime() < 3 * 3_600_000) {
+      const today = new Date().toISOString().slice(0, 10);
+      const left = row.dates.filter((d) => d >= today);
+      if (left.length > 0) {
+        cache.set(k, { t: Date.now(), v: left });
+        return left;
+      }
+    }
+  } catch {
+    /* ask Sava */
+  }
   let last: unknown = null;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
@@ -273,26 +376,32 @@ async function allPages(base: string, maxPages: number): Promise<ParsedRow[]> {
 // The list: the cheapest offer of every hotel (Sava's "partition" view), all pages.
 async function searchOffers(dest: string, date: string, nights: number, adults: number, ages: number[]) {
   const k = `s:${dest}:${date}:${nights}:${adults}:${ages.join(",")}`;
-  return cached(k, 10 * 60_000, async () => {
-    const parts = await Promise.all(
-      DEST[dest].tours.map((tour) => allPages(`${PRICES(DEST[dest].town, DEST[dest].state, tour, date, nights, adults, ages)}&HOTELS_ANY=1&HOTELS=&PARTITION_PRICE=229`, 6)),
-    );
+  return layered(k, 25 * 60_000, 24 * 3_600_000, async () => {
+    const parts: ParsedRow[][] = [];
+    for (const tour of DEST[dest].tours) {
+      // one tour after the other (not together): fewer requests at the same moment
+      parts.push(await allPages(`${PRICES(DEST[dest].town, DEST[dest].state, tour, date, nights, adults, ages)}&HOTELS_ANY=1&HOTELS=&PARTITION_PRICE=229`, 6));
+    }
     return parts.flat();
-  }).then((rows) => {
-    if (rows.length === 0) cache.delete(k); // an empty list is asked again next time
-    return rows;
   });
 }
 
 // One hotel: every room and board that is free (no partition: all the rooms Sava sells for that date).
-async function hotelOffers(dest: string, date: string, nights: number, adults: number, ages: number[], key: number) {
+async function hotelOffers(dest: string, date: string, nights: number, adults: number, ages: number[], key: number, strict = false) {
   const k = `h:${dest}:${date}:${nights}:${adults}:${ages.join(",")}:${key}`;
-  return cached(k, 5 * 60_000, async () => {
-    const parts = await Promise.all(
-      DEST[dest].tours.map((tour) => allPages(`${PRICES(DEST[dest].town, DEST[dest].state, tour, date, nights, adults, ages)}&HOTELS_ANY=0&HOTELS=${key}`, 3)),
-    );
-    return parts.flat();
-  });
+  return layered(
+    k,
+    8 * 60_000,
+    6 * 3_600_000,
+    async () => {
+      const parts: ParsedRow[][] = [];
+      for (const tour of DEST[dest].tours) {
+        parts.push(await allPages(`${PRICES(DEST[dest].town, DEST[dest].state, tour, date, nights, adults, ages)}&HOTELS_ANY=0&HOTELS=${key}`, 3));
+      }
+      return parts.flat();
+    },
+    strict,
+  );
 }
 
 // With children Sava also sends rooms that cannot take the real ages. Sava's own page hides them, so they are dropped here:
@@ -652,6 +761,23 @@ async function bestPayload(sc: string, place: string) {
   }));
 }
 
+// The first search of a departure town (2 adults, 6 nights). The first date that has hotels is remembered, so the next visitors do not
+// ask Sava for the empty dates again.
+async function firstPayload(dest: string) {
+  const memo = await dbGet<{ date: string }>(`first:${dest}`);
+  const dates = await datesFor(dest);
+  const head = dates.slice(0, 4);
+  const order = memo && memo.age < 6 * 3_600_000 && dates.includes(memo.v.date) ? [memo.v.date, ...head.filter((d) => d !== memo.v.date)] : head;
+  for (const date of order) {
+    const p = await searchPayload(dest, date, FIXED_NIGHTS, 2, []);
+    if (p.count > 0) {
+      if (!memo || memo.v.date !== date) await dbSet(`first:${dest}`, { date });
+      return { date, ...p };
+    }
+  }
+  return null;
+}
+
 // ---------- request handler ----------
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
@@ -718,13 +844,30 @@ Deno.serve(async (req) => {
       return json({ ok: true, did: todo.length, more: left.length > 0 });
     }
 
+    if (action === "warm") {
+      // keeps the first search of every departure town ready (the schedule calls this every few minutes; it never asks while Sava asks for a pause)
+      if (!(await limit("sava-warm", 30, 3600))) return json({ ok: false, error: "rate_limit" }, 429);
+      if (await isBlocked()) return json({ ok: true, skipped: "paused", retry: waitSeconds() });
+      let pick: string | null = null;
+      let oldest = -1;
+      for (const sc of Object.keys(DEST).filter((x) => x.endsWith(":antalya"))) {
+        const memo = await dbGet<{ date: string }>(`first:${sc}`);
+        const db = memo ? await dbGet<unknown>(`s:${sc}:${memo.v.date}:${FIXED_NIGHTS}:2:`) : null;
+        const age = db ? db.age : Number.MAX_SAFE_INTEGER;
+        if (age > oldest) {
+          oldest = age;
+          pick = sc;
+        }
+      }
+      if (!pick || oldest < 15 * 60_000) return json({ ok: true, skipped: "fresh" });
+      const f = await firstPayload(pick);
+      return json({ ok: true, warmed: pick, date: f?.date ?? null, count: f?.count ?? 0 });
+    }
+
     if (action === "first") {
       if (!(await limit(`sava-f:${ip}`, 20, 600))) return json({ ok: false, error: "rate_limit" }, 429);
-      for (const date of (await datesFor(dest)).slice(0, 4)) {
-        // Only 6 nights are offered (no search for the other nights).
-        const p = await searchPayload(dest, date, FIXED_NIGHTS, 2, []);
-        if (p.count > 0) return json({ ok: true, date, nights: FIXED_NIGHTS, nightsList: [FIXED_NIGHTS], ...p });
-      }
+      const f = await firstPayload(dest);
+      if (f) return json({ ok: true, nights: FIXED_NIGHTS, nightsList: [FIXED_NIGHTS], ...f });
       return json({ ok: true, date: null, nights: 0, nightsList: [], count: 0, hotels: [] });
     }
 
@@ -791,7 +934,7 @@ Deno.serve(async (req) => {
       const notes = String(b.notes ?? "").trim().slice(0, 500);
 
       // The price is taken again from Sava, never from the visitor's browser.
-      const rows = await hotelOffers(dest, date, nights, adults, ages, Math.floor(Number(b.hotelKey)));
+      const rows = await hotelOffers(dest, date, nights, adults, ages, Math.floor(Number(b.hotelKey)), true);
       const hotel = buildHotels(rows, adults, ages).find((h) => h.key === Number(b.hotelKey));
       const offer = hotel?.offers.find((o) => o.meal.toLowerCase() === fixMeal(String(b.meal ?? "")).toLowerCase() && o.room === String(b.room ?? ""));
       if (!hotel || !offer) return json({ ok: false, error: "offer_gone" }, 409);
@@ -838,7 +981,7 @@ Deno.serve(async (req) => {
     return json({ ok: false, error: "bad_action" }, 400);
   } catch (e) {
     console.error("sava-search", String(e));
-    if (isCaptcha(e)) return json({ ok: false, error: "busy" }, 503); // the page waits a little and asks again by itself
+    if (isCaptcha(e)) return json({ ok: false, error: "busy", retry: waitSeconds() }, 503); // the page waits a little and asks again by itself
     return json({ ok: false, error: "upstream" }, 502);
   }
 });

@@ -126,3 +126,12 @@ create table if not exists public.sava_dates (
   scanned_at timestamptz
 );
 alter table public.sava_dates enable row level security; -- no policies: only the edge function (service role) reads and writes it
+
+-- Shared memory of the function sava-search (added later): answers of searches (so the same search is not asked from Sava again) and the pause
+-- Sava asks for with its captcha (shared by all instances). Only the edge function (service role) uses them.
+create table if not exists public.sava_cache (key text primary key, payload jsonb not null, updated_at timestamptz not null default now());
+alter table public.sava_cache enable row level security;
+create table if not exists public.sava_block (id integer primary key default 1 check (id = 1), until timestamptz not null default now(), level integer not null default 0, updated_at timestamptz not null default now());
+alter table public.sava_block enable row level security;
+insert into public.sava_block (id) values (1) on conflict do nothing;
+-- Schedule "sava-warm" (every 7 minutes) calls sava-search {"action":"warm","from":"pr","dest":"antalya"}: keeps the first search of each departure town ready.

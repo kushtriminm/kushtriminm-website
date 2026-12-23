@@ -132,7 +132,7 @@ export default function SavaView({ initial = "antalya", partner }: { initial?: D
       if (!automatic) {
         setHotels(null);
         setUsed(null);
-        setError((e as Error).message === "rate_limit" ? t.limit : t.err);
+        setError((e as Error).message === "rate_limit" ? t.limit : (e as Error).message === "busy" ? t.busy : t.err);
       }
     } finally {
       if (id === latest.current) {

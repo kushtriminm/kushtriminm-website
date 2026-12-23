@@ -28,6 +28,7 @@ export const words = {
     errDates: "Nuk i ngarkuam dot datat. Provo përsëri.",
     err: "Kërkimi nuk u krye. Provo përsëri pas pak ose na shkruaj në WhatsApp.",
     limit: "Shumë kërkime në pak kohë. Provo pas pak minutash.",
+    busy: "Çmimet po përditësohen dhe sistemi është i zënë për momentin. Provo pas 2-3 minutash ose na shkruaj në WhatsApp.",
     found: "hotele të gjetura",
     foundOne: "hotel i gjetur",
     none: "Për këtë datë dhe këta persona nuk gjetëm hotele. Provo një datë tjetër ose na shkruaj.",
@@ -196,6 +197,7 @@ export const words = {
     errDates: "We could not load the dates. Please try again.",
     err: "The search failed. Try again in a moment or message us on WhatsApp.",
     limit: "Too many searches in a short time. Try again in a few minutes.",
+    busy: "Prices are being refreshed and the system is busy right now. Try again in 2-3 minutes or message us on WhatsApp.",
     found: "hotels found",
     foundOne: "hotel found",
     none: "We found no hotels for this date and these people. Try another date or message us.",
@@ -397,7 +399,10 @@ export async function call<T>(body: Record<string, unknown>, retries = 4): Promi
     } catch (e) {
       const busy = (e as Error).message === "busy" && ["search", "first", "hotel", "request"].includes(String(body.action));
       if (!busy || attempt >= retries) throw e;
-      await new Promise((res) => setTimeout(res, 25_000));
+      // the server says how long Sava asks us to wait: a short pause is waited out here, a long one is told to the visitor
+      const wait = Number((e as { data?: { retry?: number } }).data?.retry) || 25;
+      if (wait > 70) throw e;
+      await new Promise((res) => setTimeout(res, Math.min(Math.max(wait + 2, 8), 60) * 1000));
     }
   }
 }
