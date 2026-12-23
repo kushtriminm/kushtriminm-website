@@ -69,7 +69,7 @@ export function RequestForm({
       if (!p.firstName.trim() || !p.lastName.trim() || !p.birthDate || !p.passportNumber.trim()) return t.errTraveller;
       if (!/^[A-Za-z0-9]{5,20}$/.test(p.passportNumber.trim())) return t.errPassport;
       if (i < used.adults) {
-        if (ageOn(p.birthDate, used.date) < 18) return t.errAdultAge;
+        if (ageOn(p.birthDate, returnDate) < 12) return t.errAdultAge;
       } else if (ageOn(p.birthDate, returnDate) !== used.kids[i - used.adults]) return t.errChildAge;
     }
     if (!consent) return t.errConsent;

@@ -282,7 +282,7 @@ export default function SavaBar({
                           onChange={(e) => onKids(kids.map((a, j) => (j === k ? Number(e.target.value) : a)))}
                           className="mt-1 min-h-[42px] w-full rounded-xl border border-neutral-300 bg-white px-2 text-sm font-semibold normal-case text-neutral-900"
                         >
-                          {Array.from({ length: 18 }, (_, n) => (
+                          {Array.from({ length: 12 }, (_, n) => (
                             <option key={n} value={n}>{n} {t.years}</option>
                           ))}
                         </select>

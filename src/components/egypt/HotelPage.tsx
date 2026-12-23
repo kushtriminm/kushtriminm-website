@@ -147,8 +147,7 @@ export default function HotelPage({
       if (!p.firstName.trim() || !p.lastName.trim() || !p.birthDate || !p.passportNumber.trim()) return t.errTraveller;
       if (!/^[A-Za-z0-9]{5,20}$/.test(p.passportNumber.trim())) return t.errPassport;
       if (p.country === "OTHER" && !/^[A-Za-z]{2}$/.test(p.otherCountry.trim())) return t.errCountry;
-      const atDeparture = ageOn(p.birthDate, stay.departure);
-      if (p.type === "ADL" && atDeparture < 18) return t.errAdultAge;
+      if (p.type === "ADL" && ageOn(p.birthDate, returnDate) < 12) return t.errAdultAge;
       if (p.type === "CHD") {
         const atReturn = ageOn(p.birthDate, returnDate);
         if (p.age === null || atReturn !== p.age) return t.errChildAge;
