@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { BedDouble, CalendarDays, Check, Hotel as HotelIcon, Info, Loader2, MessageCircle, Plane, Users } from "lucide-react";
-import { ageOn, countries, day, field, labelClass, show, WHATSAPP } from "@/components/egypt/shared";
+import { BedDouble, CalendarDays, Check, Hotel as HotelIcon, Loader2, MessageCircle, Plane, Users } from "lucide-react";
+import { ageOn, countries, day, show, WHATSAPP } from "@/components/egypt/shared";
+import { FormCard, FormSection, SummaryBody, inputCls as field, labelCls as labelClass, submitCls, type SumRow } from "@/components/hotel-ui/kit";
 import { call, euro, mealLabel, nice, words, type SavaDest, type From, type Hotel, type Offer } from "./savaText";
 
 type T = (typeof words)["sq"];
@@ -10,7 +11,6 @@ type Used = { date: string; nights: number; adults: number; kids: number[]; dest
 type Person = { firstName: string; lastName: string; birthDate: string; passportNumber: string; country: string };
 const blank: Person = { firstName: "", lastName: "", birthDate: "", passportNumber: "", country: "XK" };
 
-const heading = "flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider text-white before:h-4 before:w-1 before:rounded-full before:bg-red-600";
 
 // The request of the visitor, under the offers of the hotel page (the same place and shape as the Egypt form).
 // It is a request, not a booking: Kushtrimi NM confirms the price and the seats first.
@@ -129,7 +129,7 @@ export function RequestForm({
     );
   }
 
-  const rows: { icon: typeof HotelIcon; label: string; value: string; sub?: string }[] = [
+  const rows: SumRow[] = [
     { icon: HotelIcon, label: t.sumHotel, value: `${nice(hotel.name)} ${"★".repeat(hotel.stars)}`, sub: `${nice(hotel.resort)}, ${t.dest[used.dest]}` },
     { icon: BedDouble, label: t.sumRoom, value: nice(offer.room), sub: mealLabel(offer.meal, lang) },
     { icon: CalendarDays, label: t.sumDates, value: `${show(used.date)} - ${show(returnDate)}`, sub: `${used.nights} ${t.nightsLabel}` },
@@ -137,129 +137,106 @@ export function RequestForm({
   ];
 
   return (
-    <form onSubmit={submit} className="rounded-3xl border border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black p-4 sm:p-8">
-      <h2 className="text-xl font-extrabold">{t.reqTitle}</h2>
-      <p className="mt-2 text-sm leading-relaxed text-gray-300">{t.reqIntro}</p>
-
-      {/* Summary: a plain card, one row for everything the request is about */}
-      <div className="mt-6 overflow-hidden rounded-2xl border border-white/10 bg-neutral-950">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-3 sm:px-5">
-          <p className="text-xs font-extrabold uppercase tracking-wider text-gray-300">{t.sentSummary}</p>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/10 px-3 py-1 text-[11px] font-bold text-amber-300">
-            <Info size={12} aria-hidden="true" /> {t.reqBadge}
-          </span>
-        </div>
-        <dl className="divide-y divide-white/5">
-          {rows.map((r) => (
-            <div key={r.label} className="flex items-start gap-3 px-4 py-3 sm:px-5">
-              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/5 text-red-500">
-                <r.icon size={16} aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <dt className="text-[11px] font-bold uppercase tracking-wider text-gray-500">{r.label}</dt>
-                <dd className="text-sm font-bold leading-snug text-white">{r.value}</dd>
-                {r.sub && <dd className="text-xs text-gray-400">{r.sub}</dd>}
-              </div>
-            </div>
-          ))}
-        </dl>
-        <div className="flex items-end justify-between gap-3 border-t border-white/10 bg-white/[0.04] px-4 py-4 sm:px-5">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">{t.total}</p>
-            <p className="text-3xl font-extrabold leading-none text-white">{euro(price)}</p>
-          </div>
-          <p className="flex items-center gap-1.5 text-right text-xs text-gray-400">
-            <Plane size={13} className="shrink-0 text-red-500" aria-hidden="true" /> {t.returnFlight}
-          </p>
-        </div>
-      </div>
-
-      {/* What happens next */}
-      <div className="mt-4">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-gray-500">{t.reqNext}</p>
+    <FormCard onSubmit={submit} title={t.reqTitle} intro={t.reqIntro}>
+      <FormSection n={1} title={t.sentSummary} hint={t.reqBadge}>
+        <SummaryBody
+          rows={rows}
+          priceText={euro(price)}
+          label={t.total}
+          aside={
+            <span className="inline-flex items-center gap-1.5">
+              <Plane size={13} className="text-red-500" aria-hidden="true" /> {t.returnFlight}
+            </span>
+          }
+        />
+        <p className="mt-4 text-[11px] font-bold uppercase tracking-[0.14em] text-neutral-500">{t.reqNext}</p>
         <ol className="mt-2 grid gap-2 sm:grid-cols-3">
-          {[t.step1, t.step2, t.step3].map((s, i) => (
-            <li key={s} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-xs font-semibold text-gray-200">
+          {[t.step1, t.step2, t.step3].map((st, i) => (
+            <li key={st} className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-xs font-semibold text-neutral-200">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-600 text-[11px] font-extrabold text-white">{i + 1}</span>
-              {s}
+              {st}
             </li>
           ))}
         </ol>
-      </div>
+      </FormSection>
 
-      {/* Contact */}
-      <h3 className={`mt-8 ${heading}`}>{t.contact}</h3>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <div className="sm:col-span-2">
-          <label className={labelClass} htmlFor="sv-name">{t.fullName}</label>
-          <input id="sv-name" value={name} onChange={(e) => setName(e.target.value)} onBlur={copyName} maxLength={80} autoComplete="name" className={field} required />
-        </div>
-        <div>
-          <label className={labelClass} htmlFor="sv-phone">{t.phone}</label>
-          <input id="sv-phone" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} autoComplete="tel" placeholder="+383 49 ..." className={field} required />
-          <p className="mt-1 text-[11px] text-gray-500">{t.contactHint}</p>
-        </div>
-        <div>
-          <label className={labelClass} htmlFor="sv-email">{t.email}</label>
-          <input id="sv-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={120} autoComplete="email" className={field} />
-        </div>
-      </div>
-
-      {/* Travellers */}
-      <h3 className={`mt-8 ${heading}`}>{t.travellers}</h3>
-      <p className="mt-1 text-xs text-gray-500">{t.passportHint}</p>
-      {people.map((p, i) => (
-        <div key={i} className="mt-4 rounded-2xl border border-white/10 bg-black/30 p-4">
-          <h4 className="text-sm font-extrabold">
-            {i < used.adults ? `${t.adult} ${i + 1}` : `${t.child} ${i - used.adults + 1} (${used.kids[i - used.adults]} ${t.years})`}
-          </h4>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className={labelClass} htmlFor={`sv-f-${i}`}>{t.firstName}</label>
-              <input id={`sv-f-${i}`} value={p.firstName} onChange={(e) => setPerson(i, { firstName: e.target.value })} maxLength={40} autoComplete="off" className={field} required />
-            </div>
-            <div>
-              <label className={labelClass} htmlFor={`sv-l-${i}`}>{t.lastName}</label>
-              <input id={`sv-l-${i}`} value={p.lastName} onChange={(e) => setPerson(i, { lastName: e.target.value })} maxLength={40} autoComplete="off" className={field} required />
-            </div>
-            <div>
-              <label className={labelClass} htmlFor={`sv-b-${i}`}>{t.birth}</label>
-              <input id={`sv-b-${i}`} type="date" value={p.birthDate} min="1900-01-01" max={used.date} onChange={(e) => setPerson(i, { birthDate: e.target.value })} className={field} required />
-            </div>
-            <div>
-              <label className={labelClass} htmlFor={`sv-p-${i}`}>{t.passport}</label>
-              <input id={`sv-p-${i}`} value={p.passportNumber} onChange={(e) => setPerson(i, { passportNumber: e.target.value })} maxLength={20} autoComplete="off" className={field} required />
-            </div>
-            <div className="sm:col-span-2">
-              <label className={labelClass} htmlFor={`sv-c-${i}`}>{t.country}</label>
-              <select id={`sv-c-${i}`} value={p.country} onChange={(e) => setPerson(i, { country: e.target.value })} className={field}>
-                {countries.map((c) => (
-                  <option key={c.code} value={c.code}>{c[lang]}</option>
-                ))}
-              </select>
-            </div>
+      <FormSection n={2} title={t.contact}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <label className={labelClass} htmlFor="sv-name">{t.fullName}</label>
+            <input id="sv-name" value={name} onChange={(e) => setName(e.target.value)} onBlur={copyName} maxLength={80} autoComplete="name" className={field} required />
+          </div>
+          <div>
+            <label className={labelClass} htmlFor="sv-phone">{t.phone}</label>
+            <input id="sv-phone" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} autoComplete="tel" placeholder="+383 49 ..." className={field} required />
+            <p className="mt-1 text-[11px] text-neutral-500">{t.contactHint}</p>
+          </div>
+          <div>
+            <label className={labelClass} htmlFor="sv-email">{t.email}</label>
+            <input id="sv-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={120} autoComplete="email" className={field} />
           </div>
         </div>
-      ))}
+      </FormSection>
 
-      <div className="mt-6">
-        <label className={labelClass} htmlFor="sv-notes">{t.notes}</label>
+      <FormSection n={3} title={t.travellers} hint={t.passportHint}>
+        <div className="space-y-4">
+          {people.map((p, i) => (
+            <div key={i} className="rounded-xl border border-white/10 bg-gradient-to-b from-white/[0.04] to-transparent p-4">
+              <h4 className="flex items-center gap-2 text-sm font-extrabold text-white">
+                <Users size={15} className="text-red-500" aria-hidden="true" />
+                {i < used.adults ? `${t.adult} ${i + 1}` : `${t.child} ${i - used.adults + 1} (${used.kids[i - used.adults]} ${t.years})`}
+              </h4>
+              <div className="mt-3 grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className={labelClass} htmlFor={`sv-f-${i}`}>{t.firstName}</label>
+                  <input id={`sv-f-${i}`} value={p.firstName} onChange={(e) => setPerson(i, { firstName: e.target.value })} maxLength={40} autoComplete="off" className={field} required />
+                </div>
+                <div>
+                  <label className={labelClass} htmlFor={`sv-l-${i}`}>{t.lastName}</label>
+                  <input id={`sv-l-${i}`} value={p.lastName} onChange={(e) => setPerson(i, { lastName: e.target.value })} maxLength={40} autoComplete="off" className={field} required />
+                </div>
+                <div>
+                  <label className={labelClass} htmlFor={`sv-b-${i}`}>{t.birth}</label>
+                  <input id={`sv-b-${i}`} type="date" value={p.birthDate} min="1900-01-01" max={used.date} onChange={(e) => setPerson(i, { birthDate: e.target.value })} className={field} required />
+                </div>
+                <div>
+                  <label className={labelClass} htmlFor={`sv-p-${i}`}>{t.passport}</label>
+                  <input id={`sv-p-${i}`} value={p.passportNumber} onChange={(e) => setPerson(i, { passportNumber: e.target.value })} maxLength={20} autoComplete="off" className={field} required />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className={labelClass} htmlFor={`sv-c-${i}`}>{t.country}</label>
+                  <select id={`sv-c-${i}`} value={p.country} onChange={(e) => setPerson(i, { country: e.target.value })} className={field}>
+                    {countries.map((c) => (
+                      <option key={c.code} value={c.code}>{c[lang]}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </FormSection>
+
+      <FormSection n={4} title={t.notes}>
+        <label className="sr-only" htmlFor="sv-notes">{t.notes}</label>
         <textarea id="sv-notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} rows={3} placeholder={t.notesHint} className={`${field} py-3`} />
-      </div>
+      </FormSection>
 
-      <label className="mt-5 flex cursor-pointer items-start gap-3 text-sm text-gray-300">
-        <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-red-600" />
-        <span>{t.consent}</span>
-      </label>
+      <FormSection n={5} title={lang === "sq" ? "Privatësia dhe pëlqimi" : "Privacy and consent"}>
+        <label className="flex cursor-pointer items-start gap-3 text-sm text-neutral-300">
+          <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-red-600" />
+          <span>{t.consent}</span>
+        </label>
+      </FormSection>
 
-      {error && <p role="alert" className="mt-4 text-sm font-medium text-red-400">{error}</p>}
+      {error && <p role="alert" className="mt-5 rounded-xl border border-red-600/40 bg-red-600/10 px-4 py-3 text-sm font-semibold text-red-300">{error}</p>}
 
-      <button type="submit" disabled={busy} className="mt-6 flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full bg-red-600 px-6 text-sm font-bold uppercase tracking-wide transition hover:bg-red-500 disabled:opacity-60">
+      <button type="submit" disabled={busy} className={`${submitCls} mt-5`}>
         {busy && <Loader2 size={18} className="animate-spin" aria-hidden="true" />}
         {busy ? t.sending : t.submit}
       </button>
-      <p className="mt-3 text-center text-xs leading-relaxed text-gray-400">{t.reqNote}</p>
-    </form>
+      <p className="mt-3 text-center text-xs leading-relaxed text-neutral-500">{t.reqNote}</p>
+    </FormCard>
   );
 }
 
