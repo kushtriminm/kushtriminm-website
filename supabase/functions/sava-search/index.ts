@@ -110,8 +110,8 @@ async function samo(query: string): Promise<string> {
       });
     } catch (e) {
       if (isCaptcha(e)) {
-        blockedUntil = Date.now() + 120_000;
-        console.error("sava captcha: cool-down 120 s");
+        blockedUntil = Date.now() + 45_000;
+        console.error("sava captcha: cool-down 45 s");
         throw e;
       }
       last = e;
@@ -794,6 +794,7 @@ Deno.serve(async (req) => {
     return json({ ok: false, error: "bad_action" }, 400);
   } catch (e) {
     console.error("sava-search", String(e));
+    if (isCaptcha(e)) return json({ ok: false, error: "busy" }, 503); // the page waits a little and asks again by itself
     return json({ ok: false, error: "upstream" }, 502);
   }
 });
