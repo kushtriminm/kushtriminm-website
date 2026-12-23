@@ -96,7 +96,7 @@ export default function PartnerView() {
   if (!sb || checking || !session) {
     return (
       <section className="px-5 pb-24 pt-36">
-        <div className="mx-auto max-w-md rounded-3xl border border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black p-6 sm:p-8">
+        <div className="mx-auto max-w-md rounded-3xl border border-[#303030] bg-[#171717] p-6 sm:p-8">
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-red-500">Partner</p>
           <h1 className="mt-2 text-2xl font-extrabold">{t.title}</h1>
           <p className="mt-2 text-sm leading-relaxed text-gray-300">{t.intro}</p>
@@ -218,7 +218,7 @@ function MyRequests({ partner, lang }: { partner: PartnerInfo; lang: "sq" | "en"
           {(rows ?? []).map((r) => {
             const com = Number(r.commission_eur ?? 0);
             return (
-              <li key={r.ref} className="rounded-2xl border border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black p-4">
+              <li key={r.ref} className="rounded-2xl border border-[#303030] bg-[#171717] p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-xs font-bold tracking-wider text-gray-400">{r.ref}</p>

@@ -296,10 +296,18 @@ async function hotelOffers(dest: string, date: string, nights: number, adults: n
 }
 
 // Groups the rows by hotel (cheapest first). With children only the rooms that include them are kept.
-function buildHotels(rows: ParsedRow[], ages: number[]): Hotel[] {
+function buildHotels(rows: ParsedRow[], adults: number, ages: number[]): Hotel[] {
   const byHotel = new Map<number, Hotel>();
   for (const r of rows) {
-    if (ages.length > 0 && !/CHD/i.test(r.offer.room)) continue;
+    // With children keep only the rooms that seat the whole group. Sava counts a teenager as an adult ("3 ADULTS + 1CHD"), and
+    // when every child counts as an adult the room has no "CHD" at all ("4 ADULTS"), so the head count decides, not the word CHD.
+    if (ages.length > 0) {
+      const a = r.offer.room.match(/(\d+)\s*AD/i);
+      if (a) {
+        const c = [...r.offer.room.matchAll(/(\d+)\s*CHD/gi)].reduce((s, m) => s + +m[1], 0);
+        if (+a[1] + c !== adults + ages.length) continue;
+      } else if (!/CHD/i.test(r.offer.room)) continue;
+    }
     let h = byHotel.get(r.key);
     if (!h) {
       h = { key: r.key, name: r.name, stars: r.stars, resort: r.resort, website: r.website, offers: [], from: r.offer.price, image: null };
@@ -359,10 +367,21 @@ function urlsIn(html: string, base: string): string[] {
   }
   for (const m of html.matchAll(/<(?:img|source|a)[^>]+(?:data-src|data-lazy-src|data-original|data-full|data-large|src|srcset|href)=["']([^"'\s,]+)/gi)) raw.push(m[1]);
   for (const m of html.matchAll(/url\(\s*["']?([^"')]+\.(?:jpe?g|webp|png))/gi)) raw.push(m[1]);
+  // pictures named inside scripts / JSON (often with escaped slashes)
+  for (const m of html.matchAll(/["'](https?:)?(?:\\?\/){1,2}[^"'\s<>]+?\.(?:jpe?g|webp)(?:\?[^"'\s<>]*)?["']/gi)) raw.push(m[0].slice(1, -1));
   const urls: string[] = [];
   for (const u of raw) {
-    const fixed = u.trim().replaceAll("&amp;", "&").replaceAll("\\", "/");
-    if (!/\.(jpe?g|webp|png)(\?|$)/i.test(fixed) || NOT_A_PHOTO.test(fixed)) continue;
+    let fixed = u.trim().replaceAll("&amp;", "&").replaceAll("\\", "/");
+    // a Next.js image proxy ("/_next/image?url=<original>&w=..."): ask for the original file
+    const nx = fixed.match(/\/_next\/image\?(?:[^"']*&)?url=([^&]+)/i);
+    if (nx) {
+      try {
+        fixed = decodeURIComponent(nx[1]);
+      } catch {
+        /* keep */
+      }
+    }
+    if (!/\.(jpe?g|webp|png)(\?|&|$)/i.test(fixed) || NOT_A_PHOTO.test(fixed)) continue;
     try {
       const abs = new URL(fixed.startsWith("//") ? `https:${fixed}` : /^[a-z0-9.-]+\.[a-z]{2,}\//i.test(fixed) ? `https://${fixed}` : fixed, base).toString();
       if (!urls.includes(abs)) urls.push(abs);
@@ -401,14 +420,14 @@ async function findPhotos(h: { hotel_key: number; website: string }): Promise<st
   }
   cands = [...new Set(cands)];
   cands.sort((a, b) => Number(LOOKS_MAIN.test(b)) - Number(LOOKS_MAIN.test(a)));
-  cands = cands.slice(0, 18);
+  cands = cands.slice(0, 40);
 
   type Got = { buf: Uint8Array; type: string; w: number; h: number; score: number };
   const got: Got[] = [];
   let next = 0;
   let relaxed = false; // second pass for sites whose pictures are smaller
   const worker = async () => {
-    while (next < cands.length) {
+    while (next < cands.length && got.length < 8) {
       const u = cands[next++];
       try {
         const img = await fetch(u, { headers: { "user-agent": UA, referer: home.url }, signal: AbortSignal.timeout(9000) });
@@ -419,7 +438,7 @@ async function findPhotos(h: { hotel_key: number; website: string }): Promise<st
         const d = dims(buf);
         if (!d || d.w < (relaxed ? 640 : 900) || d.h < (relaxed ? 400 : 520)) continue;
         const ratio = d.w / d.h;
-        if (ratio < (relaxed ? 1.2 : 1.25) || ratio > (relaxed ? 2.3 : 2.1)) continue; // tall pictures and thin banners are not hotel views
+        if (ratio < (relaxed ? 1.2 : 1.25) || ratio > (relaxed ? 2.9 : 2.1)) continue; // tall pictures and thin banners are not hotel views
         const png = /png/.test(type);
         const score = Math.min(d.w, 2400) / 2400 * 40 + (ratio >= 1.4 && ratio <= 1.8 ? 20 : 8) + (png ? -30 : 0) + (LOOKS_MAIN.test(u) ? 10 : 0) + Math.min(buf.length / 1_000_000, 1) * 10;
         got.push({ buf, type, w: d.w, h: d.h, score });
@@ -503,7 +522,7 @@ async function fillPhotos(hotels: { key: number; name: string; resort: string; w
 // The list of hotels of one search, with their photos (shared by "search" and "first").
 async function searchPayload(dest: string, date: string, nights: number, adults: number, ages: number[]) {
   const rows = await searchOffers(dest, date, nights, adults, ages);
-  const hotels = buildHotels(rows, ages);
+  const hotels = buildHotels(rows, adults, ages);
   const images = await fillPhotos(hotels.map((h) => ({ key: h.key, name: h.name, resort: h.resort, website: h.website })));
   return {
     count: hotels.length,
@@ -711,7 +730,7 @@ Deno.serve(async (req) => {
       if (!(nights >= 1 && nights <= 21) || !(adults >= 1 && adults <= 6) || ages.length > 4 || ages.some((a) => !(a >= 0 && a <= 17)) || !(key > 0)) {
         return json({ ok: false, error: "bad_input" }, 400);
       }
-      const hotel = buildHotels(await hotelOffers(dest, date, nights, adults, ages, key), ages).find((h) => h.key === key);
+      const hotel = buildHotels(await hotelOffers(dest, date, nights, adults, ages, key), adults, ages).find((h) => h.key === key);
       return json({ ok: true, offers: hotel ? hotel.offers.slice(0, 150) : [] });
     }
     if (action === "request") {
@@ -748,7 +767,7 @@ Deno.serve(async (req) => {
 
       // The price is taken again from Sava, never from the visitor's browser.
       const rows = await hotelOffers(dest, date, nights, adults, ages, Math.floor(Number(b.hotelKey)));
-      const hotel = buildHotels(rows, ages).find((h) => h.key === Number(b.hotelKey));
+      const hotel = buildHotels(rows, adults, ages).find((h) => h.key === Number(b.hotelKey));
       const offer = hotel?.offers.find((o) => o.meal.toLowerCase() === fixMeal(String(b.meal ?? "")).toLowerCase() && o.room === String(b.room ?? ""));
       if (!hotel || !offer) return json({ ok: false, error: "offer_gone" }, 409);
       if (Number(b.price) !== offer.price) return json({ ok: false, error: "price_changed", price: offer.price }, 409);

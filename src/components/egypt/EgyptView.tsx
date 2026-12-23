@@ -482,8 +482,7 @@ export default function EgyptView({ partner }: { partner?: PartnerInfo } = {}) {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/images/destinations/egypt/reef.jpg" alt="" className="h-full w-full object-cover object-[60%_55%]" />
           </motion.div>
-          <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/20 to-black" />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/10 to-transparent" />
+          <div className="absolute inset-0 bg-black/55" />
         </div>
         <div className="relative mx-auto max-w-6xl">
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-red-500">{partner ? `Partner · ${partner.name}` : t.eyebrow}</p>
@@ -582,9 +581,9 @@ export default function EgyptView({ partner }: { partner?: PartnerInfo } = {}) {
                     const boards = Array.from(new Set<string>(h.offers.map((o) => o.board as string)));
                     return (
                       <li key={h.hotelId}>
-                       <Tilt max={3} className="overflow-hidden rounded-3xl border border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black transition duration-300 hover:border-red-500">
+                       <Tilt max={3} className="overflow-hidden rounded-3xl border border-[#303030] bg-[#171717] transition duration-300 hover:border-[#D40000]">
                         <div className="grid sm:grid-cols-[16rem_1fr]">
-                          <div className="relative aspect-[16/10] bg-gradient-to-br from-neutral-800 to-neutral-950 sm:aspect-auto sm:min-h-[11rem]">
+                          <div className="relative aspect-[16/10] bg-[#202020] sm:aspect-auto sm:min-h-[11rem]">
                             {info.photo ? (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img src={info.photo} alt={info.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />

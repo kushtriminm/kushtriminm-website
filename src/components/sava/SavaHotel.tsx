@@ -92,7 +92,7 @@ export default function SavaHotel({
 
   const rooms = loading ? (
     <li className="flex items-center gap-2 px-3 py-4 text-sm text-neutral-400">
-      <Loader2 size={16} className="animate-spin" aria-hidden="true" /> {t.searching}
+      <Loader2 size={16} className="animate-spin" aria-hidden="true" /> {t.searchingRooms}
     </li>
   ) : sorted.length === 0 ? (
     <li className="px-3 py-4 text-sm text-neutral-300">{t.noOffers}</li>
@@ -147,7 +147,7 @@ export default function SavaHotel({
       roomsFoot={
         <>
           {!loading && sorted.length > 6 && (
-            <button type="button" onClick={() => setAll((v) => !v)} className="mt-4 min-h-[48px] w-full rounded-xl border border-white/20 px-5 text-sm font-bold text-white transition hover:bg-white hover:text-black">
+            <button type="button" onClick={() => setAll((v) => !v)} className="mt-4 min-h-[48px] w-full rounded-xl border border-[#303030] px-5 text-sm font-bold text-white transition hover:bg-white hover:text-black">
               {all ? t.fewerRooms : t.moreRooms(sorted.length)}
             </button>
           )}
@@ -173,6 +173,8 @@ export default function SavaHotel({
             offer={offer}
             price={price}
             used={used}
+            photo={photos[0] ?? null}
+            location={`${nice(hotel.resort)}, ${tags}`}
             onPrice={(v) => setFresh({ k: offerKey(offer), v })}
             onNewSearch={onNewSearch}
             onSent={(ref, p) => {

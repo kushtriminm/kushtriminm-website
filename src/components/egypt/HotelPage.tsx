@@ -5,7 +5,7 @@ import { BedDouble, Check, Loader2, MessageCircle, Users } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { supabase } from "@/lib/supabase";
 import { words as savaWords } from "@/components/sava/savaText";
-import { FormCard, FormSection, HotelLayout, OfferCard, SectionTitle, TripCard, inputCls as field, labelCls as labelClass, submitCls, surface, type Chip, type SumRow } from "@/components/hotel-ui/kit";
+import { BookingSummary, FormCard, FormSection, HotelLayout, OfferCard, SectionTitle, TripCard, inputCls as field, labelCls as labelClass, submitCls, surface, type Chip, type SumRow } from "@/components/hotel-ui/kit";
 import {
   WHATSAPP,
   ageOn,
@@ -90,7 +90,8 @@ export default function HotelPage({
     }
     return out;
   });
-  const [name, setName] = useState("");
+  const [first, setFirst] = useState("");
+  const [last, setLast] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [notes, setNotes] = useState("");
@@ -139,7 +140,7 @@ export default function HotelPage({
   }
 
   function check(): string {
-    if (name.trim().length < 2) return t.errName;
+    if (first.trim().length < 2 || last.trim().length < 2) return t.errName;
     if (phone.replace(/\D/g, "").length < 6) return t.errPhone;
     if (email.trim() && !/^\S+@\S+\.\S+$/.test(email.trim())) return t.errEmail;
     for (const p of people) {
@@ -167,7 +168,7 @@ export default function HotelPage({
     try {
       const { data, error: err } = await (partner ? partner.sb : supabase).rpc(partner ? "egypt_partner_request_create" : "egypt_request_create", {
         p_offer: offer.id,
-        p_lead: { name: name.trim(), phone: phone.trim(), email: email.trim() || null },
+        p_lead: { name: `${first.trim()} ${last.trim()}`, phone: phone.trim(), email: email.trim() || null },
         p_travellers: people.map((p) => ({
           type: p.type,
           ...(p.type === "ADL" ? { title: p.title } : {}),
@@ -216,7 +217,7 @@ export default function HotelPage({
     ];
     return (
       <section className="px-5 pb-20 pt-28 sm:pt-36">
-        <div className="mx-auto max-w-xl rounded-3xl border border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black p-6 text-center sm:p-9">
+        <div className="mx-auto max-w-xl rounded-3xl border border-[#303030] bg-[#171717] p-6 text-center sm:p-9">
           <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-green-600/20 text-green-400">
             <Check size={28} />
           </span>
@@ -228,7 +229,7 @@ export default function HotelPage({
                 : "The request was sent to Kushtrimi NM. We will let you know as soon as it is confirmed. You can follow the status under \"My requests\"."
               : t.doneText}
           </p>
-          <div className="mt-6 rounded-2xl border border-white/10 bg-black/40 p-4 text-left text-sm">
+          <div className="mt-6 rounded-2xl border border-[#303030] bg-[#202020] p-4 text-left text-sm">
             <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">{t.refLabel}</p>
             <p className="mt-1 text-2xl font-extrabold tracking-wider">{done.ref}</p>
             <p className="mt-3 font-bold">{info.name}</p>
@@ -320,7 +321,7 @@ export default function HotelPage({
           <SectionTitle>{t.facilities}</SectionTitle>
           <ul className="mt-4 flex flex-wrap gap-2">
             {(allFacs ? detail.facilities : detail.facilities.slice(0, 10)).map((f) => (
-              <li key={f} className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-neutral-200 transition hover:border-red-600/50">{f}</li>
+              <li key={f} className="rounded-full border border-[#303030] bg-[#202020] px-3 py-1.5 text-xs font-medium text-neutral-200 transition hover:border-[#D40000]">{f}</li>
             ))}
           </ul>
           {detail.facilities.length > 10 && (
@@ -334,12 +335,37 @@ export default function HotelPage({
   );
 
   const formNode = offer ? (
-    <FormCard onSubmit={submit} title={t.formTitle} intro={t.formIntro} lead={<><b className="text-white">{roomName(offer.room)}</b> · {board(offer.board)} · <b className="text-white">{euro(offer.price)}</b></>}>
+    <FormCard
+      onSubmit={submit}
+      title={t.formTitle}
+      intro={t.formIntro}
+      summary={
+        <BookingSummary
+          lang={lang}
+          info={{
+            thumb: photos[0] ?? null,
+            hotel: info.name,
+            location: info.city,
+            room: roomName(offer.room),
+            meal: board(offer.board),
+            dates: `${show(stay.departure)} - ${show(returnDate)}`,
+            nights: `${stay.nights} ${t.nightsLabel}`,
+            travellers: `${stay.travellers} ${t.people}`,
+            priceText: euro(offer.price),
+            perPersonText: `~${euro(offer.perPerson)} ${t.perPerson}`,
+          }}
+        />
+      }
+    >
       <FormSection n={1} title={t.contact}>
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="sm:col-span-2">
-            <label className={labelClass} htmlFor="eg-name">{t.fullName}</label>
-            <input id="eg-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="name" className={field} required />
+          <div>
+            <label className={labelClass} htmlFor="eg-first">{t.firstName}</label>
+            <input id="eg-first" value={first} onChange={(e) => setFirst(e.target.value)} maxLength={40} autoComplete="given-name" className={field} required />
+          </div>
+          <div>
+            <label className={labelClass} htmlFor="eg-last">{t.lastName}</label>
+            <input id="eg-last" value={last} onChange={(e) => setLast(e.target.value)} maxLength={40} autoComplete="family-name" className={field} required />
           </div>
           <div>
             <label className={labelClass} htmlFor="eg-phone">{t.phone}</label>
@@ -358,7 +384,7 @@ export default function HotelPage({
             const adultNo = people.slice(0, i + 1).filter((y) => y.type === "ADL").length;
             const childNo = people.slice(0, i + 1).filter((y) => y.type === "CHD").length;
             return (
-              <div key={i} className={i > 0 ? "border-t border-white/[0.06] pt-6" : ""}>
+              <div key={i} className={i > 0 ? "border-t border-[#303030] pt-6" : ""}>
                 <h4 className="flex items-center gap-2 text-sm font-extrabold text-white">
                   <Users size={15} className="text-red-500" aria-hidden="true" />
                   {p.type === "ADL" ? `${t.adult} ${adultNo}` : `${t.child} ${childNo} (${p.age} ${t.years})`}

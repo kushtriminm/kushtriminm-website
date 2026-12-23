@@ -76,21 +76,20 @@ export function FeaturedOffers({
                   <button
                     type="button"
                     onClick={() => onOpen(h.hotelId)}
-                    className="group flex h-full w-full flex-col overflow-hidden rounded-3xl border border-red-600/50 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black text-left transition duration-300 hover:border-red-500"
+                    className="group flex h-full w-full flex-col overflow-hidden rounded-3xl border border-[#303030] bg-[#171717] text-left transition duration-300 hover:border-[#D40000]"
                   >
-                    <span className="relative block aspect-[4/3] shrink-0 overflow-hidden bg-gradient-to-br from-neutral-800 to-neutral-950">
+                    <span className="relative block aspect-[4/3] shrink-0 overflow-hidden bg-[#202020]">
                       {info.photo && (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={info.photo} alt={info.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-110" />
                       )}
-                      <span className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/80 to-transparent" />
                       <span className="absolute left-3 top-3 flex items-center gap-0.5 rounded-full bg-black/60 px-2.5 py-1 text-amber-400 backdrop-blur">
                         {Array.from({ length: info.stars ?? 0 }, (_, k) => (
                           <Star key={k} size={11} fill="currentColor" />
                         ))}
                       </span>
                       {info.city && (
-                        <span className="absolute bottom-3 left-3 flex items-center gap-1 text-xs font-semibold text-white">
+                        <span className="absolute bottom-3 left-3 flex items-center gap-1 rounded-full bg-black/70 px-2.5 py-1 text-xs font-semibold text-white">
                           <MapPin size={12} /> {info.city}
                         </span>
                       )}
@@ -140,7 +139,7 @@ export function Activities({ t, lang }: { t: Labels; lang: Lang }) {
           {items.map((a, i) => (
             <Card key={a.title} i={i} className="w-[80%] shrink-0 snap-center sm:w-auto sm:shrink">
               <Tilt className="w-full rounded-3xl">
-              <div className="group flex h-full w-full flex-col overflow-hidden rounded-3xl border border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black transition duration-300 hover:border-red-500">
+              <div className="group flex h-full w-full flex-col overflow-hidden rounded-3xl border border-[#303030] bg-[#171717] transition duration-300 hover:border-[#D40000]">
               <div className="relative aspect-[4/3] overflow-hidden bg-neutral-800">
                 {a.image && <Image src={a.image} alt={a.title} fill sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" className="object-cover transition duration-700 group-hover:scale-110" />}
               </div>

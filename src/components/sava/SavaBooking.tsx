@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Check, Loader2, MessageCircle, Users } from "lucide-react";
 import { ageOn, countries, day, show, WHATSAPP } from "@/components/egypt/shared";
-import { FormCard, FormSection, inputCls as field, labelCls as labelClass, submitCls } from "@/components/hotel-ui/kit";
+import { BookingSummary, FormCard, FormSection, inputCls as field, labelCls as labelClass, submitCls } from "@/components/hotel-ui/kit";
 import { call, euro, mealLabel, nice, words, type SavaDest, type From, type Hotel, type Offer } from "./savaText";
 
 type T = (typeof words)["sq"];
@@ -21,6 +21,8 @@ export function RequestForm({
   offer,
   price,
   used,
+  photo,
+  location,
   onPrice,
   onNewSearch,
   onSent,
@@ -29,6 +31,8 @@ export function RequestForm({
   lang: "sq" | "en";
   hotel: Hotel;
   offer: Offer;
+  photo?: string | null;
+  location?: string | null;
   price: number; // the price shown: the one of the offer, or the fresh one after "price changed"
   used: Used;
   onPrice: (p: number) => void;
@@ -37,7 +41,8 @@ export function RequestForm({
 }) {
   const count = used.adults + used.kids.length;
   const returnDate = day(used.date, used.nights);
-  const [name, setName] = useState("");
+  const [first, setFirst] = useState("");
+  const [last, setLast] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [people, setPeople] = useState<Person[]>(() => Array.from({ length: count }, () => ({ ...blank })));
@@ -51,13 +56,12 @@ export function RequestForm({
 
   // The first traveller is usually the person who writes: the name is copied once, when the field is left.
   const copyName = () => {
-    const parts = name.trim().split(/\s+/);
-    if (parts.length < 2) return;
-    setPeople((p) => (p[0] && !p[0].firstName && !p[0].lastName ? p.map((x, j) => (j === 0 ? { ...x, firstName: parts[0], lastName: parts.slice(1).join(" ") } : x)) : p));
+    if (!first.trim() || !last.trim()) return;
+    setPeople((p) => (p[0] && !p[0].firstName && !p[0].lastName ? p.map((x, j) => (j === 0 ? { ...x, firstName: first.trim(), lastName: last.trim() } : x)) : p));
   };
 
   const check = (): string => {
-    if (name.trim().length < 2 || !name.trim().includes(" ")) return t.errName;
+    if (first.trim().length < 2 || last.trim().length < 2) return t.errName;
     if (!/^\+?[0-9 ()\-]{6,20}$/.test(phone.trim())) return t.errPhone;
     if (email.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) return t.errEmail;
     for (let i = 0; i < people.length; i++) {
@@ -93,7 +97,7 @@ export function RequestForm({
         room: offer.room,
         price,
         lang,
-        lead: { name: name.trim(), phone: phone.trim(), email: email.trim() || null },
+        lead: { name: `${first.trim()} ${last.trim()}`, phone: phone.trim(), email: email.trim() || null },
         travellers: people.map((p) => ({
           firstName: p.firstName.trim(),
           lastName: p.lastName.trim(),
@@ -120,9 +124,9 @@ export function RequestForm({
 
   if (gone) {
     return (
-      <div className="rounded-3xl border border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black p-6 sm:p-8">
-        <p className="text-sm text-amber-300">{t.errGone}</p>
-        <button type="button" onClick={onNewSearch} className="mt-5 min-h-[48px] rounded-full bg-red-600 px-6 text-sm font-bold text-white transition hover:bg-red-500">
+      <div className="rounded-3xl border border-[#303030] bg-[#171717] p-6 sm:p-8">
+        <p className="text-sm text-[#E5B94B]">{t.errGone}</p>
+        <button type="button" onClick={onNewSearch} className="mt-5 min-h-[48px] rounded-full bg-[#D40000] px-6 text-sm font-bold text-white transition hover:bg-[#b80000]">
           {t.search}
         </button>
       </div>
@@ -130,12 +134,37 @@ export function RequestForm({
   }
 
   return (
-    <FormCard onSubmit={submit} title={t.reqTitle} intro={t.reqIntro} lead={<><b className="text-white">{nice(offer.room)}</b> · {mealLabel(offer.meal, lang)} · <b className="text-white">{euro(price)}</b></>}>
+    <FormCard
+      onSubmit={submit}
+      title={t.reqTitle}
+      intro={t.reqIntro}
+      summary={
+        <BookingSummary
+          lang={lang}
+          info={{
+            thumb: photo ?? null,
+            hotel: nice(hotel.name),
+            location,
+            room: nice(offer.room),
+            meal: mealLabel(offer.meal, lang),
+            dates: `${show(used.date)} - ${show(returnDate)}`,
+            nights: `${used.nights} ${t.nightsLabel}`,
+            travellers: `${count} ${t.people}`,
+            priceText: euro(price),
+            perPersonText: `~${euro(Math.round(price / count))} ${lang === "sq" ? "për person" : "per person"}`,
+          }}
+        />
+      }
+    >
       <FormSection n={1} title={t.contact}>
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="sm:col-span-2">
-            <label className={labelClass} htmlFor="sv-name">{t.fullName}</label>
-            <input id="sv-name" value={name} onChange={(e) => setName(e.target.value)} onBlur={copyName} maxLength={80} autoComplete="name" className={field} required />
+          <div>
+            <label className={labelClass} htmlFor="sv-first">{t.firstName}</label>
+            <input id="sv-first" value={first} onChange={(e) => setFirst(e.target.value)} onBlur={copyName} maxLength={40} autoComplete="given-name" className={field} required />
+          </div>
+          <div>
+            <label className={labelClass} htmlFor="sv-last">{t.lastName}</label>
+            <input id="sv-last" value={last} onChange={(e) => setLast(e.target.value)} onBlur={copyName} maxLength={40} autoComplete="family-name" className={field} required />
           </div>
           <div>
             <label className={labelClass} htmlFor="sv-phone">{t.phone}</label>
@@ -152,7 +181,7 @@ export function RequestForm({
       <FormSection n={2} title={t.travellers} hint={t.passportHint}>
         <div className="space-y-6">
           {people.map((p, i) => (
-            <div key={i} className={i > 0 ? "border-t border-white/[0.06] pt-6" : ""}>
+            <div key={i} className={i > 0 ? "border-t border-[#303030] pt-6" : ""}>
               <h4 className="flex items-center gap-2 text-sm font-extrabold text-white">
                 <Users size={15} className="text-red-500" aria-hidden="true" />
                 {i < used.adults ? `${t.adult} ${i + 1}` : `${t.child} ${i - used.adults + 1} (${used.kids[i - used.adults]} ${t.years})`}
@@ -241,13 +270,13 @@ export function SentCard({
   ];
   return (
     <section className="px-5 pb-20 pt-28 sm:pt-36">
-      <div className="mx-auto max-w-xl rounded-3xl border border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black p-6 text-center sm:p-9">
+      <div className="mx-auto max-w-xl rounded-3xl border border-[#303030] bg-[#171717] p-6 text-center sm:p-9">
         <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-green-600/20 text-green-400">
           <Check size={28} aria-hidden="true" />
         </span>
         <h1 className="mt-5 text-2xl font-extrabold">{t.doneTitle}</h1>
         <p className="mt-3 text-sm leading-relaxed text-gray-300">{t.doneText}</p>
-        <div className="mt-6 rounded-2xl border border-white/10 bg-black/40 p-4 text-left text-sm">
+        <div className="mt-6 rounded-2xl border border-[#303030] bg-[#202020] p-4 text-left text-sm">
           <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">{t.refLabel}</p>
           <p className="mt-1 text-2xl font-extrabold tracking-wider">{sent.ref}</p>
           <p className="mt-3 font-bold">{nice(hotel.name)}</p>

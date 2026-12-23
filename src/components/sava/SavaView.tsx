@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { MapPin, Plane, SlidersHorizontal, Star, X } from "lucide-react";
+import { BedDouble, MapPin, Plane, SlidersHorizontal, Star, X } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import Tilt from "@/components/ui/Tilt";
 import { Check, Group, PriceSlider } from "@/components/egypt/Filters";
@@ -404,8 +404,7 @@ export default function SavaView({ initial = "antalya", partner }: { initial?: D
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/images/destinations/antalya/hero.jpg" alt="" className="h-full w-full object-cover object-[50%_55%]" />
           </motion.div>
-          <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/25 to-black" />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/10 to-transparent" />
+          <div className="absolute inset-0 bg-black/55" />
         </div>
         <div className="relative mx-auto max-w-6xl">
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-red-500">{t.heroEyebrow}</p>
@@ -467,22 +466,21 @@ export default function SavaView({ initial = "antalya", partner }: { initial?: D
                       <button
                         type="button"
                         onClick={() => openFeatured(h)}
-                        className="group flex h-full w-full flex-col overflow-hidden rounded-3xl border border-red-600/50 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black text-left transition duration-300 hover:border-red-500"
+                        className="group flex h-full w-full flex-col overflow-hidden rounded-3xl border border-[#303030] bg-[#171717] text-left transition duration-300 hover:border-[#D40000]"
                       >
-                        <span className="relative block aspect-[4/3] shrink-0 overflow-hidden bg-gradient-to-br from-neutral-800 to-neutral-950">
+                        <span className="relative block aspect-[4/3] shrink-0 overflow-hidden bg-[#202020]">
                           {h.image ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img src={h.image} alt={nice(h.name)} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-110" />
                           ) : (
                             <span className="absolute inset-0 flex items-center justify-center text-xs text-gray-500">{t.noPhoto}</span>
                           )}
-                          <span className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/80 to-transparent" />
                           <span className="absolute left-3 top-3 flex items-center gap-0.5 rounded-full bg-black/60 px-2.5 py-1 text-amber-400 backdrop-blur">
                             {Array.from({ length: h.stars }, (_, k) => (
                               <Star key={k} size={11} fill="currentColor" />
                             ))}
                           </span>
-                          <span className="absolute bottom-3 left-3 flex items-center gap-1 text-xs font-semibold text-white">
+                          <span className="absolute bottom-3 left-3 flex items-center gap-1 rounded-full bg-black/70 px-2.5 py-1 text-xs font-semibold text-white">
                             <MapPin size={12} /> {nice(h.resort)}
                           </span>
                         </span>
@@ -555,9 +553,9 @@ export default function SavaView({ initial = "antalya", partner }: { initial?: D
                         const top = h.offers[0];
                         return (
                           <li key={h.key}>
-                            <Tilt max={3} className="overflow-hidden rounded-3xl border border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black transition duration-300 hover:border-red-500">
+                            <Tilt max={3} className="overflow-hidden rounded-3xl border border-[#303030] bg-[#171717] transition duration-300 hover:border-[#D40000]">
                               <div className="grid sm:grid-cols-[16rem_1fr]">
-                                <div className="relative aspect-[16/10] bg-gradient-to-br from-neutral-800 to-neutral-950 sm:aspect-auto sm:min-h-[11rem]">
+                                <div className="relative aspect-[16/10] bg-[#202020] sm:aspect-auto sm:min-h-[11rem]">
                                   {h.image ? (
                                     // eslint-disable-next-line @next/next/no-img-element
                                     <img src={h.image} alt={nice(h.name)} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
@@ -593,7 +591,7 @@ export default function SavaView({ initial = "antalya", partner }: { initial?: D
                                     ))}
                                   </div>
                                   <p className="mt-3 flex items-center gap-1.5 text-xs text-gray-400">
-                                    <Plane size={13} /> {t.flightFrom[used.from]} + hotel
+                                    <BedDouble size={13} className="shrink-0" /> {nice(top.room)}
                                   </p>
                                   {top.seats === "F" && <p className="mt-1 text-xs text-amber-400">{t.fewSeats}</p>}
                                   <button
