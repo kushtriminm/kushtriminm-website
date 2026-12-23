@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { BedDouble, CalendarDays, Check, Hotel as HotelIcon, Loader2, MessageCircle, Plane, Users } from "lucide-react";
+import { Check, Loader2, MessageCircle, Users } from "lucide-react";
 import { ageOn, countries, day, show, WHATSAPP } from "@/components/egypt/shared";
-import { FormCard, FormSection, SummaryBody, inputCls as field, labelCls as labelClass, submitCls, type SumRow } from "@/components/hotel-ui/kit";
+import { FormCard, FormSection, inputCls as field, labelCls as labelClass, submitCls } from "@/components/hotel-ui/kit";
 import { call, euro, mealLabel, nice, words, type SavaDest, type From, type Hotel, type Offer } from "./savaText";
 
 type T = (typeof words)["sq"];
@@ -129,38 +129,9 @@ export function RequestForm({
     );
   }
 
-  const rows: SumRow[] = [
-    { icon: HotelIcon, label: t.sumHotel, value: `${nice(hotel.name)} ${"★".repeat(hotel.stars)}`, sub: `${nice(hotel.resort)}, ${t.dest[used.dest]}` },
-    { icon: BedDouble, label: t.sumRoom, value: nice(offer.room), sub: mealLabel(offer.meal, lang) },
-    { icon: CalendarDays, label: t.sumDates, value: `${show(used.date)} - ${show(returnDate)}`, sub: `${used.nights} ${t.nightsLabel}` },
-    { icon: Users, label: t.sumPeople, value: `${count} ${t.people}`, sub: `${t.flightFrom[used.from]} + hotel` },
-  ];
-
   return (
-    <FormCard onSubmit={submit} title={t.reqTitle} intro={t.reqIntro}>
-      <FormSection n={1} title={t.sentSummary} hint={t.reqBadge}>
-        <SummaryBody
-          rows={rows}
-          priceText={euro(price)}
-          label={t.total}
-          aside={
-            <span className="inline-flex items-center gap-1.5">
-              <Plane size={13} className="text-red-500" aria-hidden="true" /> {t.returnFlight}
-            </span>
-          }
-        />
-        <p className="mt-4 text-[11px] font-bold uppercase tracking-[0.14em] text-neutral-500">{t.reqNext}</p>
-        <ol className="mt-2 grid gap-2 sm:grid-cols-3">
-          {[t.step1, t.step2, t.step3].map((st, i) => (
-            <li key={st} className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-xs font-semibold text-neutral-200">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-600 text-[11px] font-extrabold text-white">{i + 1}</span>
-              {st}
-            </li>
-          ))}
-        </ol>
-      </FormSection>
-
-      <FormSection n={2} title={t.contact}>
+    <FormCard onSubmit={submit} title={t.reqTitle} intro={t.reqIntro} lead={<><b className="text-white">{nice(offer.room)}</b> · {mealLabel(offer.meal, lang)} · <b className="text-white">{euro(price)}</b></>}>
+      <FormSection n={1} title={t.contact}>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <label className={labelClass} htmlFor="sv-name">{t.fullName}</label>
@@ -178,10 +149,10 @@ export function RequestForm({
         </div>
       </FormSection>
 
-      <FormSection n={3} title={t.travellers} hint={t.passportHint}>
-        <div className="space-y-4">
+      <FormSection n={2} title={t.travellers} hint={t.passportHint}>
+        <div className="space-y-6">
           {people.map((p, i) => (
-            <div key={i} className="rounded-xl border border-white/10 bg-gradient-to-b from-white/[0.04] to-transparent p-4">
+            <div key={i} className={i > 0 ? "border-t border-white/[0.06] pt-6" : ""}>
               <h4 className="flex items-center gap-2 text-sm font-extrabold text-white">
                 <Users size={15} className="text-red-500" aria-hidden="true" />
                 {i < used.adults ? `${t.adult} ${i + 1}` : `${t.child} ${i - used.adults + 1} (${used.kids[i - used.adults]} ${t.years})`}
@@ -217,12 +188,12 @@ export function RequestForm({
         </div>
       </FormSection>
 
-      <FormSection n={4} title={t.notes}>
+      <FormSection n={3} title={t.notes}>
         <label className="sr-only" htmlFor="sv-notes">{t.notes}</label>
         <textarea id="sv-notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} rows={3} placeholder={t.notesHint} className={`${field} py-3`} />
       </FormSection>
 
-      <FormSection n={5} title={lang === "sq" ? "Privatësia dhe pëlqimi" : "Privacy and consent"}>
+      <FormSection n={4} title={lang === "sq" ? "Privatësia dhe pëlqimi" : "Privacy and consent"}>
         <label className="flex cursor-pointer items-start gap-3 text-sm text-neutral-300">
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-red-600" />
           <span>{t.consent}</span>

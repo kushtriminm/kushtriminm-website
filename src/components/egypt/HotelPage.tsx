@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { BedDouble, CalendarDays, Check, Hotel as HotelIcon, Loader2, MessageCircle, Plane, Users } from "lucide-react";
+import { BedDouble, Check, Loader2, MessageCircle, Users } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { supabase } from "@/lib/supabase";
 import { words as savaWords } from "@/components/sava/savaText";
-import { FormCard, FormSection, HotelLayout, OfferCard, SectionTitle, SummaryBody, inputCls as field, labelCls as labelClass, submitCls, surface, ui, type Chip, type SumRow } from "@/components/hotel-ui/kit";
+import { FormCard, FormSection, HotelLayout, OfferCard, SectionTitle, TripCard, inputCls as field, labelCls as labelClass, submitCls, surface, type Chip, type SumRow } from "@/components/hotel-ui/kit";
 import {
   WHATSAPP,
   ageOn,
@@ -263,12 +263,8 @@ export default function HotelPage({
 
   const cheapest = sorted[0];
   const shown = offer ?? cheapest;
-  const sumRows: SumRow[] = [
-    { icon: HotelIcon, label: x.sumHotel, value: info.name, sub: info.city ?? "" },
-    ...(offer ? [{ icon: BedDouble, label: x.sumRoom, value: roomName(offer.room), sub: board(offer.board) }] : []),
-    { icon: CalendarDays, label: x.sumDates, value: `${show(stay.departure)} - ${show(returnDate)}`, sub: `${stay.nights} ${x.nightsLabel}` },
-    { icon: Users, label: x.sumPeople, value: `${stay.travellers} ${t.people}`, sub: "" },
-  ];
+  // The side card only names the chosen room: the hotel is in the title and the dates are in "your trip".
+  const sumRows: SumRow[] = offer ? [{ icon: BedDouble, label: x.sumRoom, value: roomName(offer.room), sub: board(offer.board) }] : [];
 
   const rooms = sorted.map((o) => {
     const c = cancellation(o);
@@ -288,6 +284,7 @@ export default function HotelPage({
         perPersonText={`~${euro(o.perPerson)} ${t.perPerson}`}
         chips={chips}
         note={c}
+        thumb={photos[0] ?? null}
         selected={o.id === offerId}
         onSelect={() => choose(o)}
       />
@@ -296,34 +293,16 @@ export default function HotelPage({
 
   const details = (
     <>
-      {/* The trip */}
-      <div className={`${surface} p-5 sm:p-6`}>
-        <SectionTitle>{t.yourTrip}</SectionTitle>
-        <p className="mt-3 text-sm text-neutral-300">{partyText}</p>
-        <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-          {out && (
-            <li className="flex items-start gap-3 rounded-xl border border-white/10 bg-black/30 p-3.5 text-sm">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-600/10 text-red-500 ring-1 ring-red-600/20"><Plane size={16} /></span>
-              <span>
-                <b className="block text-white">{t.outbound}</b>
-                <span className="text-neutral-300">{show(out.date ?? stay.departure)} · {out.flightNo}</span>
-                <span className="block text-neutral-400">{out.departTime} {out.from} → {out.arriveTime} {out.to}</span>
-              </span>
-            </li>
-          )}
-          {back && (
-            <li className="flex items-start gap-3 rounded-xl border border-white/10 bg-black/30 p-3.5 text-sm">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-600/10 text-red-500 ring-1 ring-red-600/20"><Plane size={16} className="rotate-180" /></span>
-              <span>
-                <b className="block text-white">{t.inbound}</b>
-                <span className="text-neutral-300">{show(back.date ?? returnDate)} · {back.flightNo}</span>
-                <span className="block text-neutral-400">{back.departTime} {back.from} → {back.arriveTime} {back.to}</span>
-              </span>
-            </li>
-          )}
-        </ul>
-        <p className="mt-4 text-xs leading-relaxed text-neutral-500">{t.skopje}</p>
-      </div>
+      <TripCard
+        lang={lang}
+        title={t.yourTrip}
+        line={partyText}
+        legs={[
+          ...(out ? [{ label: t.outbound, date: show(out.date ?? stay.departure), time: out.departTime, route: `${out.from} → ${out.to}`, extra: out.flightNo }] : []),
+          ...(back ? [{ label: t.inbound, date: show(back.date ?? returnDate), time: back.departTime, route: `${back.from} → ${back.to}`, extra: back.flightNo, back: true }] : []),
+        ]}
+        foot={t.skopje}
+      />
 
       {text && (
         <div className={`${surface} p-5 sm:p-6`}>
@@ -355,30 +334,8 @@ export default function HotelPage({
   );
 
   const formNode = offer ? (
-    <FormCard onSubmit={submit} title={t.formTitle} intro={t.formIntro}>
-      <FormSection n={1} title={x.sentSummary} hint={x.reqBadge}>
-        <SummaryBody
-          rows={[
-            { icon: HotelIcon, label: x.sumHotel, value: info.name, sub: info.city ?? "" },
-            { icon: BedDouble, label: x.sumRoom, value: roomName(offer.room), sub: board(offer.board) },
-            { icon: CalendarDays, label: x.sumDates, value: `${show(stay.departure)} - ${show(returnDate)}`, sub: `${stay.nights} ${x.nightsLabel}` },
-            { icon: Users, label: x.sumPeople, value: `${stay.travellers} ${t.people}`, sub: "" },
-          ]}
-          priceText={euro(offer.price)}
-          label={t.total}
-          aside={<span className="inline-flex items-center gap-1.5"><Plane size={13} className="text-red-500" aria-hidden="true" /> {x.returnFlight}</span>}
-        />
-        <ol className="mt-4 grid gap-2 sm:grid-cols-3">
-          {[x.step1, x.step2, x.step3].map((st, i) => (
-            <li key={st} className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-xs font-semibold text-neutral-200">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-600 text-[11px] font-extrabold text-white">{i + 1}</span>
-              {st}
-            </li>
-          ))}
-        </ol>
-      </FormSection>
-
-      <FormSection n={2} title={t.contact}>
+    <FormCard onSubmit={submit} title={t.formTitle} intro={t.formIntro} lead={<><b className="text-white">{roomName(offer.room)}</b> · {board(offer.board)} · <b className="text-white">{euro(offer.price)}</b></>}>
+      <FormSection n={1} title={t.contact}>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <label className={labelClass} htmlFor="eg-name">{t.fullName}</label>
@@ -395,13 +352,13 @@ export default function HotelPage({
         </div>
       </FormSection>
 
-      <FormSection n={3} title={x.travellers} hint={x.passportHint}>
-        <div className="space-y-4">
+      <FormSection n={2} title={x.travellers} hint={x.passportHint}>
+        <div className="space-y-6">
           {people.map((p, i) => {
             const adultNo = people.slice(0, i + 1).filter((y) => y.type === "ADL").length;
             const childNo = people.slice(0, i + 1).filter((y) => y.type === "CHD").length;
             return (
-              <div key={i} className="rounded-xl border border-white/10 bg-gradient-to-b from-white/[0.04] to-transparent p-4">
+              <div key={i} className={i > 0 ? "border-t border-white/[0.06] pt-6" : ""}>
                 <h4 className="flex items-center gap-2 text-sm font-extrabold text-white">
                   <Users size={15} className="text-red-500" aria-hidden="true" />
                   {p.type === "ADL" ? `${t.adult} ${adultNo}` : `${t.child} ${childNo} (${p.age} ${t.years})`}
@@ -455,12 +412,12 @@ export default function HotelPage({
         </div>
       </FormSection>
 
-      <FormSection n={4} title={t.notes}>
+      <FormSection n={3} title={t.notes}>
         <label className="sr-only" htmlFor="eg-notes">{t.notes}</label>
         <textarea id="eg-notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} rows={3} placeholder={t.notesHint} className={`${field} py-3`} />
       </FormSection>
 
-      <FormSection n={5} title={lang === "sq" ? "Privatësia dhe pëlqimi" : "Privacy and consent"}>
+      <FormSection n={4} title={lang === "sq" ? "Privatësia dhe pëlqimi" : "Privacy and consent"}>
         <label className="flex cursor-pointer items-start gap-3 text-sm text-neutral-300">
           <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-red-600" />
           <span>{t.consent}</span>

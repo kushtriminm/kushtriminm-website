@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BedDouble, CalendarDays, Hotel as HotelIcon, Loader2, Plane, Users } from "lucide-react";
+import { BedDouble, Loader2 } from "lucide-react";
 import { day, show } from "@/components/egypt/shared";
-import { HotelLayout, OfferCard, SectionTitle, surface, type Chip, type SumRow } from "@/components/hotel-ui/kit";
+import { HotelLayout, OfferCard, TripCard, type Chip, type SumRow } from "@/components/hotel-ui/kit";
 import { RequestForm, SentCard } from "./SavaBooking";
 import { call, euro, mealKey, mealLabel, nice, tidyOffers, words, type SavaDest, type From, type Hotel, type Offer } from "./savaText";
 
@@ -87,19 +87,15 @@ export default function SavaHotel({
   const cheapest = sorted[0];
   const shown = offer ?? cheapest;
   const perText = (v: number) => `~${euro(Math.round(v / count))} ${lang === "sq" ? "për person" : "per person"}`;
-  const sumRows: SumRow[] = [
-    { icon: HotelIcon, label: t.sumHotel, value: nice(hotel.name), sub: `${nice(hotel.resort)}, ${t.dest[used.dest]}` },
-    ...(offer ? [{ icon: BedDouble, label: t.sumRoom, value: nice(offer.room), sub: mealLabel(offer.meal, lang) }] : []),
-    { icon: CalendarDays, label: t.sumDates, value: `${show(used.date)} - ${show(returnDate)}`, sub: `${used.nights} ${t.nightsLabel}` },
-    { icon: Users, label: t.sumPeople, value: `${count} ${t.people}`, sub: `${t.flightFrom[used.from]} + hotel` },
-  ];
+  // The side card only names the chosen room: the hotel is in the title and the dates are in "your trip".
+  const sumRows: SumRow[] = offer ? [{ icon: BedDouble, label: t.sumRoom, value: nice(offer.room), sub: mealLabel(offer.meal, lang) }] : [];
 
   const rooms = loading ? (
-    <li className="flex items-center gap-2 text-sm text-neutral-400">
+    <li className="flex items-center gap-2 px-3 py-4 text-sm text-neutral-400">
       <Loader2 size={16} className="animate-spin" aria-hidden="true" /> {t.searching}
     </li>
   ) : sorted.length === 0 ? (
-    <li className="rounded-2xl border border-white/10 bg-neutral-900 p-4 text-sm text-neutral-300">{t.noOffers}</li>
+    <li className="px-3 py-4 text-sm text-neutral-300">{t.noOffers}</li>
   ) : (
     shownOffers.map((o) => {
       const chips: Chip[] = [
@@ -115,6 +111,7 @@ export default function SavaHotel({
           priceText={euro(o.price)}
           perPersonText={perText(o.price)}
           chips={chips}
+          thumb={photos[0] ?? null}
           selected={offerKey(o) === chosen}
           onSelect={() => choose(o)}
         />
@@ -123,31 +120,16 @@ export default function SavaHotel({
   );
 
   const details = (
-    <div className={`${surface} p-5 sm:p-6`}>
-      <SectionTitle>{t.yourTrip}</SectionTitle>
-      <p className="mt-3 text-sm text-neutral-300">
-        {count} {t.people} · {used.nights} {t.nightsLabel} · {show(used.date)} - {show(returnDate)}
-      </p>
-      <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-        <li className="flex items-start gap-3 rounded-xl border border-white/10 bg-black/30 p-3.5 text-sm">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-600/10 text-red-500 ring-1 ring-red-600/20"><Plane size={16} aria-hidden="true" /></span>
-          <span>
-            <b className="block text-white">{t.outbound}</b>
-            <span className="text-neutral-300">{show(used.date)}{flightTime ? ` · ${flightTime}` : ""}</span>
-            <span className="block text-neutral-400">{t.froms[used.from]} → {tags}</span>
-          </span>
-        </li>
-        <li className="flex items-start gap-3 rounded-xl border border-white/10 bg-black/30 p-3.5 text-sm">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-600/10 text-red-500 ring-1 ring-red-600/20"><Plane size={16} className="rotate-180" aria-hidden="true" /></span>
-          <span>
-            <b className="block text-white">{t.inbound}</b>
-            <span className="text-neutral-300">{show(returnDate)}</span>
-            <span className="block text-neutral-400">{tags} → {t.froms[used.from]}</span>
-          </span>
-        </li>
-      </ul>
-      <p className="mt-4 text-xs leading-relaxed text-neutral-500">{t.includes}</p>
-    </div>
+    <TripCard
+      lang={lang}
+      title={t.yourTrip}
+      line={`${count} ${t.people} · ${used.nights} ${t.nightsLabel} · ${show(used.date)} - ${show(returnDate)}`}
+      legs={[
+        { label: t.outbound, date: show(used.date), time: flightTime || undefined, route: `${t.froms[used.from]} → ${tags}` },
+        { label: t.inbound, date: show(returnDate), route: `${tags} → ${t.froms[used.from]}`, back: true },
+      ]}
+      foot={t.includes}
+    />
   );
 
   return (

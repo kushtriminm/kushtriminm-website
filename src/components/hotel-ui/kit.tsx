@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode, type RefObject } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, Images, Info, MapPin, ShieldCheck, Star, X, type LucideIcon } from "lucide-react";
+import { ArrowLeft, BedDouble, Check, ChevronDown, ChevronLeft, ChevronRight, Images, Info, MapPin, Plane, ShieldCheck, Star, X, type LucideIcon } from "lucide-react";
 
 // The look of the hotel page and of the reservation request: "premium dark". Used by the Egypt hotel page and the Antalya / Bodrum
 // hotel page, so that both look the same. Nothing here touches prices, dates or the booking: the pages pass in what they already have.
@@ -27,6 +27,7 @@ export const ui = {
     choose: "Zgjidh",
     chosen: "E zgjedhur",
     step: "Hapi",
+    toggle: "Shfaq ose fshih",
   },
   en: {
     viewAll: "View all photos",
@@ -47,15 +48,19 @@ export const ui = {
     choose: "Choose",
     chosen: "Selected",
     step: "Step",
+    toggle: "Show or hide",
   },
 };
 type U = (typeof ui)["sq"];
 
 // ---------- surfaces and form fields ----------
 export const surface =
-  "relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-[#202020] to-[#121212] shadow-[0_14px_40px_-16px_rgba(0,0,0,0.9)] before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-red-600/70 before:to-transparent";
+  "relative overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-b from-[#242424] to-[#151515] shadow-[0_14px_40px_-18px_rgba(0,0,0,0.9)]";
+// the room list: a darker, black-to-charcoal container
+const roomsSurface =
+  "relative overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-br from-[#0b0b0b] via-[#151515] to-[#242424] shadow-[0_14px_40px_-18px_rgba(0,0,0,0.9)]";
 export const inputCls =
-  "min-h-[50px] w-full rounded-xl border border-white/15 bg-[#0c0c0c] px-3.5 text-base text-white outline-none transition duration-200 placeholder:text-neutral-600 hover:border-white/30 focus:border-red-600 focus:bg-black focus:ring-4 focus:ring-red-600/20";
+  "min-h-[50px] w-full rounded-xl border border-white/10 bg-black/40 px-3.5 text-base text-white outline-none transition duration-200 placeholder:text-neutral-600 hover:border-white/25 focus:border-red-600 focus:bg-black/60 focus:ring-4 focus:ring-red-600/15";
 export const labelCls = "mb-1.5 block text-[11px] font-bold uppercase tracking-[0.12em] text-neutral-400";
 
 export function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
@@ -203,6 +208,7 @@ export function OfferCard({
   perPersonText,
   chips,
   note,
+  thumb,
   selected,
   onSelect,
   lang,
@@ -213,6 +219,7 @@ export function OfferCard({
   perPersonText: string;
   chips: Chip[];
   note?: string | null;
+  thumb?: string | null;
   selected: boolean;
   onSelect: () => void;
   lang: "sq" | "en";
@@ -220,41 +227,101 @@ export function OfferCard({
   const t = ui[lang];
   return (
     <li
-      className={`${surface} p-4 transition duration-300 hover:-translate-y-0.5 hover:border-white/25 sm:p-5 ${selected ? "!border-red-600 shadow-[0_0_0_1px_#D40000,0_18px_48px_-14px_rgba(212,0,0,0.5)]" : ""}`}
+      className={`rounded-xl border p-3 transition duration-300 sm:p-3.5 ${
+        selected ? "border-red-600/70 bg-gradient-to-r from-red-950/30 to-transparent" : "border-white/[0.06] bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.04]"
+      }`}
     >
-      <div className="flex items-start gap-3">
-        <span className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition ${selected ? "border-red-600 bg-red-600 text-white" : "border-white/30"}`} aria-hidden="true">
-          {selected && <Check size={12} strokeWidth={3.5} />}
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="font-extrabold leading-snug text-white">{title}</p>
-          <p className="mt-0.5 text-sm text-neutral-400">{sub}</p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <span className="relative h-14 w-[72px] shrink-0 overflow-hidden rounded-lg border border-white/10 bg-gradient-to-br from-[#242424] to-[#101010] sm:h-16 sm:w-24">
+            {thumb ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={thumb} alt="" loading="lazy" className="h-full w-full object-cover" />
+            ) : (
+              <BedDouble size={20} className="absolute inset-0 m-auto text-neutral-600" aria-hidden="true" />
+            )}
+          </span>
+          <div className="min-w-0">
+            <p className="font-bold leading-snug text-white">{title}</p>
+            <p className="text-sm text-neutral-400">{sub}</p>
+            {chips.length > 0 && (
+              <p className="mt-1.5 flex flex-wrap gap-1.5">
+                {chips.map((c) => (
+                  <span key={c.text} className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${chipTone[c.tone]}`}>{c.text}</span>
+                ))}
+              </p>
+            )}
+          </div>
         </div>
-        <div className="shrink-0 text-right">
-          <p className="text-[26px] font-extrabold leading-none tracking-tight text-white">{priceText}</p>
-          <p className="mt-1.5 text-[11px] text-neutral-500">{perPersonText}</p>
+        <div className="flex items-center justify-between gap-4 sm:justify-end">
+          <div className="sm:text-right">
+            <p className="text-2xl font-extrabold leading-none tracking-tight text-white">{priceText}</p>
+            <p className="mt-1 text-[11px] text-neutral-500">{perPersonText}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onSelect}
+            aria-pressed={selected}
+            className={`inline-flex min-h-[44px] min-w-[112px] shrink-0 items-center justify-center gap-1.5 rounded-lg px-4 text-sm font-bold transition duration-200 active:scale-[0.98] ${
+              selected
+                ? "border border-red-600/70 bg-red-600/10 text-white"
+                : "bg-gradient-to-b from-[#e60000] to-[#b80000] text-white shadow-[0_8px_22px_-10px_rgba(212,0,0,0.9)] hover:from-[#ff1414] hover:to-[#d40000]"
+            }`}
+          >
+            {selected && <Check size={15} aria-hidden="true" />}
+            {selected ? t.chosen : t.choose}
+          </button>
         </div>
       </div>
-      {chips.length > 0 && (
-        <p className="mt-3 flex flex-wrap gap-1.5">
-          {chips.map((c) => (
-            <span key={c.text} className={`rounded-full border px-2.5 py-1 text-[11px] font-bold ${chipTone[c.tone]}`}>{c.text}</span>
-          ))}
-        </p>
-      )}
-      {note && <p className="mt-3 text-[11px] leading-relaxed text-neutral-500">{note}</p>}
-      <button
-        type="button"
-        onClick={onSelect}
-        aria-pressed={selected}
-        className={`mt-4 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold transition duration-200 active:scale-[0.98] ${
-          selected ? "bg-white text-black" : "bg-gradient-to-b from-[#e60000] to-[#b80000] text-white shadow-[0_8px_24px_-8px_rgba(212,0,0,0.8)] hover:from-[#ff1414] hover:to-[#d40000]"
-        }`}
-      >
-        {selected && <Check size={16} aria-hidden="true" />}
-        {selected ? t.chosen : t.choose}
-      </button>
+      {note && <p className="mt-2.5 text-[11px] leading-relaxed text-neutral-500">{note}</p>}
     </li>
+  );
+}
+
+// ---------- "your trip": the people, the dates and the two flights ----------
+export type Leg = { label: string; date: string; time?: string; route: string; extra?: string; back?: boolean };
+
+export function TripCard({ title, line, legs, foot, lang }: { title: string; line: string; legs: Leg[]; foot?: string; lang: "sq" | "en" }) {
+  const t = ui[lang];
+  const [open, setOpen] = useState(true);
+  return (
+    <div className={`${surface} p-5 sm:p-6`}>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <SectionTitle>{title}</SectionTitle>
+          <p className="mt-2.5 text-sm text-neutral-400">{line}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          aria-label={t.toggle}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 text-neutral-300 transition hover:border-white/30 hover:text-white"
+        >
+          <ChevronDown size={18} className={`transition duration-300 ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+        </button>
+      </div>
+      {open && (
+        <>
+          <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+            {legs.map((l) => (
+              <li key={l.label} className="rounded-xl border border-white/[0.06] bg-white/[0.03] p-4">
+                <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-500">
+                  <Plane size={14} className={`text-red-500 ${l.back ? "rotate-180" : ""}`} aria-hidden="true" /> {l.label}
+                </p>
+                <p className="mt-2 text-sm font-bold text-white">
+                  {l.date}
+                  {l.time ? <span className="font-semibold text-neutral-300"> · {l.time}</span> : null}
+                </p>
+                <p className="mt-0.5 text-sm text-neutral-400">{l.route}</p>
+                {l.extra && <p className="mt-0.5 text-xs text-neutral-500">{l.extra}</p>}
+              </li>
+            ))}
+          </ul>
+          {foot && <p className="mt-4 text-xs leading-relaxed text-neutral-500">{foot}</p>}
+        </>
+      )}
+    </div>
   );
 }
 
@@ -264,7 +331,7 @@ export type SumRow = { icon: LucideIcon; label: string; value: string; sub?: str
 export function SummaryBody({ rows, priceText, label, aside }: { rows: SumRow[]; priceText: string; label: string; aside?: ReactNode }) {
   return (
     <>
-      <dl className="divide-y divide-white/[0.06]">
+      <dl className={rows.length > 0 ? "divide-y divide-white/[0.06]" : ""}>
         {rows.map((r) => (
           <div key={r.label} className="flex items-start gap-3 py-3">
             <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-600/10 text-red-500 ring-1 ring-red-600/20">
@@ -302,7 +369,7 @@ function SummaryCard({ s, lang }: { s: Summary; lang: "sq" | "en" }) {
   const t = ui[lang];
   return (
     <aside className={`${surface} p-5 sm:p-6`} aria-label={t.summary}>
-      <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-red-500">{t.summary}</p>
+      <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-neutral-500">{t.summary}</p>
       <p className="mt-1 text-lg font-extrabold leading-snug text-white">{s.hotel}</p>
       <div className="mt-3">
         <SummaryBody rows={s.rows} priceText={s.priceText} label={s.chosen ? t.total : t.from} aside={s.perPersonText} />
@@ -328,9 +395,9 @@ function SummaryCard({ s, lang }: { s: Summary; lang: "sq" | "en" }) {
 // ---------- the form: numbered sections ----------
 export function FormSection({ n, title, hint, children }: { n: number; title: string; hint?: string; children: ReactNode }) {
   return (
-    <section className="mt-5 rounded-2xl border border-white/10 bg-black/30 p-4 sm:p-6">
+    <section className="mt-7 border-t border-white/[0.08] pt-6">
       <div className="flex items-start gap-3">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-[#e60000] to-[#b80000] text-sm font-extrabold text-white shadow-[0_6px_18px_-6px_rgba(212,0,0,0.9)]">{n}</span>
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#D40000] text-xs font-extrabold text-white">{n}</span>
         <div>
           <h3 className="text-base font-extrabold leading-tight text-white">{title}</h3>
           {hint && <p className="mt-0.5 text-xs text-neutral-500">{hint}</p>}
@@ -341,18 +408,19 @@ export function FormSection({ n, title, hint, children }: { n: number; title: st
   );
 }
 
-export function FormCard({ children, onSubmit, title, intro }: { children: ReactNode; onSubmit: (e: React.FormEvent) => void; title: string; intro: string }) {
+export function FormCard({ children, onSubmit, title, intro, lead }: { children: ReactNode; onSubmit: (e: React.FormEvent) => void; title: string; intro: string; lead?: ReactNode }) {
   return (
-    <form onSubmit={onSubmit} className={`${surface} p-4 sm:p-8`}>
-      <h2 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">{title}</h2>
+    <form onSubmit={onSubmit} className={`${surface} p-5 sm:p-8`}>
+      <h2 className="text-xl font-extrabold uppercase tracking-[0.06em] text-white sm:text-2xl">{title}</h2>
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-neutral-400">{intro}</p>
+      {lead && <p className="mt-4 rounded-xl border border-red-600/25 bg-red-600/[0.06] px-4 py-3 text-sm text-neutral-200">{lead}</p>}
       {children}
     </form>
   );
 }
 
 export const submitCls =
-  "flex min-h-[58px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#e60000] to-[#b80000] px-6 text-sm font-extrabold uppercase tracking-wide text-white shadow-[0_14px_34px_-10px_rgba(212,0,0,0.9)] transition duration-200 hover:from-[#ff1414] hover:to-[#d40000] active:scale-[0.98] disabled:opacity-60";
+  "flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#e60000] to-[#b80000] px-6 text-sm font-extrabold uppercase tracking-wide text-white shadow-[0_12px_30px_-12px_rgba(212,0,0,0.9)] transition duration-200 hover:from-[#ff1414] hover:to-[#d40000] active:scale-[0.98] disabled:opacity-60";
 
 // ---------- the page frame ----------
 export function HotelLayout({
@@ -410,7 +478,7 @@ export function HotelLayout({
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       className="relative px-4 pb-28 pt-24 sm:px-5 sm:pt-32 lg:pb-20"
     >
-      <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px] bg-[radial-gradient(ellipse_at_top,rgba(212,0,0,0.16),transparent_65%)]" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px] bg-[radial-gradient(ellipse_at_top,rgba(212,0,0,0.10),transparent_65%)]" />
       <div className="mx-auto max-w-6xl">
         <button type="button" onClick={onBack} className="group inline-flex min-h-[44px] items-center gap-2 text-sm font-bold text-neutral-300 transition hover:text-white">
           <ArrowLeft size={16} className="transition group-hover:-translate-x-1" aria-hidden="true" /> {backLabel}
@@ -420,7 +488,7 @@ export function HotelLayout({
           <h1 className="text-balance text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">{title}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
             {stars > 0 && (
-              <span className="flex items-center gap-0.5 text-amber-400" aria-label={`${stars} ★`}>
+              <span className="flex items-center gap-0.5 text-neutral-200" aria-label={`${stars} ★`}>
                 {Array.from({ length: stars }, (_, i) => (
                   <Star key={i} size={16} fill="currentColor" />
                 ))}
@@ -442,7 +510,7 @@ export function HotelLayout({
 
           <div className="lg:col-start-1">
             <SectionTitle>{roomsTitle}</SectionTitle>
-            <ul className="mt-4 space-y-4">{rooms}</ul>
+            <ul className={`${roomsSurface} mt-4 space-y-2 p-2 sm:p-3`}>{rooms}</ul>
             {roomsFoot}
           </div>
 
