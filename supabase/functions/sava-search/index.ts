@@ -377,11 +377,9 @@ async function allPages(base: string, maxPages: number): Promise<ParsedRow[]> {
 async function searchOffers(dest: string, date: string, nights: number, adults: number, ages: number[]) {
   const k = `s:${dest}:${date}:${nights}:${adults}:${ages.join(",")}`;
   return layered(k, 25 * 60_000, 24 * 3_600_000, async () => {
-    const parts: ParsedRow[][] = [];
-    for (const tour of DEST[dest].tours) {
-      // one tour after the other (not together): fewer requests at the same moment
-      parts.push(await allPages(`${PRICES(DEST[dest].town, DEST[dest].state, tour, date, nights, adults, ages)}&HOTELS_ANY=1&HOTELS=&PARTITION_PRICE=229`, 6));
-    }
+    const parts = await Promise.all(
+      DEST[dest].tours.map((tour) => allPages(`${PRICES(DEST[dest].town, DEST[dest].state, tour, date, nights, adults, ages)}&HOTELS_ANY=1&HOTELS=&PARTITION_PRICE=229`, 6)),
+    );
     return parts.flat();
   });
 }
@@ -394,10 +392,9 @@ async function hotelOffers(dest: string, date: string, nights: number, adults: n
     8 * 60_000,
     6 * 3_600_000,
     async () => {
-      const parts: ParsedRow[][] = [];
-      for (const tour of DEST[dest].tours) {
-        parts.push(await allPages(`${PRICES(DEST[dest].town, DEST[dest].state, tour, date, nights, adults, ages)}&HOTELS_ANY=0&HOTELS=${key}`, 3));
-      }
+      const parts = await Promise.all(
+        DEST[dest].tours.map((tour) => allPages(`${PRICES(DEST[dest].town, DEST[dest].state, tour, date, nights, adults, ages)}&HOTELS_ANY=0&HOTELS=${key}`, 3)),
+      );
       return parts.flat();
     },
     strict,
