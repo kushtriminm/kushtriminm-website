@@ -5,11 +5,13 @@ import { motion, useReducedMotion } from "framer-motion";
 import { MapPin, MessageCircle, Plane, RefreshCw, SlidersHorizontal, Star, X } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { supabase } from "@/lib/supabase";
-import { FeaturedOffers, type Featured } from "./Extras";
 import DestinationActivities from "@/components/activities/DestinationActivities";
 import Tilt from "@/components/ui/Tilt";
 import Filters, { noFilt, type Facets, type Filt } from "./Filters";
 import HotelPage from "./HotelPage";
+import SavaHotelPage from "@/components/sava/SavaHotel";
+import { setPartnerToken, words as savaWords } from "@/components/sava/savaText";
+import { fetchSava, loadMap, mergeSava, savaCan, type SavaFound } from "./savaMerge";
 import SearchBar from "./SearchBar";
 import {
   WHATSAPP,
@@ -34,24 +36,7 @@ import {
 } from "./shared";
 
 type SearchAnswer = { stay: Stay; flights: Flight[]; hotels: Found[]; complete?: boolean };
-
-// The hotels shown as offers under the search (Serry Beach, Jaz Elite Asteria, Pickalbatros Citadel,
-// Rixos Premium Magawish, Steigenberger Aldau Beach, Jaz Elite Casa Del Mar Beach).
-const FEATURED_IDS = [
-  "cmwzj1vl4033oqeq12qfh4qd1",
-  "cmwzj1tgr02ioqeq1hzir5u4a",
-  "cmwzj1un802u6qeq1za34ikw0",
-  "cmwzj1v6j02ziqeq12byo68ap",
-  "cmwzj1vx70376qeq1hl1r31bf",
-  "cmwzj1th902iuqeq1b9gd3pbz",
-  "cmwzj1w050380qeq1tgr6gzia",
-  "cmwzj1td502hiqeq1hzdxs1nr",
-  // reserves: they fill the row when one of the first eight has no price on that date
-  "cmwzj1tnm02kuqeq1df3kdj10",
-  "cmwzj1vzi037uqeq1k243o8l2",
-  "cmwzj1w0t0386qeq19pc08xr4",
-  "cmwzj1thx02j0qeq17zcw1nfr",
-];
+const partyOf = (rooms: RoomIn[]) => rooms.reduce((n, r) => n + r.adults + r.childAges.length, 0);
 
 const HOTEL_COLUMNS =
   "id,name,stars,photo:photos->0->>url,beach:data->beachDistanceM,city:data->address->city->name->>en,facilities:data->facilities";
@@ -104,11 +89,17 @@ export default function EgyptView({ partner }: { partner?: PartnerInfo } = {}) {
   // A hotel chosen by name in the search box: the results then show only that hotel.
   const [pick, setPick] = useState<HotelOption | null>(null);
   const results = useRef<HTMLDivElement>(null);
-  const offerFlights = useRef<Flight[]>([]);
 
-  const [featured, setFeatured] = useState<Featured | null>(null);
-  const [featuredLoading, setFeaturedLoading] = useState(true);
-  const [fromFeatured, setFromFeatured] = useState(false);
+  // true while only the first prices (Sava) are on the screen and the rest is still on its way
+  const [partial, setPartial] = useState(false);
+  const seq = useRef(0);
+
+  // A partner agency books a Sava hotel here too: the request is saved under their agency.
+  useEffect(() => {
+    if (!partner) return;
+    setPartnerToken(async () => (await partner.sb.auth.getSession()).data.session?.access_token ?? null);
+    return () => setPartnerToken(null);
+  }, [partner]);
 
   const isOpen = (d: Departure, n: number) => d.stays.some((s) => s.nights === n && s.seats !== "sold_out");
 
@@ -116,8 +107,6 @@ export default function EgyptView({ partner }: { partner?: PartnerInfo } = {}) {
   // and the cheapest offers of that flight are shown under the search.
   useEffect(() => {
     let alive = true;
-    // The details of the offered hotels are known in advance: they load while the dates and prices are on their way.
-    const featuredContent = loadContent(FEATURED_IDS).catch(() => ({}) as Record<string, HotelInfo>);
     callPackages<{ items?: Departure[] }>({ action: "departures", regionId })
       .then(async ({ status, data }) => {
         if (!alive) return;
@@ -130,23 +119,6 @@ export default function EgyptView({ partner }: { partner?: PartnerInfo } = {}) {
         const first = items.find((d) => isOpen(d, n));
         setNights(n);
         setDate(first?.date ?? "");
-
-        if (!first || !n) return setFeaturedLoading(false);
-        try {
-          const r = await callPackages<Partial<SearchAnswer>>({
-            action: "search", regionId, departure: first.date, nights: n, rooms: [{ adults: 2, childAges: [] }], top: 12, hotelIds: FEATURED_IDS,
-          });
-          if (!alive) return;
-          if (r.status < 400 && r.data.hotels && r.data.stay) {
-            const content = { ...(await featuredContent), ...(await loadContent(r.data.hotels.map((h) => h.hotelId))) };
-            if (!alive) return;
-            setFeatured({ stay: r.data.stay, hotels: r.data.hotels.slice(0, 8), content });
-            offerFlights.current = r.data.flights ?? [];
-          }
-        } catch {
-          /* the offers are only a bonus */
-        }
-        if (alive) setFeaturedLoading(false);
       })
       .catch(() => alive && setDepError(true));
     return () => {
@@ -182,8 +154,6 @@ export default function EgyptView({ partner }: { partner?: PartnerInfo } = {}) {
     setAnswer(null);
     setHotelId(null);
     setError("");
-    setFeatured(null);
-    setFeaturedLoading(true);
   }
 
   function chooseHotel(h: HotelOption | null) {
@@ -205,24 +175,40 @@ export default function EgyptView({ partner }: { partner?: PartnerInfo } = {}) {
     setDate(d.date);
   }
 
-  // The offers under the search open straight on the hotel page.
-  function openOffer(id: string) {
-    if (!featured) return;
-    setContent((prev) => ({ ...prev, ...featured.content }));
-    setAnswer({ stay: featured.stay, flights: offerFlights.current, hotels: featured.hotels });
-    setFromFeatured(true);
-    setHotelId(id);
-    window.scrollTo({ top: 0 });
-  }
-
   async function search() {
     if (loading) return;
     setError("");
     if (!date || !nights) return setError(t.pickDate);
 
+    const id = ++seq.current;
     setLoading(true);
     setHotelId(null);
-    setFromFeatured(false);
+    setPartial(false);
+    const stayNow: Stay = { regionId, departure: date, nights, rooms, travellers: partyOf(rooms) };
+    const scroll = () => setTimeout(() => results.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+    // Sava's prices come in a few seconds; ETC asks the hotels one by one and can take much longer.
+    const savaP = regionId === regions[0].id && savaCan(rooms) ? Promise.all([fetchSava(date, nights, rooms), loadMap()]) : Promise.resolve(null);
+    let etcDone = false;
+    let shown = false;
+
+    const showSavaOnly = async (final: boolean) => {
+      const sv = await savaP;
+      if (!sv || !sv[0] || sv[0].length === 0 || id !== seq.current) return false;
+      const m = mergeSava([], sv[0], sv[1], stayNow.travellers, {});
+      if (m.hotels.length === 0) return false;
+      const c = await loadContent(m.hotels.map((h) => h.hotelId).filter((x) => !x.startsWith("s:"))).catch(() => ({}) as Record<string, HotelInfo>);
+      if (id !== seq.current || (!final && etcDone)) return false;
+      setContent({ ...c, ...m.extra });
+      setAnswer({ stay: stayNow, flights: [], hotels: m.hotels });
+      setFilt(pick ? { ...noFilt, name: pick.name } : noFilt);
+      setShown(12);
+      setPartial(!final);
+      if (!shown) scroll();
+      shown = true;
+      return true;
+    };
+    void showSavaOnly(false);
+
     try {
       let { status, data } = await callPackages<Partial<SearchAnswer>>({ action: "search", regionId, departure: date, nights, rooms });
       // ETC may still be asking the hotels ("complete": false): ask again, up to two more times.
@@ -230,21 +216,38 @@ export default function EgyptView({ partner }: { partner?: PartnerInfo } = {}) {
         await new Promise((r) => setTimeout(r, 2500));
         ({ status, data } = await callPackages<Partial<SearchAnswer>>({ action: "search", regionId, departure: date, nights, rooms }));
       }
+      etcDone = true;
       if (status === 429 || data.error === "too_many" || data.error === "rate_limited") throw new Error("tooMany");
       if (data.error === "not_charter_date") throw new Error("notCharter");
       if (data.error === "stays_per_day") throw new Error("stayLimit");
       if (status >= 400 || !data.hotels || !data.stay) throw new Error("error");
 
-      setContent(await loadContent(data.hotels.map((h) => h.hotelId)));
-      setAnswer({ stay: data.stay, flights: data.flights ?? [], hotels: data.hotels });
+      let hotels: Found[] = data.hotels;
+      let extra: Record<string, HotelInfo> = {};
+      const sv = await savaP;
+      if (sv && sv[0]) {
+        const base = await loadContent(hotels.map((h) => h.hotelId));
+        const m = mergeSava(hotels, sv[0], sv[1], data.stay.travellers, base);
+        hotels = m.hotels;
+        extra = m.extra;
+      }
+      const c = await loadContent(hotels.map((h) => h.hotelId).filter((x) => !x.startsWith("s:")));
+      if (id !== seq.current) return;
+      setContent({ ...c, ...extra });
+      setAnswer({ stay: data.stay, flights: data.flights ?? [], hotels });
+      setPartial(false);
       setFilt(pick ? { ...noFilt, name: pick.name } : noFilt);
       setShown(12);
-      setTimeout(() => results.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+      if (!shown) scroll();
     } catch (err) {
+      etcDone = true;
+      // ETC did not answer, but Sava did: those prices stay on the screen.
+      if (await showSavaOnly(true)) return;
+      if (id !== seq.current) return;
       const key = err instanceof Error ? err.message : "error";
       setError(key in t ? (t as Record<string, string>)[key] : t.error);
     } finally {
-      setLoading(false);
+      if (id === seq.current) setLoading(false);
     }
   }
 
@@ -327,6 +330,29 @@ export default function EgyptView({ partner }: { partner?: PartnerInfo } = {}) {
     window.scrollTo({ top: 0 });
   }
 
+  // A hotel whose cheaper price is Sava's opens on the Sava hotel page (the request goes to Sava's side).
+  const openSava = (open as SavaFound | null)?.sava;
+  if (open && answer && openSava) {
+    const room = answer.stay.rooms[0];
+    return (
+      <SavaHotelPage
+        t={savaWords[lang]}
+        lang={lang}
+        hotel={openSava}
+        used={{ date: answer.stay.departure, nights: answer.stay.nights, adults: room?.adults ?? 2, kids: room?.childAges ?? [], dest: "hurghada", from: "skp" }}
+        onBack={() => {
+          setHotelId(null);
+          setTimeout(() => results.current?.scrollIntoView({ block: "start" }), 30);
+        }}
+        onNewSearch={() => {
+          setHotelId(null);
+          setAnswer(null);
+          window.scrollTo({ top: 0 });
+        }}
+      />
+    );
+  }
+
   // The hotel page replaces the results; "back" returns to the same list.
   if (open && answer && content[open.hotelId]) {
     return (
@@ -338,13 +364,7 @@ export default function EgyptView({ partner }: { partner?: PartnerInfo } = {}) {
         partner={partner}
         onBack={() => {
           setHotelId(null);
-          if (fromFeatured) {
-            setAnswer(null);
-            setFromFeatured(false);
-            window.scrollTo({ top: 0 });
-          } else {
-            setTimeout(() => results.current?.scrollIntoView({ block: "start" }), 30);
-          }
+          setTimeout(() => results.current?.scrollIntoView({ block: "start" }), 30);
         }}
         onExpired={() => {
           setHotelId(null);
@@ -415,6 +435,11 @@ export default function EgyptView({ partner }: { partner?: PartnerInfo } = {}) {
                     {" "}· {region[lang]} · {show(answer.stay.departure)} · {answer.stay.nights} {t.nightsLabel} · {answer.stay.travellers} {t.people}
                   </span>
                 </p>
+                {partial && (
+                  <p className="w-full text-xs font-semibold text-amber-400">
+                    {lang === "sq" ? "Këto janë çmimet e para. Po kërkojmë edhe çmime të tjera, lista përditësohet vetë." : "These are the first prices. We are looking for more, the list updates by itself."}
+                  </p>
+                )}
                 <div className="flex flex-wrap gap-2">
                   <select
                     aria-label={t.sortBy}
@@ -466,9 +491,9 @@ export default function EgyptView({ partner }: { partner?: PartnerInfo } = {}) {
                     const boards = Array.from(new Set<string>(h.offers.map((o) => o.board as string)));
                     return (
                       <li key={h.hotelId}>
-                       <Tilt max={3} className="overflow-hidden rounded-3xl border border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black transition duration-300 hover:border-red-500">
+                       <Tilt max={3} className="overflow-hidden rounded-3xl border border-[#303030] bg-[#171717] transition duration-300 hover:border-[#D40000]">
                         <div className="grid sm:grid-cols-[16rem_1fr]">
-                          <div className="relative aspect-[16/10] bg-gradient-to-br from-neutral-800 to-neutral-950 sm:aspect-auto sm:min-h-[11rem]">
+                          <div className="relative aspect-[16/10] bg-[#202020] sm:aspect-auto sm:min-h-[11rem]">
                             {info.photo ? (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img src={info.photo} alt={info.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
@@ -589,7 +614,6 @@ export default function EgyptView({ partner }: { partner?: PartnerInfo } = {}) {
         </div>
       )}
 
-      {!answer && <FeaturedOffers t={t} data={featured} loading={featuredLoading} onOpen={openOffer} />}
 
       {!partner && <DestinationActivities destination="egypt" />}
     </>

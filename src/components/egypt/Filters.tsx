@@ -28,7 +28,7 @@ export type Facets = {
 
 const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
+export function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <details open className="group border-t border-white/10 py-4 first:border-t-0 first:pt-0">
       <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-extrabold uppercase tracking-wider text-gray-300">
@@ -41,7 +41,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 }
 
 // Check boxes and radio buttons are drawn by hand so they look the same in every browser.
-function Check({ label, count, on, onChange, radio }: { label: string; count?: number; on: boolean; onChange: () => void; radio?: boolean }) {
+export function Check({ label, count, on, onChange, radio }: { label: string; count?: number; on: boolean; onChange: () => void; radio?: boolean }) {
   return (
     <label className="flex min-h-[38px] cursor-pointer items-center gap-3 text-sm text-gray-200">
       <input type={radio ? "radio" : "checkbox"} name={radio ? "eg-beach" : undefined} checked={on} onChange={onChange} className="peer sr-only" />
@@ -60,7 +60,7 @@ function Check({ label, count, on, onChange, radio }: { label: string; count?: n
 }
 
 // A bar with two handles: drag them to set the lowest and the highest price.
-function PriceSlider({ bounds, lo, hi, onChange }: { bounds: [number, number]; lo: number; hi: number; onChange: (lo: number, hi: number) => void }) {
+export function PriceSlider({ bounds, lo, hi, onChange }: { bounds: [number, number]; lo: number; hi: number; onChange: (lo: number, hi: number) => void }) {
   const step = bounds[1] - bounds[0] > 2000 ? 50 : 10;
   // The ends are rounded to the step so the handle can reach the highest and the lowest price.
   const min = Math.floor(bounds[0] / step) * step;

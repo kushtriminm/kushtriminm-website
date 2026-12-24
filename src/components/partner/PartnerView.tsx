@@ -6,20 +6,21 @@ import { Loader2, LogOut, RefreshCw } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { getPartnerSupabase } from "@/lib/supabase-partner";
 import EgyptView from "@/components/egypt/EgyptView";
+import SavaView from "@/components/sava/SavaView";
 import { euro2, show, type PartnerInfo } from "@/components/egypt/shared";
 
 type Agency = { id: string; name: string; commission_type: "pct" | "per_person"; commission_value: number };
 type Row = {
   ref: string; created_at: string; status: string; hotel_name: string | null; room: string | null; board: string | null;
-  price_eur: number; commission_eur: number | null; departure: string; nights: number; travellers: number; client: string;
+  price_eur: number; commission_eur: number | null; kind?: string; departure: string; nights: number; travellers: number; client: string;
 };
 
 const words = {
   sq: {
     title: "Hyrje për agjenci partnere",
-    intro: "Rezervoni paketat charter për Egjipt me çmimin e Kushtrimi NM dhe fitoni komision për çdo rezervim të konfirmuar.",
+    intro: "Rezervoni paketat charter për Egjipt dhe Antalya 2027 me çmimin e Kushtrimi NM. Për Egjiptin fitoni komision për çdo rezervim të konfirmuar.",
     email: "Email", password: "Fjalëkalimi", login: "Hyr", wrong: "Email ose fjalëkalim i gabuar.", noAgency: "Kjo llogari nuk është agjenci partnere ose është çaktivizuar.",
-    out: "Dil", book: "Rezervo", mine: "Kërkesat e mia", commission: "Komisioni", refresh: "Rifresko", none: "Ende nuk keni kërkesa.",
+    out: "Dil", book: "Egjipt", antalya: "Antalya", requests: "Kërkesat", noCommission: "Pa komision (çmim si klientët)", mine: "Kërkesat e mia", commission: "Komisioni", refresh: "Rifresko", none: "Ende nuk keni kërkesa.",
     client: "Klienti", price: "Çmimi", yourCommission: "Komisioni juaj", loading: "Duke ngarkuar...",
     status: {
       new: "Në pritje te Kushtrimi NM", sent: "Në proces, në pritje të konfirmimit", confirmed: "Konfirmuar. Kushtrimi NM do t'ju dërgojë të dhënat e pagesës.",
@@ -29,9 +30,9 @@ const words = {
   },
   en: {
     title: "Partner agency login",
-    intro: "Book Egypt charter packages at the Kushtrimi NM price and earn a commission on every confirmed booking.",
+    intro: "Book charter packages for Egypt and Antalya 2027 at the Kushtrimi NM price. For Egypt you earn a commission on every confirmed booking.",
     email: "Email", password: "Password", login: "Log in", wrong: "Wrong email or password.", noAgency: "This account is not a partner agency, or it is switched off.",
-    out: "Log out", book: "Book", mine: "My requests", commission: "Commission", refresh: "Refresh", none: "You have no requests yet.",
+    out: "Log out", book: "Egypt", antalya: "Antalya", requests: "Requests", noCommission: "No commission (customer price)", mine: "My requests", commission: "Commission", refresh: "Refresh", none: "You have no requests yet.",
     client: "Client", price: "Price", yourCommission: "Your commission", loading: "Loading...",
     status: {
       new: "Waiting for Kushtrimi NM", sent: "In progress, waiting for confirmation", confirmed: "Confirmed. Kushtrimi NM will send you the payment details.",
@@ -49,7 +50,7 @@ export default function PartnerView() {
   const [session, setSession] = useState<Session | null>(null);
   const [checking, setChecking] = useState(true);
   const [agency, setAgency] = useState<Agency | null | undefined>(undefined); // undefined = not asked yet
-  const [tab, setTab] = useState<"book" | "mine">("book");
+  const [tab, setTab] = useState<"book" | "antalya" | "mine">("book");
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -95,7 +96,7 @@ export default function PartnerView() {
   if (!sb || checking || !session) {
     return (
       <section className="px-5 pb-24 pt-36">
-        <div className="mx-auto max-w-md rounded-3xl border border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black p-6 sm:p-8">
+        <div className="mx-auto max-w-md rounded-3xl border border-[#303030] bg-[#171717] p-6 sm:p-8">
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-red-500">Partner</p>
           <h1 className="mt-2 text-2xl font-extrabold">{t.title}</h1>
           <p className="mt-2 text-sm leading-relaxed text-gray-300">{t.intro}</p>
@@ -154,7 +155,7 @@ export default function PartnerView() {
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
         <div className="flex gap-0.5 rounded-full bg-white/10 p-0.5">
-          {(["book", "mine"] as const).map((id) => (
+          {(["book", "antalya", "mine"] as const).map((id) => (
             <button
               key={id}
               type="button"
@@ -162,7 +163,7 @@ export default function PartnerView() {
               aria-pressed={tab === id}
               className={`min-h-[38px] rounded-full px-3.5 text-xs font-bold transition sm:px-5 sm:text-sm ${tab === id ? "bg-red-600 text-white" : "text-gray-200 hover:text-white"}`}
             >
-              {id === "book" ? t.book : t.mine}
+              {id === "book" ? t.book : id === "antalya" ? t.antalya : t.requests}
             </button>
           ))}
         </div>
@@ -173,10 +174,10 @@ export default function PartnerView() {
     </div>
   );
 
-  return tab === "book" ? (
+  return tab === "book" || tab === "antalya" ? (
     <div className="relative">
       <div className="absolute inset-x-0 top-[76px] z-30 px-3 sm:top-[104px] sm:px-5">{bar}</div>
-      <EgyptView partner={partner} />
+      {tab === "book" ? <EgyptView partner={partner} /> : <SavaView initial="antalya" partner={partner} />}
     </div>
   ) : (
     <>
@@ -217,7 +218,7 @@ function MyRequests({ partner, lang }: { partner: PartnerInfo; lang: "sq" | "en"
           {(rows ?? []).map((r) => {
             const com = Number(r.commission_eur ?? 0);
             return (
-              <li key={r.ref} className="rounded-2xl border border-red-600/40 bg-gradient-to-b from-neutral-800 via-neutral-900 to-black p-4">
+              <li key={r.ref} className="rounded-2xl border border-[#303030] bg-[#171717] p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-xs font-bold tracking-wider text-gray-400">{r.ref}</p>
@@ -227,7 +228,11 @@ function MyRequests({ partner, lang }: { partner: PartnerInfo; lang: "sq" | "en"
                   </div>
                   <div className="shrink-0 text-right">
                     <p className="text-lg font-extrabold leading-none">{euro2(r.price_eur)}</p>
-                    <p className="mt-1 text-xs font-bold text-green-400">{t.yourCommission}: {euro2(com)}</p>
+                    {r.kind === "sava" ? (
+                      <p className="mt-1 text-xs font-bold text-gray-400">{t.noCommission}</p>
+                    ) : (
+                      <p className="mt-1 text-xs font-bold text-green-400">{t.yourCommission}: {euro2(com)}</p>
+                    )}
                   </div>
                 </div>
                 <p className={`mt-3 rounded-xl px-3 py-2 text-sm font-semibold ${r.status === "confirmed" ? "bg-green-600/15 text-green-300" : r.status === "declined" || r.status === "cancelled" ? "bg-red-600/15 text-red-300" : "bg-white/5 text-gray-200"}`}>

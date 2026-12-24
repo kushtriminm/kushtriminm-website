@@ -12,7 +12,7 @@ const NIGHTS = Array.from({ length: 13 }, (_, i) => i + 3); // 3 to 15
 
 // A white pop-up. On a phone it is a sheet from the bottom of the screen (easy to reach with a thumb);
 // on a large screen it drops down under its pill.
-function Panel({ children, wide, right, onClose }: { children: ReactNode; wide?: boolean; right?: boolean; onClose: () => void }) {
+export function Panel({ children, wide, right, onClose }: { children: ReactNode; wide?: boolean; right?: boolean; onClose: () => void }) {
   return (
     <>
       <div aria-hidden="true" onClick={onClose} className="fixed inset-0 z-[60] bg-black/60 lg:hidden" />
@@ -33,7 +33,7 @@ function Panel({ children, wide, right, onClose }: { children: ReactNode; wide?:
   );
 }
 
-function Pill({
+export function Pill({
   label,
   value,
   open,
@@ -80,7 +80,7 @@ function Pill({
   );
 }
 
-function Counter({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (n: number) => void }) {
+export function Counter({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (n: number) => void }) {
   const btn =
     "flex h-10 w-10 items-center justify-center rounded-full border border-neutral-300 text-neutral-800 transition hover:bg-neutral-100 disabled:opacity-30";
   return (
@@ -402,7 +402,7 @@ export default function SearchBar({
                             onChange={(e) => setRoom(i, { childAges: r.childAges.map((a, j) => (j === k ? Number(e.target.value) : a)) })}
                             className="mt-1 min-h-[42px] w-full rounded-xl border border-neutral-300 bg-white px-2 text-sm font-semibold normal-case text-neutral-900"
                           >
-                            {Array.from({ length: 18 }, (_, n) => (
+                            {Array.from({ length: 12 }, (_, n) => (
                               <option key={n} value={n}>{n} {t.years}</option>
                             ))}
                           </select>
