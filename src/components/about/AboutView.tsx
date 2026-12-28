@@ -1,51 +1,76 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Heart, MessageCircle, Quote } from "lucide-react";
 import LightUp from "@/components/LightUp";
+import AboutVideo from "@/components/about/AboutVideo";
 import WhyChooseUs from "@/components/home/WhyChooseUs";
 import { useLang } from "@/components/LanguageProvider";
+import { yearsInBusiness } from "@/lib/years";
 
 // Optional team photo, e.g. "/images/about/team.jpg" (file goes in public/images/about/).
 // Leave as "" to hide it.
 const teamPhoto = "" as string;
 
 // All the words on this page, in both languages. Edit them here.
-const content = {
+const content = (n: number) => ({
   sq: {
     eyebrow: "Rreth nesh",
-    title1: "Mbi 30 vjet pranë jush,",
+    title1: `Mbi ${n} vjet pranë jush,`,
     title2: "në çdo udhëtim",
     thanks: "Faleminderit që na besoni udhëtimin tuaj!",
     whatsapp: "Na shkruaj në WhatsApp",
     destinations: "Shiko destinacionet",
     teamAlt: "Ekipi i Kushtrimi NM Worldwide",
     story: [
-      "Historia e agjencisë sonë lindi nga pasioni për rrugën dhe besimi i klientëve tanë ndër vite. Për më shumë se tre dekada, kemi kuptuar një gjë të thjeshtë: një udhëtim i bukur nuk matet vetëm me kilometra, por me kujtimet që lë pas.",
+      `Historia e agjencisë sonë lindi nga pasioni për rrugën dhe besimi i klientëve tanë ndër vite. Për më shumë se ${n} vjet, kemi kuptuar një gjë të thjeshtë: një udhëtim i bukur nuk matet vetëm me kilometra, por me kujtimet që lë pas.`,
       "Ajo që nisi dikur me udhëtime tokësore, sot është shndërruar në një dritare të hapur drejt gjithë botës. Me fluturime ndërkombëtare, hotele të zgjedhura me kujdes dhe udhëtime me guidë, ne jemi këtu për t'ju lidhur me destinacione të reja dhe përvoja që mbeten gjatë në kujtesë.",
       "Sepse pas çdo bilete apo rezervimi që ju bëni, ne shohim një ëndërr, një familje dhe një pushim që meriton të jetë i përsosur.",
     ],
   },
   en: {
     eyebrow: "About us",
-    title1: "Over 30 years by your side,",
+    title1: `Over ${n} years by your side,`,
     title2: "on every journey",
     thanks: "Thank you for trusting us with your journey!",
     whatsapp: "Message us on WhatsApp",
     destinations: "See destinations",
     teamAlt: "The Kushtrimi NM Worldwide team",
     story: [
-      "The story of our agency was born from a passion for the road and the trust of our customers over the years. For more than three decades we have understood one simple thing: a beautiful trip is not measured only in kilometres, but in the memories it leaves behind.",
+      `The story of our agency was born from a passion for the road and the trust of our customers over the years. For more than ${n} years we have understood one simple thing: a beautiful trip is not measured only in kilometres, but in the memories it leaves behind.`,
       "What once began with trips by land has become an open window to the whole world. With international flights, carefully chosen hotels and guided tours, we are here to connect you with new destinations and experiences that stay in your memory.",
       "Because behind every ticket or booking you make, we see a dream, a family and a holiday that deserves to be perfect.",
     ],
   },
-};
+  de: {
+    eyebrow: "Über uns",
+    title1: `Über ${n} Jahre an deiner Seite,`,
+    title2: "auf jeder Reise",
+    thanks: "Danke, dass du uns deine Reise anvertraust!",
+    whatsapp: "Per WhatsApp schreiben",
+    destinations: "Reiseziele ansehen",
+    teamAlt: "Das Team von Kushtrimi NM Worldwide",
+    story: [
+      `Die Geschichte unseres Reisebüros entstand aus der Leidenschaft für die Straße und dem Vertrauen unserer Kunden über die Jahre. Seit mehr als ${n} Jahren wissen wir eines: Eine schöne Reise misst sich nicht nur in Kilometern, sondern in den Erinnerungen, die sie hinterlässt.`,
+      "Was einst mit Reisen auf dem Landweg begann, ist heute ein offenes Fenster zur ganzen Welt. Mit internationalen Flügen, sorgfältig ausgewählten Hotels und geführten Reisen verbinden wir dich mit neuen Reisezielen und Erlebnissen, die in Erinnerung bleiben.",
+      "Denn hinter jedem Ticket und jeder Buchung sehen wir einen Traum, eine Familie und einen Urlaub, der perfekt sein soll.",
+    ],
+  },
+});
+
+// The number is worked out again in the visitor's browser, so it is right even if the page was built last year.
+function useYears() {
+  const [n, setN] = useState(yearsInBusiness());
+  useEffect(() => setN(yearsInBusiness()), []);
+  return n;
+}
 
 export default function AboutView() {
   const { lang } = useLang();
-  const t = content[lang];
+  const years = useYears();
+  const t = content(years)[lang];
 
   return (
     <>
@@ -120,6 +145,9 @@ export default function AboutView() {
           </div>
         </div>
       </section>
+
+      {/* Archive clip */}
+      <AboutVideo />
 
       {/* Why travel with us (moved here from the homepage) */}
       <WhyChooseUs />
