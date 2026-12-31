@@ -8,7 +8,7 @@ import LightUp from "@/components/LightUp";
 import AboutVideo from "@/components/about/AboutVideo";
 import WhyChooseUs from "@/components/home/WhyChooseUs";
 import { useLang } from "@/components/LanguageProvider";
-import { yearsInBusiness } from "@/lib/years";
+import { FOUNDED_YEAR, yearsInBusiness } from "@/lib/years";
 
 // Optional team photo, e.g. "/images/about/team.jpg" (file goes in public/images/about/).
 // Leave as "" to hide it.
@@ -24,6 +24,7 @@ const content = (n: number) => ({
     whatsapp: "Na shkruaj në WhatsApp",
     destinations: "Shiko destinacionet",
     teamAlt: "Ekipi i Kushtrimi NM Worldwide",
+    facts: `Kushtrimi NM Worldwide është agjenci udhëtimi në Gjakovë, Kosovë, e themeluar në vitin ${FOUNDED_YEAR} mbi traditën e Neki Musës në transportin e udhëtarëve. Zyra jonë është në rrugën Xheladin Hana. Organizojmë udhëtime me guidë me autobus dhe avion, pushime në Turqi, Egjipt dhe Greqi, hotele dhe bileta fluturimi.`,
     story: [
       `Historia e agjencisë sonë lindi nga pasioni për rrugën dhe besimi i klientëve tanë ndër vite. Për më shumë se ${n} vjet, kemi kuptuar një gjë të thjeshtë: një udhëtim i bukur nuk matet vetëm me kilometra, por me kujtimet që lë pas.`,
       "Ajo që nisi dikur me udhëtime tokësore, sot është shndërruar në një dritare të hapur drejt gjithë botës. Me fluturime ndërkombëtare, hotele të zgjedhura me kujdes dhe udhëtime me guidë, ne jemi këtu për t'ju lidhur me destinacione të reja dhe përvoja që mbeten gjatë në kujtesë.",
@@ -38,6 +39,7 @@ const content = (n: number) => ({
     whatsapp: "Message us on WhatsApp",
     destinations: "See destinations",
     teamAlt: "The Kushtrimi NM Worldwide team",
+    facts: `Kushtrimi NM Worldwide is a travel agency in Gjakova, Kosovo, founded in ${FOUNDED_YEAR} on Neki Musa's tradition in passenger transport. Our office is on Xheladin Hana street. We organise guided tours by bus and plane, holidays in Turkey, Egypt and Greece, hotels and flight tickets.`,
     story: [
       `The story of our agency was born from a passion for the road and the trust of our customers over the years. For more than ${n} years we have understood one simple thing: a beautiful trip is not measured only in kilometres, but in the memories it leaves behind.`,
       "What once began with trips by land has become an open window to the whole world. With international flights, carefully chosen hotels and guided tours, we are here to connect you with new destinations and experiences that stay in your memory.",
@@ -52,6 +54,7 @@ const content = (n: number) => ({
     whatsapp: "Per WhatsApp schreiben",
     destinations: "Reiseziele ansehen",
     teamAlt: "Das Team von Kushtrimi NM Worldwide",
+    facts: `Kushtrimi NM Worldwide ist ein Reisebüro in Gjakova, Kosovo, gegründet ${FOUNDED_YEAR} auf der Tradition von Neki Musa im Personenverkehr. Unser Büro ist in der Straße Xheladin Hana. Wir organisieren geführte Reisen mit Bus und Flugzeug, Urlaub in der Türkei, Ägypten und Griechenland, Hotels und Flugtickets.`,
     story: [
       `Die Geschichte unseres Reisebüros entstand aus der Leidenschaft für die Straße und dem Vertrauen unserer Kunden über die Jahre. Seit mehr als ${n} Jahren wissen wir eines: Eine schöne Reise misst sich nicht nur in Kilometern, sondern in den Erinnerungen, die sie hinterlässt.`,
       "Was einst mit Reisen auf dem Landweg begann, ist heute ein offenes Fenster zur ganzen Welt. Mit internationalen Flügen, sorgfältig ausgewählten Hotels und geführten Reisen verbinden wir dich mit neuen Reisezielen und Erlebnissen, die in Erinnerung bleiben.",
@@ -84,6 +87,7 @@ export default function AboutView() {
             <h1 className="mt-3 text-balance text-[24px] font-extrabold leading-[1.15] tracking-tight sm:mt-4 sm:text-4xl lg:text-5xl">
               {t.title1} <span className="text-red-500">{t.title2}</span>
             </h1>
+            <p className="mt-5 leading-7 text-gray-300">{t.facts}</p>
             <div aria-hidden="true" className="mt-5 h-px bg-gradient-to-r from-white/25 via-white/10 to-transparent sm:mt-10 lg:hidden" />
 
             {/* Computer only: the thank you and the buttons sit under the heading */}

@@ -1,9 +1,10 @@
+import { saturdayHours, weekHours } from "@/lib/hours";
 import { MapPin } from "lucide-react";
 
-// Edit the hours here. No other code needs to change.
-const hours = [
-  { days: "Mon - Fri", time: "09:00 - 19:00" },
-  { days: "Saturday", time: "09:00 - 18:00" },
+// The hours come from src/lib/hours.ts.
+const hours = () => [
+  { days: "Mon - Fri", time: weekHours() },
+  { days: "Saturday", time: saturdayHours() },
   { days: "Sunday", time: "Closed" },
 ];
 
@@ -26,7 +27,7 @@ export default function Stats() {
         </p>
 
         <dl className="mt-6 grid grid-cols-3 gap-3 text-sm sm:gap-6">
-          {hours.map((item) => (
+          {hours().map((item) => (
             <div key={item.days}>
               <dt className="text-gray-400">{item.days}</dt>
               <dd className="mt-1 font-semibold text-white">{item.time}</dd>

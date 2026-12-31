@@ -1,3 +1,4 @@
+import { saturdayHours, weekHours } from "@/lib/hours";
 import { SUPABASE_URL } from "@/lib/live-types";
 
 export type Offer = { meal: string; room: string; price: number; tour: string; time: string; availability: string; seats: string };
@@ -83,7 +84,9 @@ export const words = {
     errSend: "Nuk u dërgua. Kontrollo të dhënat dhe provo përsëri, ose na shkruaj në WhatsApp.",
     priceChanged: (p: number) => `Çmimi u ndryshua në €${p}. Kontrolloje dhe dërgo përsëri nëse të përshtatet.`,
     doneTitle: "Kërkesa u dërgua",
-    doneText: "Faleminderit! E morëm kërkesën tënde. Do të kthejmë përgjigje brenda 30 minutave (E hënë–E premte 09:00–19:00, E shtunë 09:00–18:00).",
+    get doneText() {
+      return `Faleminderit! E morëm kërkesën tënde. Do të kthejmë përgjigje brenda 30 minutave (E hënë–E premte ${weekHours()}, E shtunë ${saturdayHours()}).`;
+    },
     refLabel: "Kodi i kërkesës",
     doneWa: "Na shkruaj në WhatsApp",
     close: "Mbyll",
@@ -252,7 +255,9 @@ export const words = {
     errSend: "It was not sent. Check the details and try again, or message us on WhatsApp.",
     priceChanged: (p: number) => `The price changed to €${p}. Check it and send again if it suits you.`,
     doneTitle: "Request sent",
-    doneText: "Thank you! We received your request. We will reply within 30 minutes (Mon–Fri 09:00–19:00, Sat 09:00–18:00).",
+    get doneText() {
+      return `Thank you! We received your request. We will reply within 30 minutes (Mon–Fri ${weekHours()}, Sat ${saturdayHours()}).`;
+    },
     refLabel: "Request code",
     doneWa: "Message us on WhatsApp",
     close: "Close",

@@ -1,3 +1,5 @@
+import { saturdayHours, weekHours } from "@/lib/hours";
+
 // Frequently asked questions. To add one, copy a block.
 // - q / a: the question and the answer, in both languages
 // - keywords: extra words (any language, no capital letters needed) that help the search find it
@@ -200,8 +202,12 @@ export const faqs: Faq[] = [
   {
     q: { sq: "Ku ndodhet zyra dhe sa është orari i punës?", en: "Where is the office and what are the opening hours?" },
     a: {
-      sq: "Zyra jonë ndodhet në Xheladin Hana, Gjakovë. Jemi të hapur e hënë–e premte 09:00–19:00 dhe e shtunë 09:00–18:00. E diela është e mbyllur.",
-      en: "Our office is on Xheladin Hana, Gjakova. We are open Monday to Friday 09:00–19:00 and Saturday 09:00–18:00. We are closed on Sunday.",
+      get sq() {
+        return `Zyra jonë ndodhet në Xheladin Hana, Gjakovë. Jemi të hapur e hënë–e premte ${weekHours()} dhe e shtunë ${saturdayHours()}. E diela është e mbyllur.`;
+      },
+      get en() {
+        return `Our office is on Xheladin Hana, Gjakova. We are open Monday to Friday ${weekHours()} and Saturday ${saturdayHours()}. We are closed on Sunday.`;
+      },
     },
     keywords: "zyra zyre adresa vendndodhja orari orar hapur mbyllur ndodheni hapet hapeni diele dielen shtune shtunen gjakove xheladin hana address location office hours open closed sunday saturday",
   },

@@ -1,3 +1,4 @@
+import { saturdayHours, weekHours } from "@/lib/hours";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/live-types";
 
 // Everything the Egypt pages share: words in both languages, types and small helpers.
@@ -130,8 +131,9 @@ export const labels = {
     errLimit: "Shumë kërkesa nga kjo pajisje. Na shkruaj në WhatsApp.",
     // success
     doneTitle: "Kërkesa u dërgua",
-    doneText:
-      "Faleminderit! E morëm kërkesën tënde. Do të kthejmë përgjigje brenda 30 minutave (E hënë–E premte 09:00–19:00, E shtunë 09:00–18:00). Nuk paguan asgjë para se ta konfirmojmë çmimin me ty.",
+    get doneText() {
+      return `Faleminderit! E morëm kërkesën tënde. Do të kthejmë përgjigje brenda 30 minutave (E hënë–E premte ${weekHours()}, E shtunë ${saturdayHours()}). Nuk paguan asgjë para se ta konfirmojmë çmimin me ty.`;
+    },
     refLabel: "Kodi i kërkesës",
     doneWa: "Na shkruaj në WhatsApp",
     newSearch: "Kërko përsëri",
@@ -337,8 +339,9 @@ export const labels = {
     errSend: "It was not sent. Check the details and try again, or message us on WhatsApp.",
     errLimit: "Too many requests from this device. Message us on WhatsApp.",
     doneTitle: "Request sent",
-    doneText:
-      "Thank you! We received your request. We reply within 30 minutes (Mon–Fri 09:00–19:00, Sat 09:00–18:00). You pay nothing before we confirm the price with you.",
+    get doneText() {
+      return `Thank you! We received your request. We reply within 30 minutes (Mon–Fri ${weekHours()}, Sat ${saturdayHours()}). You pay nothing before we confirm the price with you.`;
+    },
     refLabel: "Request code",
     doneWa: "Message us on WhatsApp",
     newSearch: "Search again",

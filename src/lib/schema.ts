@@ -1,9 +1,10 @@
+import { officeHours } from "./hours";
 import { FOUNDED_YEAR } from "./years";
 
 export const SITE = "https://kushtriminm.com";
 export const AGENCY_ID = `${SITE}/#agency`;
 
-// Who we are, for search engines. If the phone, address or hours change, change them here too.
+// Who we are, for search engines. If the phone or address changes, change it here too (the hours come from hours.ts).
 export const agencySchema = () => ({
   "@context": "https://schema.org",
   "@type": "TravelAgency",
@@ -30,10 +31,10 @@ export const agencySchema = () => ({
     {
       "@type": "OpeningHoursSpecification",
       dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-      opens: "09:00",
-      closes: "19:00",
+      opens: officeHours().week[0],
+      closes: officeHours().week[1],
     },
-    { "@type": "OpeningHoursSpecification", dayOfWeek: "Saturday", opens: "09:00", closes: "18:00" },
+    { "@type": "OpeningHoursSpecification", dayOfWeek: "Saturday", opens: officeHours().saturday[0], closes: officeHours().saturday[1] },
   ],
   areaServed: { "@type": "Country", name: "Kosovo" },
   sameAs: [

@@ -1,5 +1,6 @@
 "use client";
 
+import { saturdayHours, weekHours } from "@/lib/hours";
 import { useEffect, useRef, useState } from "react";
 import { HelpCircle, MessageCircle, Phone, Send, X } from "lucide-react";
 import { FaViber, FaWhatsapp } from "react-icons/fa";
@@ -28,8 +29,9 @@ const labels = {
     thanks: "Me kënaqësi! Nëse të duhet gjë tjetër, shkruaj këtu ose na kontakto.",
     maybe: "Nuk jam plotësisht i sigurt. A ke dashur të pyesësh për një nga këto?",
     none: "Nuk kam një përgjigje të gatshme për këtë. Na shkruaj ose na telefono dhe të ndihmojmë menjëherë.",
-    person_msg:
-      "Sigurisht! Zgjidh si dëshiron të na kontaktosh. Orari: e hënë–e premte 09:00–19:00, e shtunë 09:00–18:00.",
+    get person_msg() {
+      return `Sigurisht! Zgjidh si dëshiron të na kontaktosh. Orari: e hënë–e premte ${weekHours()}, e shtunë ${saturdayHours()}.`;
+    },
   },
   en: {
     open: "Frequently asked questions",
@@ -48,8 +50,9 @@ const labels = {
     thanks: "My pleasure! If you need anything else, write here or contact us.",
     maybe: "I'm not completely sure. Did you mean one of these?",
     none: "I don't have a ready answer for this. Message or call us and we will help you straight away.",
-    person_msg:
-      "Of course! Choose how you would like to contact us. Hours: Monday–Friday 09:00–19:00, Saturday 09:00–18:00.",
+    get person_msg() {
+      return `Of course! Choose how you would like to contact us. Hours: Monday–Friday ${weekHours()}, Saturday ${saturdayHours()}.`;
+    },
   },
 };
 

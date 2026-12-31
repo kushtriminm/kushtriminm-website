@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { motion } from "framer-motion";
 import { MessageCircle, Navigation, MapPin } from "lucide-react";
+import { officeHours } from "@/lib/hours";
 import { useLang } from "@/components/LanguageProvider";
 
 // All the words here, in both languages. Change them here.
@@ -41,16 +42,16 @@ const labels = {
   },
 };
 
-// Edit the hours here. days: 0 = Sunday, 1 = Monday ... 6 = Saturday.
+// The hours come from src/lib/hours.ts. days: 0 = Sunday, 1 = Monday ... 6 = Saturday.
 // For a closed day, set open and close to null.
-const hours: {
+const hours = (): {
   label: { sq: string; en: string };
   days: number[];
   open: string | null;
   close: string | null;
-}[] = [
-  { label: { sq: "E hënë - E premte", en: "Monday - Friday" }, days: [1, 2, 3, 4, 5], open: "09:00", close: "19:00" },
-  { label: { sq: "E shtunë", en: "Saturday" }, days: [6], open: "09:00", close: "18:00" },
+}[] => [
+  { label: { sq: "E hënë - E premte", en: "Monday - Friday" }, days: [1, 2, 3, 4, 5], open: officeHours().week[0], close: officeHours().week[1] },
+  { label: { sq: "E shtunë", en: "Saturday" }, days: [6], open: officeHours().saturday[0], close: officeHours().saturday[1] },
   { label: { sq: "E diel", en: "Sunday" }, days: [0], open: null, close: null },
 ];
 
@@ -86,7 +87,7 @@ function getStatus(now: string) {
   if (!now) return null;
   const [dayText, time] = now.split("-");
   const day = Number(dayText);
-  const row = hours.find((h) => h.days.includes(day));
+  const row = hours().find((h) => h.days.includes(day));
   const isOpen = !!row && !!row.open && !!row.close && time >= row.open && time < row.close;
   return { day, isOpen };
 }
@@ -173,7 +174,7 @@ export default function Location() {
             )}
 
             <dl className="mt-4 space-y-1 text-sm">
-              {hours.map((row) => {
+              {hours().map((row) => {
                 const isToday = !!status && row.days.includes(status.day);
 
                 return (

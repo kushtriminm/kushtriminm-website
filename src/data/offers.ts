@@ -101,6 +101,16 @@ export const CONDITIONS: Text[] = [
   ),
 ];
 
+const SKI_NOTE = t(
+  "Ski-pass-i dhe pajisjet e skive nuk përfshihen në çmim. Na pyet para nisjes.",
+  "The ski pass and ski equipment are not included in the price. Ask us before departure."
+);
+
+const VENICE_NOTE = t(
+  "Trageti në Venecia nuk përfshihet. Taksa e hyrjes në qytet paguhet vetëm në ditët e caktuara nga Venecia dhe nuk përfshihet: kontrollo datën te cda.ve.it.",
+  "The ferry in Venice is not included. The city access fee applies only on the days set by Venice and is not included: check your date at cda.ve.it."
+);
+
 export const offers: Offer[] = [
   {
     slug: "paris-disneyland", image: "/images/offers/paris-disneyland.jpg",
@@ -151,11 +161,11 @@ export const offers: Offer[] = [
     duration: dur(5),
     bag: null,
     departures: [
-      d("2026-11-11", "2026-11-15", 1398),
-      d("2026-11-18", "2026-11-22", 1398),
-      d("2026-11-25", "2026-11-29", 1398),
-      d("2026-12-02", "2026-12-06", 1398),
-      d("2026-12-09", "2026-12-13", 1398),
+      d("2027-01-06", "2027-01-10", 2549),
+      d("2027-01-13", "2027-01-17", 1398),
+      d("2027-01-20", "2027-01-24", 1398),
+      d("2027-01-27", "2027-01-31", 1398),
+      d("2027-02-03", "2027-02-07", 1398),
     ],
     days: [
       t("Fluturim direkt Tiranë – Dubai (13:05), arritja 21:15. Transferi në hotel.", "Direct flight Tirana – Dubai (13:05), arriving 21:15. Transfer to the hotel."),
@@ -372,8 +382,7 @@ export const offers: Offer[] = [
     tagline: t("Koloseu, Fontana di Trevi dhe Vatikani në 2 ditë.", "The Colosseum, Trevi Fountain and the Vatican in 2 days."),
     duration: dur(2),
     departures: [
-      d("2026-11-27", "2026-11-28", 538),
-      d("2027-02-26", "2027-02-27", 573),
+      d("2027-02-28", "2027-03-01", 434),
     ],
     days: [
       t("Fluturim Tiranë – Romë (06:00), arritja 07:40. Piazza del Popolo, Fontana di Trevi, Pantheon, Piazza Navona dhe Koloseu.", "Flight Tirana – Rome (06:00), arriving 07:40. Piazza del Popolo, Trevi Fountain, Pantheon, Piazza Navona and the Colosseum."),
@@ -389,11 +398,9 @@ export const offers: Offer[] = [
     tagline: t("Gaudí, plazhet urbane dhe Passeig de Gràcia.", "Gaudí, city beaches and Passeig de Gràcia."),
     duration: dur(4),
     departures: [
-      d("2026-11-29", "2026-12-02", 798),
-      d("2026-12-05", "2026-12-08", 798),
-      d("2027-01-14", "2027-01-17", 641),
-      d("2027-02-12", "2027-02-15", 700),
-      d("2027-03-06", "2027-03-09", 813),
+      d("2027-01-15", "2027-01-18", 862),
+      d("2027-02-12", "2027-02-15", 798),
+      d("2027-03-05", "2027-03-08", 738),
     ],
     days: [
       t("Fluturim direkt Tiranë – Barcelonë (20:00), arritja 22:40.", "Direct flight Tirana – Barcelona (20:00), arriving 22:40."),
@@ -429,5 +436,101 @@ export const offers: Offer[] = [
       t("Traget Riva del Garda – Limone – Malcesine: 25€", "Ferry Riva del Garda – Limone – Malcesine: €25"),
       t("Traget Tremezzo – Bellagio – Menaggio: 25€", "Ferry Tremezzo – Bellagio – Menaggio: €25"),
     ],
+  },
+  {
+    slug: "paris", image: "/images/offers/paris.jpg",
+    active: true,
+    region: "europe",
+    title: t("Paris", "Paris"),
+    tagline: t(
+      "Kulla Eiffel, Luvri dhe Notre-Dame. Versaja është opsionale.",
+      "The Eiffel Tower, the Louvre and Notre-Dame. Versailles is optional."
+    ),
+    duration: dur(4),
+    departures: [
+      d("2027-01-23", "2027-01-26", 709),
+      d("2027-02-13", "2027-02-16", 1003),
+      d("2027-03-06", "2027-03-09", 838),
+    ],
+    days: [
+      t("Fluturim direkt Tiranë – Paris (06:05), arritja 09:00. Harku i Triumfit, Place de la Concorde, Invalidët, Kopshti i Tuileries dhe Kulla Eiffel. Opsionale: lundrim në Seine dhe Pallati i Versajës me kopshtet.", "Direct flight Tirana – Paris (06:05), arriving 09:00. Arc de Triomphe, Place de la Concorde, Les Invalides, the Tuileries Garden and the Eiffel Tower. Optional: Seine cruise and the Palace of Versailles with its gardens."),
+      t("Muzeu i Luvrit, Kopshtet e Luksemburgut, Notre-Dame, Panteoni, Opera Garnier dhe Sheshi Bastille.", "The Louvre, Luxembourg Gardens, Notre-Dame, the Panthéon, Opera Garnier and Place de la Bastille."),
+      t("Galeries Lafayette, lagjja moderne La Défense dhe qendra tregtare Les 4 Temps.", "Galeries Lafayette, the modern La Défense district and the Les 4 Temps shopping centre."),
+      t("Transferi në aeroport. Fluturim direkt Paris – Tiranë (09:45), arritja 12:20.", "Transfer to the airport. Direct flight Paris – Tirana (09:45), arriving 12:20."),
+    ],
+    includes: [t("3 netë akomodim në ibis Orly Chevilly", "3 nights at ibis Orly Chevilly")],
+    extras: [
+      t("Udhëtimi për në Versajë: 15€ (fëmijë deri në 11 vjeç: 7€)", "Trip to Versailles: €15 (children up to 11: €7)"),
+      t("Hyrja në Pallatin e Versajës dhe kopshtet: 35€ (fëmijë deri në 11 vjeç: 20€)", "Palace of Versailles and gardens entry: €35 (children up to 11: €20)"),
+      t("Hyrja në Luvër: 35€ (fëmijë deri në 11 vjeç: 15€)", "Louvre entry: €35 (children up to 11: €15)"),
+      t("Lundrim në Seine: 18€ (fëmijë deri në 11 vjeç: 10€)", "Seine cruise: €18 (children up to 11: €10)"),
+      t("Kulla Eiffel, kati i dytë me ashensor: 28€ (fëmijë deri në 11 vjeç: 18€)", "Eiffel Tower, second floor by lift: €28 (children up to 11: €18)"),
+    ],
+    notes: [
+      t("Biletat e hyrjes rezervohen paraprakisht gjatë rezervimit të turit. Dita e hyrjes mund të ndryshojë sipas disponueshmërisë.", "Entry tickets are booked in advance when you book the tour. The entry day may change depending on availability."),
+    ],
+  },
+  {
+    slug: "gardaland-verona-venecia", image: "/images/offers/gardaland-verona-venecia.jpg",
+    active: true,
+    region: "italy",
+    title: t("Gardaland, Verona & Venecia", "Gardaland, Verona & Venice"),
+    tagline: t(
+      "Një ditë e plotë në Gardaland, plus Venecia, Verona dhe Milano.",
+      "A full day at Gardaland, plus Venice, Verona and Milan."
+    ),
+    duration: dur(3),
+    departures: [d("2027-03-24", "2027-03-26", 638)],
+    days: [
+      t("Fluturim Tiranë – Venecia Treviso (06:50), arritja 08:30. Venecia: Piazza San Marco, Ura Rialto, Palazzo Ducale. Verona: Shtëpia e Xhuljetës, Arena, Piazza delle Erbe. Fjetje pranë Veronës.", "Flight Tirana – Venice Treviso (06:50), arriving 08:30. Venice: Piazza San Marco, Rialto Bridge, Palazzo Ducale. Verona: Juliet's House, the Arena, Piazza delle Erbe. Overnight near Verona."),
+      t("E gjithë dita në parkun Gardaland. Në mbrëmje kthim në Verona.", "The whole day at Gardaland park. Return to Verona in the evening."),
+      t("Milano: Kështjella Sforzesco, Duomo, Galeria Vittorio Emanuele II dhe Teatri La Scala. Fluturim Milano – Tiranë (22:20), arritja 00:15.", "Milan: Sforza Castle, the Duomo, Galleria Vittorio Emanuele II and La Scala. Flight Milan – Tirana (22:20), arriving 00:15."),
+    ],
+    includes: [
+      t("2 netë akomodim", "2 nights accommodation"),
+      t("Hyrja në parkun Gardaland", "Entry to Gardaland park"),
+    ],
+    notes: [VENICE_NOTE],
+  },
+  {
+    slug: "venecia-verona-ski-dolomite", image: "/images/offers/venecia-verona-ski-dolomite.jpg",
+    active: true,
+    region: "italy",
+    title: t("Venecia, Verona & ski në Dolomite", "Venice, Verona & skiing in the Dolomites"),
+    tagline: t(
+      "Dy qytete italiane dhe një ditë e plotë për ski në Dolomite.",
+      "Two Italian cities and a full day of skiing in the Dolomites."
+    ),
+    duration: dur(4),
+    departures: [d("2027-01-22", "2027-01-25", 814)],
+    days: [
+      t("Fluturim Tiranë – Venecia Treviso (06:50), arritja 08:30. Piazza San Marco, Ura Rialto, Palazzo Ducale dhe Bazilika San Marco. Fjetje pranë Venecias.", "Flight Tirana – Venice Treviso (06:50), arriving 08:30. Piazza San Marco, Rialto Bridge, Palazzo Ducale and St Mark's Basilica. Overnight near Venice."),
+      t("Verona: Shtëpia e Xhuljetës, Arena, Piazza delle Erbe dhe Kulla Lamberti. Pasdite vonë nisja për në Dolomite dhe fjetje në një zonë skijimi.", "Verona: Juliet's House, the Arena, Piazza delle Erbe and the Lamberti Tower. Late afternoon departure for the Dolomites and overnight in a ski area."),
+      t("E gjithë dita e lirë për ski.", "The whole day free for skiing."),
+      t("Nisja për në Treviso, rreth 3 orë. Fluturim Treviso – Tiranë (19:05), arritja 20:35.", "Departure for Treviso, about 3 hours. Flight Treviso – Tirana (19:05), arriving 20:35."),
+    ],
+    includes: [t("3 netë akomodim", "3 nights accommodation")],
+    notes: [SKI_NOTE, VENICE_NOTE],
+  },
+  {
+    slug: "milano-como-torino-ski-aosta", image: "/images/offers/milano-liqenet.jpg",
+    active: true,
+    region: "italy",
+    title: t("Milano, Como, Torino & ski në Aosta", "Milan, Como, Turin & skiing in Aosta"),
+    tagline: t(
+      "Milano, Liqeni Como, Torino dhe një ditë e plotë për ski në Aosta.",
+      "Milan, Lake Como, Turin and a full day of skiing in Aosta."
+    ),
+    duration: dur(4),
+    departures: [d("2027-01-21", "2027-01-24", 746)],
+    days: [
+      t("Fluturim direkt Tiranë – Milano Bergamo (06:10), arritja 08:40. Kështjella Sforzesco, Duomo, Galeria Vittorio Emanuele II dhe Teatri La Scala.", "Direct flight Tirana – Milan Bergamo (06:10), arriving 08:40. Sforza Castle, the Duomo, Galleria Vittorio Emanuele II and La Scala."),
+      t("Liqeni Como: Como dhe Tremezzo. Opsionale: traget për në Bellagio dhe Menaggio. Vazhdim për në Courmayeur dhe fjetje pranë Aostas.", "Lake Como: Como and Tremezzo. Optional: ferry to Bellagio and Menaggio. On to Courmayeur and overnight near Aosta."),
+      t("E gjithë dita e lirë për ski.", "The whole day free for skiing."),
+      t("Torino: Piazza Castello, Palazzo Reale, Via Roma, Mole Antonelliana dhe Quadrilatero Romano. Fluturim Milano Malpensa – Tiranë (22:20), arritja 00:15.", "Turin: Piazza Castello, Palazzo Reale, Via Roma, Mole Antonelliana and Quadrilatero Romano. Flight Milan Malpensa – Tirana (22:20), arriving 00:15."),
+    ],
+    includes: [t("3 netë akomodim", "3 nights accommodation")],
+    extras: [t("Traget Tremezzo – Bellagio – Menaggio: 25€", "Ferry Tremezzo – Bellagio – Menaggio: €25")],
+    notes: [SKI_NOTE],
   },
 ];
