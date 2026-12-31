@@ -9,7 +9,6 @@ const baseUrl = "https://kushtriminm.com";
 const pages = [
   "",
   "/offers",
-  "/pyetje",
   "/destinations",
   "/destinations/antalya",
   "/egypt",
