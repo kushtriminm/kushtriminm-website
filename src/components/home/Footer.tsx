@@ -92,7 +92,7 @@ export default function Footer() {
           christmas ? "pb-32 sm:pb-28" : "pb-24 sm:pb-14"
         }`}
       >
-        <div className="grid grid-cols-1 gap-y-9 md:grid-cols-[1.4fr_1fr_1.4fr] md:gap-x-10">
+        <div className="grid grid-cols-1 gap-y-9 md:grid-cols-[1fr_auto_auto] md:gap-x-6 lg:gap-x-10 lg:grid-cols-[1.4fr_1.4fr_1.2fr]">
           {/* Brand */}
           <div>
             <Image
@@ -127,13 +127,13 @@ export default function Footer() {
             </div>
           </div>
 
-          {/* Links: desktop only */}
+          {/* Links: desktop only. Two columns of four, filled from top to bottom */}
           <div className="hidden md:block">
             <h3 className="text-sm font-bold uppercase tracking-wider text-white">
               {t.explore}
             </h3>
 
-            <div className="mt-4 flex flex-col gap-3 text-sm text-gray-400">
+            <div className="mt-4 grid w-fit grid-flow-col grid-rows-4 gap-x-5 whitespace-nowrap gap-y-3 text-sm text-gray-400 lg:gap-x-12">
               {t.links.map((link) => (
                 <Link
                   key={link.href}
