@@ -13,6 +13,8 @@ import { customHotelsFrom } from "@/data/all-hotels";
 import { ChristmasProvider } from "@/components/christmas/ChristmasProvider";
 import { isChristmasSeason, kosovoToday } from "@/lib/season";
 import { montserrat } from "@/lib/fonts";
+import JsonLd from "@/components/JsonLd";
+import { agencySchema } from "@/lib/schema";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://kushtriminm.com"),
@@ -64,7 +66,7 @@ export default async function RootLayout({
   const christmas = isChristmasSeason(kosovoToday());
 
   return (
-    <html lang="en" className={montserrat.variable}>
+    <html lang="sq" className={montserrat.variable}>
       <body className="overflow-x-clip bg-black font-sans text-white antialiased">
         <Script id="meta-pixel" strategy="afterInteractive">
           {`
@@ -90,6 +92,8 @@ export default async function RootLayout({
             src="https://www.facebook.com/tr?id=2154860165140164&ev=PageView&noscript=1"
           />
         </noscript>
+
+        <JsonLd data={agencySchema()} />
 
         <ChristmasProvider on={christmas}>
         <LanguageProvider>

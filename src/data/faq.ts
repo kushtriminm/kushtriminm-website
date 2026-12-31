@@ -208,8 +208,8 @@ export const faqs: Faq[] = [
   {
     q: { sq: "Nga ku nisen udhëtimet me avion?", en: "Where do the flights depart from?" },
     a: {
-      sq: "Udhëtimet me avion nisen nga Aeroporti i Tiranës. Çmimi nuk e përfshin udhëtimin nga Kosova deri në Tiranë.",
-      en: "The trips by plane depart from Tirana Airport. The price does not include the journey from Kosovo to Tirana.",
+      sq: "Udhëtimet me guidë me avion nisen nga Aeroporti i Tiranës dhe çmimi nuk e përfshin udhëtimin nga Kosova deri në Tiranë. Pushimet në Antalya nisen nga Prishtina, ndërsa charterët për Egjipt nga Shkupi.",
+      en: "Guided tours by plane depart from Tirana Airport and the price does not include the journey from Kosovo to Tirana. Antalya holidays depart from Prishtina, and the Egypt charters from Skopje.",
     },
     keywords: "nisen nisje niset nisemi aeroporti tirane tirana prishtine airport depart departure kosove",
   },

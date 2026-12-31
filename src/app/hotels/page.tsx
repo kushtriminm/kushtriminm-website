@@ -9,7 +9,8 @@ import Tr from "@/components/Tr";
 import PageHeader from "@/components/ui/PageHeader";
 
 export const metadata: Metadata = {
-  title: "Hotele | Kushtrimi NM Worldwide",
+  alternates: { canonical: "/hotels" },
+  title: "Hotele në Shqipëri, Turqi dhe Egjipt | Kushtrimi NM Worldwide",
   description:
     "Hotele në Shqipëri, Turqi dhe Egjipt. Zgjidh hotelin, datat dhe numrin e personave, dhe pyet për vende të lira. Hotels in Albania, Turkey and Egypt.",
 };

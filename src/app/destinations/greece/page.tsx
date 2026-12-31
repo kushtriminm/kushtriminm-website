@@ -3,7 +3,8 @@ import DestinationPageView from "@/components/destination/DestinationPageView";
 import { destinationPages } from "@/data/destination-pages";
 
 export const metadata: Metadata = {
-  title: "Greece | Kushtrimi NM Worldwide",
+  alternates: { canonical: "/destinations/greece" },
+  title: "Pushime në Greqi | Kushtrimi NM Worldwide",
   description: "Pushime në Greqi: Santorini, Mykonos, Halkidiki dhe Crete. Pyet për ofertë.",
 };
 

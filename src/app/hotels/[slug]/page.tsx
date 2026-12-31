@@ -12,6 +12,7 @@ import { loadLiveHotels } from "@/lib/live";
 import BookButton from "@/components/booking/BookButton";
 import BookingModal from "@/components/booking/BookingModal";
 import Tr from "@/components/Tr";
+import { hotelDescriptionsSq } from "@/data/hotel-descriptions-sq";
 import WhatsAppLink from "@/components/WhatsAppLink";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -24,12 +25,14 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  await loadLiveHotels();
+  const content = await loadLiveHotels();
   const hotel = allHotels.find((item) => item.slug === slug);
   if (!hotel) return {};
+  const about = content[slug]?.description_sq || hotelDescriptionsSq[slug] || hotel.description;
   return {
-    title: `${hotel.name} | Kushtrimi NM Worldwide`,
-    description: hotel.description,
+    alternates: { canonical: `/hotels/${slug}` },
+    title: `${hotel.name}, ${hotel.destination} | Kushtrimi NM Worldwide`,
+    description: `${hotel.name}, ${hotel.location}. ${about}`.slice(0, 300),
   };
 }
 
@@ -40,7 +43,7 @@ export default async function HotelPage({ params }: Props) {
   const hotel = allHotels.find((item) => item.slug === slug);
   if (!hotel) notFound();
   const live = content[hotel.slug];
-  const aboutSq = live?.description_sq || live?.description_en || hotel.description;
+  const aboutSq = live?.description_sq || hotelDescriptionsSq[hotel.slug] || live?.description_en || hotel.description;
   const aboutEn = live?.description_en || hotel.descriptionEn || live?.description_sq || hotel.description;
 
   const photos = hotelPhotos(hotel.slug, hotel.image, hotel.gallery);

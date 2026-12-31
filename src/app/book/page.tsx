@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import RequestForm from "@/components/booking/RequestForm";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/book" },
   title: "Rezervo | Kushtrimi NM Worldwide",
   description:
     "Zgjidh destinacionin, hotelin dhe datat, dhe kërko ofertë. Çmimet dhe vendet e lira i konfirmojmë ne në WhatsApp.",

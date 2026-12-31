@@ -11,8 +11,8 @@ import {
 
 export type Lang = "sq" | "en";
 
-// The language a visitor sees when we cannot tell (and on the server). Change "en" to "sq" to start in Albanian.
-export const DEFAULT_LANG: Lang = "en";
+// The language a visitor sees when we cannot tell (and on the server). Albanian: this is the text Google and the AI assistants read. Visitors switch with SQ / EN.
+export const DEFAULT_LANG: Lang = "sq";
 
 // Time zones where we show Albanian first. Add or remove zones here.
 const ALBANIAN_ZONES = ["Europe/Belgrade", "Europe/Pristina", "Europe/Tirane", "Europe/Skopje"];
