@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://kushtriminm.com"),
   title: "Kushtrimi NM Worldwide | Agjenci Udhëtimi në Gjakovë",
   description:
-    "Kushtrimi NM Worldwide - agjencia e udhëtimit në Gjakovë. Pushime, fluturime, hotele dhe udhëtime me guidë në Turqi, Egjipt, Greqi, Shqipëri dhe më gjerë.",
+    "Agjenci turistike në Gjakovë, Kosovë: pushime, fluturime, hotele dhe udhëtime me guidë në Turqi, Egjipt, Greqi e më gjerë. Travel agency in Gjakova, Kosovo.",
   keywords: [
     "Kushtrimi NM Worldwide",
     "kushtrimi nm",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Heart, MessageCircle, Quote } from "lucide-react";
@@ -24,7 +24,7 @@ const content = (n: number) => ({
     whatsapp: "Na shkruaj në WhatsApp",
     destinations: "Shiko destinacionet",
     teamAlt: "Ekipi i Kushtrimi NM Worldwide",
-    facts: `Kushtrimi NM Worldwide është agjenci udhëtimi në Gjakovë, Kosovë, e themeluar në vitin ${FOUNDED_YEAR} mbi traditën e Neki Musës në transportin e udhëtarëve. Zyra jonë është në rrugën Xheladin Hana. Organizojmë udhëtime me guidë me autobus dhe avion, pushime në Turqi, Egjipt dhe Greqi, hotele dhe bileta fluturimi.`,
+    facts: `Kushtrimi NM Worldwide është agjenci turistike dhe udhëtimi në Gjakovë, Kosovë, e themeluar në vitin ${FOUNDED_YEAR} mbi traditën e Neki Musës në transportin e udhëtarëve. Zyra jonë është në rrugën Xheladin Hana. Organizojmë udhëtime me guidë me autobus dhe avion, pushime në Turqi, Egjipt dhe Greqi, hotele dhe bileta fluturimi.`,
     story: [
       `Historia e agjencisë sonë lindi nga pasioni për rrugën dhe besimi i klientëve tanë ndër vite. Për më shumë se ${n} vjet, kemi kuptuar një gjë të thjeshtë: një udhëtim i bukur nuk matet vetëm me kilometra, por me kujtimet që lë pas.`,
       "Ajo që nisi dikur me udhëtime tokësore, sot është shndërruar në një dritare të hapur drejt gjithë botës. Me fluturime ndërkombëtare, hotele të zgjedhura me kujdes dhe udhëtime me guidë, ne jemi këtu për t'ju lidhur me destinacione të reja dhe përvoja që mbeten gjatë në kujtesë.",
@@ -70,7 +70,8 @@ function useYears() {
   return n;
 }
 
-export default function AboutView() {
+// children: the facts section (AboutFacts), shown right after the story.
+export default function AboutView({ children }: { children?: ReactNode }) {
   const { lang } = useLang();
   const years = useYears();
   const t = content(years)[lang];
@@ -149,6 +150,8 @@ export default function AboutView() {
           </div>
         </div>
       </section>
+
+      {children}
 
       {/* Archive clip */}
       <AboutVideo />
